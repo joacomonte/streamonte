@@ -118,7 +118,6 @@ Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/compo
 ## Ejemplos reales
 - Primario sólido cuadrado (▶) en la barra de opciones, controles redondos en aro, Deshacer sólido: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/RecentRow.svelte`.
 - Tarjeta recomendada elevada con el primario sólido adentro (`.go.nu-solid`), resto en pozo: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/NativeSubs.svelte` (`.best`, `.rest`, `.tag`); "Buscar más" = secundario neu: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/SubsPicker.svelte`.
-- Card elevada con abanico de pósters: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/TrendingRow.svelte` (`.nc .box`).
 - Input hundido con cruz en aro, segmentado de chips, filas tile con póster y chevron gris, desplegable que flota: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Search.svelte`.
 - Diálogo que flota, tiles con imagen + fade, ícono en pozo, "Todos" sólido ámbar, cerrar redondo en aro: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/GenrePicker.svelte`.
 - Panel de filtros que flota con pastillas `.nu-lift`: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Catalog.svelte` (`.filters-panel`) + `/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`.

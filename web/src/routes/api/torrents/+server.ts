@@ -2,7 +2,7 @@ import { torrents } from '#lib/server/torrents.ts';
 import { Fail, route } from '#lib/server/http.ts';
 import { imdbOrFail } from '#lib/server/params.ts';
 import { tx } from '#lib/server/lang.ts';
-import { recordVerification, verificationFrom } from '#lib/server/novedades.ts';
+import { recordVerification, verificationFrom } from '#lib/server/tendencias.ts';
 
 /** La respuesta va en líneas JSON a medida que avanza: `{stage, done, total}` por fuente, `{stage: 'torbox'}` y al
  * final `{result}` (o `{error}`), para mostrar "Buscando torrents… 2 de 4 fuentes". */
@@ -15,7 +15,7 @@ export const GET = route(async ({ url }) => {
 			try {
 				const result = await torrents(imdb, s, e, send);
 				send({ result });
-				// "Novedades": lo que ya se encontró queda como verificación (sin pedidos extra; nunca rompe esta ruta).
+				// "Tendencias": lo que ya se encontró queda como verificación (sin pedidos extra; nunca rompe esta ruta).
 				const v = verificationFrom(imdb, s, e, result.list);
 				if (v) void recordVerification(v).catch(() => {});
 			} catch (err) {

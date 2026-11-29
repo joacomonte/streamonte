@@ -1,0 +1,10 @@
+{
+ "app": "desktop",
+ "url": "/?trending",
+ "setup": [],
+ "must": [
+  { "sel": "#trending-row" },
+  { "sel": "#trending-h", "text": "Tendencias" },
+  { "sel": "[id^=trending-tt]", "count": 3 }
+ ]
+}

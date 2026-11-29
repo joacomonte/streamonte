@@ -1,25 +1,15 @@
 <script lang="ts">
-	// "Tendencias": la única fila de "Novedades" en la home, debajo de "Vistos recientemente" (variante D de
+	// "Tendencias" (`trending.ts`): fila de la home debajo de "Vistos recientemente" (variante D de
 	// docs/mockups/novedades/index.html): ranking numerado con el número grande detrás del póster. Tocar abre la ficha.
-	// Antes, en el mismo rail, el grupo "Novedades" (variante A de docs/mockups/novedades/card.html): una card con el
-	// abanico de las últimas novedades que abre el diálogo; sin novedades no sale.
 	import Icon from '../components/Icon.svelte';
 	import { t } from '../i18n/runtime.ts';
-	import type { NewsItem } from './news.ts';
-	import { compactVotes, newsCountText, ratingText } from './news-ui.ts';
+	import { compactVotes, ratingText, type TrendingItem } from './trending.ts';
 
 	interface Props {
-		items: NewsItem[];
-		onopen: (item: NewsItem) => void;
-		/** Novedades (`NewsList.fresh`): con alguna, va la card antes de Tendencias. */
-		fresh?: NewsItem[];
-		/** Abre el diálogo de Novedades. */
-		onnews?: () => void;
+		items: TrendingItem[];
+		onopen: (item: TrendingItem) => void;
 	}
-	let { items, onopen, fresh = [], onnews }: Props = $props();
-	/** Abanico: hasta 4 pósters de las más recientes, de atrás (la 4ª) hacia adelante (la 1ª). */
-	const fan = $derived(fresh.filter((i) => i.poster).slice(0, 4).reverse());
-	const newsCount = $derived(newsCountText(fresh));
+	let { items, onopen }: Props = $props();
 
 	/** Escritorio: la fila no entra entera; hay más hacia ese lado (flechas y fundidos). */
 	let rail = $state<HTMLDivElement | null>(null);
@@ -32,7 +22,6 @@
 	$effect(() => {
 		if (!rail) return;
 		void items.length;
-		void fresh.length;
 		measure();
 		const resize = new ResizeObserver(measure);
 		resize.observe(rail);
@@ -45,23 +34,9 @@
 	}
 </script>
 
-<section id="trending-row" class="trend" aria-labelledby={items.length ? 'trending-h' : 'news-h'}>
+<section id="trending-row" class="trend" aria-labelledby="trending-h">
 	<div class="railwrap" class:more-l={more.left} class:more-r={more.right}>
 		<div class="rail" bind:this={rail} onscroll={measure}>
-			{#if fresh.length && onnews}
-				<div class="grp">
-					<h2 id="news-h">{t('Novedades')}</h2>
-					<button id="news-card" type="button" class="nc" aria-haspopup="dialog" aria-label={t('Novedades: {c}. Abre la ventana de novedades', { c: newsCount })} onclick={onnews}>
-						<span class="box">
-							<span class="stack">
-								{#each fan as it (it.imdb)}<span class="card-p"><img src={it.poster} alt="" draggable="false" /></span>{/each}
-							</span>
-						</span>
-						<span class="cnt">{newsCount}</span>
-					</button>
-				</div>
-			{/if}
-			{#if items.length}
 			<div class="grp">
 			<h2 id="trending-h">{t('Tendencias')}</h2>
 			<div class="grp-items">
@@ -86,7 +61,6 @@
 			{/each}
 			</div>
 			</div>
-			{/if}
 		</div>
 		{#if more.left}<button id="trending-prev" type="button" class="nav prev nu-round" aria-label={t('Anteriores')} onclick={() => page(-1)}><Icon name="back" size={18} /></button>{/if}
 		{#if more.right}<button id="trending-next" type="button" class="nav next nu-round" aria-label={t('Siguientes')} onclick={() => page(1)}><Icon name="back" size={18} /></button>{/if}
@@ -96,36 +70,14 @@
 <style>
 	.trend { margin: 2px 0 18px; }
 	.trend h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
-	/* Padding generoso: la sombra difusa de la card Novedades (--nu-raise) no se corta con el scroll. */
+	/* Padding generoso: la sombra del póster al pasar el mouse no se corta con el scroll. */
 	.railwrap { position: relative; margin: -16px -16px -36px; }
 	.rail { display: flex; align-items: flex-start; gap: 12px; padding: 18px 16px 42px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
 	.rail::-webkit-scrollbar { display: none; }
-	/* Grupos del rail: "Novedades" (la card) y "Tendencias", cada uno con su título encima. */
+	/* El título va dentro del rail, encima de los puestos: se desplaza con la fila. */
 	.grp { flex: none; display: flex; flex-direction: column; }
 	.grp h2 { margin: 0 0 8px; }
 	.grp-items { display: flex; align-items: flex-start; gap: 12px; }
-	/* Card "Novedades" (variante A): mismo alto que los pósters (104×156 / 132×198), abanico de pósters y expandir arriba
-	   a la derecha. Sin fondo: solo el abanico de pósters, más grandes; en hover sube, al tocar se achica. El margen la separa del "1". */
-	.nc { --ph: 156px; flex: none; display: block; width: 132px; margin-right: 6px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; -webkit-tap-highlight-color: transparent; animation: rise 0.45s var(--out) both; }
-	@media (min-width: 760px) { .nc { --ph: 198px; width: 168px; } }
-	.nc:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 3px; border-radius: var(--r-card); }
-	.box { position: relative; display: block; height: var(--ph); border-radius: var(--r-card); overflow: visible; isolation: isolate; background: none; transition: transform 0.25s var(--out), box-shadow 0.35s var(--out), background-color 0.35s; }
-	.stack { position: absolute; inset: 0; }
-	.card-p { position: absolute; left: 19%; bottom: 4%; width: 62%; aspect-ratio: 2 / 3; border-radius: 7px; overflow: hidden; background: var(--surface-3); box-shadow: 0 6px 16px rgb(0 0 0 / 0.55); transform-origin: 50% 110%; transition: transform 0.45s var(--out); }
-	.card-p img { width: 100%; height: 100%; object-fit: cover; }
-	.card-p:nth-child(1) { transform: rotate(-9deg); }
-	.card-p:nth-child(2) { transform: rotate(-3deg); }
-	.card-p:nth-child(3) { transform: rotate(3deg); }
-	.card-p:nth-child(4) { transform: rotate(9deg); }
-	.cnt { display: block; padding: 7px 2px 0; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-	@media (hover: hover) {
-		.nc:hover .box { transform: translateY(-3px); }
-		.nc:hover .card-p:nth-child(1) { transform: rotate(-14deg) translateY(-4%); }
-		.nc:hover .card-p:nth-child(2) { transform: rotate(-5deg) translateY(-7%); }
-		.nc:hover .card-p:nth-child(3) { transform: rotate(5deg) translateY(-7%); }
-		.nc:hover .card-p:nth-child(4) { transform: rotate(14deg) translateY(-4%); }
-	}
-	.nc:active .box { transform: scale(0.98); }
 	.rk { flex: none; display: flex; align-items: flex-start; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; animation: rise 0.45s var(--out) both; animation-delay: calc(min(var(--i), 8) * 40ms); }
 	.rk:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 3px; border-radius: var(--r-md); }
 	/* El número detrás, hueco (solo el trazo), asomando por la izquierda del póster. */
@@ -160,5 +112,5 @@
 		.next :global(svg) { transform: scaleX(-1); }
 	}
 	@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-	@media (prefers-reduced-motion: reduce) { .rk, .nc { animation: none; } .pst, .box, .card-p { transition: none; } }
+	@media (prefers-reduced-motion: reduce) { .rk { animation: none; } .pst { transition: none; } }
 </style>

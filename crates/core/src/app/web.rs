@@ -1,7 +1,7 @@
 //! La web de Streamonte: código de acceso, apodo y su sesión (módulo `crate::web`).
 
 use super::*;
-use crate::web::{NewsList, NickAsk, NickEnter, NickStatus, Seen, SeenKind};
+use crate::web::{NickAsk, NickEnter, NickStatus, Seen, SeenKind, TrendingList};
 
 impl AppCore {
     /// Guarda el código de 3 dígitos de la web (vacío = borrarlo).
@@ -30,19 +30,14 @@ impl AppCore {
         crate::web::nick_animals().await
     }
 
-    /// "Novedades" (vacía sin sesión de apodo).
-    pub async fn news_list(&self) -> Result<NewsList> {
-        crate::web::news_list(self.languages().await).await
+    /// Fila "Tendencias" (vacía sin sesión de apodo).
+    pub async fn trending_list(&self) -> Result<TrendingList> {
+        crate::web::trending_list(self.languages().await).await
     }
 
-    /// Recalcular Novedades en la web (tarda; la UI no lo espera).
-    pub async fn news_refresh(&self) -> Result<()> {
-        crate::web::news_refresh().await
-    }
-
-    /// Abrió el diálogo de Novedades (`seenAt` = ahora, por apodo).
-    pub async fn news_mark_seen(&self) -> Result<()> {
-        crate::web::news_mark_seen().await
+    /// Recalcular Tendencias en la web (tarda; la UI no lo espera).
+    pub async fn trending_refresh(&self) -> Result<()> {
+        crate::web::trending_refresh().await
     }
 
     /// "Vistos recientemente" del apodo (vacío sin sesión).

@@ -4,7 +4,7 @@ Web de Streamonte (celu/tele): catálogo → torrents en caché de TorBox → li
 ## Para X → andá a Y
 - Páginas y endpoints → `src/routes/CLAUDE.md`. Cliente (componentes, `webApi`) → `src/lib/CLAUDE.md`. Servidor (TMDB, TorBox, subs) → `src/lib/server/CLAUDE.md`.
 - Candado, cookies, idioma → `src/hooks.server.ts`. CSS → `src/app.css` (importa `packages/ui/css`).
-- Tablas Neon (`eventos`, `intentos`, `vistos`, `apodos`) → `db/schema.sql`. Adapter Vercel/node, alias `$ui` → `vite.config.ts`.
+- Tablas Neon (`eventos`, `intentos`, `vistos`, `apodos`, `tendencias`) → `db/schema.sql`. Adapter Vercel/node, alias `$ui` → `vite.config.ts`.
 
 ## Deploy
 Proyecto `streamonte-web` linkeado en la RAÍZ del monorepo (Root Directory=`web`); `vercel deploy --prod` se corre desde la raíz, no desde `web/` (hay un `.vercel` viejo ahí). Preview + `promote` solo si se pide: `scripts/CLAUDE.md`. `.vercelignore` sube `web/`, `packages/` y lo mínimo del workspace (raíz + `ui/package.json`).
