@@ -23,6 +23,8 @@ export type FlowChoiceProps = {
 	/** Con chips, reemplazan a `sub` (que queda como texto para lectores de pantalla). */
 	chips?: FlowChip[] | null;
 	primary?: boolean;
+	/** Estilo neu (carbón, `docs/estilo/`): `primary` = sólido ámbar (`.nu-solid`), el resto elevado (`.nu-lift`). */
+	nu?: boolean;
 	picked?: boolean;
 	disabled?: boolean;
 	onclick: () => void;
@@ -56,6 +58,8 @@ export type ChoiceView = {
 	chips: FlowChip[] | null;
 	disabled: boolean;
 	primary: boolean;
+	/** Estilo neu (paso modo): `primary` = sólido ámbar, el resto elevado. Los demás pasos siguen con la tarjeta de siempre. */
+	nu: boolean;
 	onclick: () => void;
 };
 /** Botón ancho de los pasos: con `small`, título en negrita y aclaración debajo; `count`, el número al costado. */

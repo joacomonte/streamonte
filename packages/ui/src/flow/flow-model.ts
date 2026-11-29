@@ -129,7 +129,7 @@ const GREEN = 'var(--green)';
 const MUTED = 'var(--muted)';
 const WAVE: TileSpec = { kind: 'wave' };
 const choice = (id: string, tile: TileSpec, tone: string, i: number, title: string, sub: string, onclick: () => void, more: Partial<ChoiceView> = {}): ChoiceView => ({
-	id, tile, tone, i, title, sub, onclick, note: null, badge: null, chips: null, disabled: false, primary: false, ...more,
+	id, tile, tone, i, title, sub, onclick, note: null, badge: null, chips: null, disabled: false, primary: false, nu: false, ...more,
 });
 const button = (id: string, icon: FlowButton['icon'], text: string, onclick: () => void, more: Partial<FlowButton> = {}): FlowButton => ({
 	id, icon, text, onclick, small: null, title: null, count: null, ...more,
@@ -472,14 +472,14 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		const loading = deps.list().kind === 'loading';
 		const tb = loading ? 1 : cands.filter((c) => c.inTorbox).length;
 		const go = (mode: 'torbox' | 'torrent') => (): void => { Object.assign(f, { mode, step: mode === 'torbox' ? 'net' : 'lat' }); changed(); };
-		const tbSub = loading ? t('Los que tiene en sus servidores arrancan al instante y no dependen de los seeds')
-			: tb ? t('{tb} {a} en sus servidores: arranca al instante y no depende de los seeds', { tb, a: tb === 1 ? t('lista') : t('listas') }) : t('No hay torrents en TorBox para esto');
-		const allSub = loading ? t('Torrents de otras personas (P2P): la velocidad depende de cuántos lo comparten') : t('{all} torrents de otras personas (P2P): la velocidad depende de cuántos lo comparten', { all });
+		// Sin conteo (2026-11-29): la descripción dice qué es cada uno; solo se avisa cuando no hay ninguno.
+		const tbSub = tb ? t('Arranca al instante desde los servidores de TorBox, sin depender de los seeds') : t('TorBox no tiene ninguno listo para esto');
+		const allSub = loading || all ? t('Se baja de otras personas (P2P): la velocidad depende de cuántos lo comparten') : t('No hay torrents para esto');
 		return {
 			kind: 'choices', step: 'mode', ...screenOf(t('¿Cómo lo querés ver?')), note: null, all: null,
 			choices: [
-				choice('cat-flow-torbox', { kind: 'icon', icon: 'play' }, ACCENT, 0, t('Por TorBox'), tbSub, go('torbox'), { badge: tb ? t('Al instante') : null, disabled: !tb, primary: !!tb }),
-				choice('cat-flow-torrent', { kind: 'icon', icon: 'peers' }, MUTED, 1, t('Por torrent'), allSub, go('torrent')),
+				choice('cat-flow-torbox', { kind: 'icon', icon: 'play' }, ACCENT, 0, t('Streaming instantáneo'), tbSub, go('torbox'), { disabled: !tb, primary: !!tb, nu: true }),
+				choice('cat-flow-torrent', { kind: 'icon', icon: 'peers' }, MUTED, 1, t('Por torrent'), allSub, go('torrent'), { nu: true }),
 			],
 		};
 	}

@@ -71,6 +71,14 @@ const vistosMock = [
   { kind: 'movie', imdb: 'tt0137523', tmdb: null, title: 'El club de la pelea', ...art('tt0137523'), season: null, episode: null, at: '2026-11-22T10:00:00.000Z' },
   { kind: 'movie', imdb: 'tt1375666', tmdb: null, title: 'El origen', ...art('tt1375666'), season: null, episode: null, at: '2026-11-21T10:00:00.000Z' },
 ];
+// `?recent=tv|movie`: abre las acciones de la tarjeta de Breaking Bad (serie) o El club de la pelea (peli) en "Vistos";
+// `?recent=confirm`: además, el primer click en Descartar de la serie (estado "¿Quitar?").
+const recentMock = new URLSearchParams(location.search).get('recent');
+if (recentMock) setTimeout(() => {
+  const k = recentMock === 'movie' ? 'movie-tt0137523' : 'tv-tt0903747';
+  document.getElementById(`recent-${k}`)?.click();
+  if (recentMock === 'confirm') setTimeout(() => document.getElementById(`recent-drop-${k}`)?.click(), 300);
+}, 1500);
 function mockNick(cmd: string, args?: Record<string, unknown>): Promise<unknown> | undefined {
   const guard = () => {
     if (!nickMock.codeSet) return reject('Falta el código de la web.');
@@ -93,8 +101,19 @@ function mockNick(cmd: string, args?: Record<string, unknown>): Promise<unknown>
   }
 }
 
+const torboxMock = new URLSearchParams(location.search).get('torbox');
+function mockTorbox(cmd: string, args?: Record<string, unknown>): Promise<unknown> | undefined {
+  if (torboxMock === null) return;
+  if (cmd === 'api_keys') return Promise.resolve([{ service: 'torbox', configured: true }]);
+  if (cmd !== 'catalog_torbox') return;
+  const hashes = (args?.hashes as string[] | undefined) ?? [];
+  // Con demora, como el IPC real: resuelta en la misma tanda, la vista reusaría las candidatas de antes (`catalog-flow.ts` `cands`).
+  const found = { hashes: torboxMock === 'none' ? [] : hashes.filter((_, i) => i % 2 === 0), spanish_subs: [], videos: [] };
+  return new Promise((ok) => setTimeout(() => ok(found), 300));
+}
+
 function invoke(cmd: string, args?: Record<string, unknown>): Promise<unknown> {
-  const nick = mockNick(cmd, args);
+  const nick = mockNick(cmd, args) ?? mockTorbox(cmd, args);
   if (nick) return nick;
   const exact = fixtures.get(`${cmd}__${slug(args)}`);
   if (cmd === 'catalog_streams') {
@@ -134,6 +153,13 @@ if (scenario) {
   const key = fixtures.has(`events__${scenario}`) ? `events__${scenario}` : [...fixtures.keys()].find((k) => k.startsWith(`events__${scenario}__`));
   if (key) replay(fixtures.get(key), 300, 1500); else console.warn('[mock] sin escenario', scenario);
 }
+// `?torbox`: key de TorBox cargada y la ficha de Fight Club abierta en "¿Cómo lo querés ver?" (TorBox tiene la mitad de los
+// torrents); `?torbox=none`: TorBox no tiene ninguno (la tarjeta de streaming queda deshabilitada).
+if (torboxMock !== null) setTimeout(async () => {
+  const { openSide } = await import('./catalog-side.ts');
+  await openSide('movie', 'tt0137523', 'Fight Club');
+  setTimeout(() => document.getElementById('cat-flow')?.scrollIntoView({ block: 'center' }), 1200);
+}, 1500);
 // `?pk=bluray|one|none`: abre el panel de Reproducir (reproductor → subtítulos) sin catálogo, con un Blu-ray de varias pistas
 // incrustadas (latino completo marcado default, latino para sordos, castellano, latino forzados), una sola o ninguna.
 // El paso 2: `node scripts/shot.mjs '<url>?pk=bluray' --click '#pk-o-player-0'`.

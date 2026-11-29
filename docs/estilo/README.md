@@ -109,9 +109,9 @@ Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/compo
 - **Sombra de chip** (`--chip-raise`, `--chip-raise-hover`): la define el contenedor y la leen las pastillas (`PillMenu`, `GenrePicker`), con `--nu-raise-sm` de respaldo. Es más corta que la elevada y no mancha el borde del panel.
 - **Acrílico** (`.ac-face`): letra blanca por degradé recortado (`--ac-text`), íconos SVG hijos directos en `--amber`, sin glow. El brillo lo pone el estado, por `filter`:
   - `--ac-on` prendido (botones en reposo, opción elegida), `--ac-dim` tenue (opciones no elegidas, segmento no elegido), `--ac-off` apagado (personitas fuera del nivel).
-  - Al abrir un menú o elegir un segmento, `ac-struggle` (0,7 s): le cuesta prender y termina prendido. La opción elegida arranca 0,12 s después y las demás pasan a tenue (`ac-dim-in`).
+  - Al abrir un menú o elegir un segmento, `ac-struggle` (0,7 s): se enciende en un fundido parejo, sin parpadeo. La opción elegida arranca 0,12 s después y las demás pasan a tenue (`ac-dim-in`).
   - Menú: aparece con `ac-float-in`, una sombra que pasa de plana a flotante con rebote (`--ac-breathe`), y la opción elegida se hunde con `ac-sink`. El botón baja al ras mientras está abierto.
-  - Por partes (`PillMenu split`): la cara no lleva filtro y lo toma cada `.ac-part`; las `.ac-part.flick` parpadean cada una con su retraso `--d` (las personitas de votos). Un hijo con filtro propio no toma el degradé del padre, así que los textos de las partes llevan su `.ac-face`.
+  - Por partes (`PillMenu split`): la cara no lleva filtro y lo toma cada `.ac-part`; las `.ac-part.flick` se encienden cada una con su retraso `--d` (las personitas de votos). Un hijo con filtro propio no toma el degradé del padre, así que los textos de las partes llevan su `.ac-face`.
   - Texto solo para lectores dentro de una cara acrílica: `font-size: 0`, porque si no el degradé recortado lo pinta igual.
   - Alto contraste (`forced-colors`): sin degradé ni filtro, con el texto del sistema.
 

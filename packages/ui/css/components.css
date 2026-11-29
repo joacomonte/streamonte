@@ -287,19 +287,17 @@ button.nu-solid:active, button:active > .nu-solid { box-shadow: var(--nu-solid-p
 	color: transparent;
 }
 .ac-face > svg { color: var(--amber); }
-/* Arranque de tubo viejo: chispazos flojos, se apaga, vuelve, golpe de luz y se asienta. Valores literales (no var()):
-   WebKit (Tauri en macOS) no siempre resuelve var() dentro de @keyframes. */
+/* Encendido: de apagado a prendido en un fundido parejo, sin parpadeo (antes era un arranque de tubo con chispazos y
+   golpe de luz; se sacó el titileo, 2026-11-29). Valores literales (no var()): WebKit (Tauri en macOS) no siempre
+   resuelve var() dentro de @keyframes. */
 @keyframes ac-struggle {
-	0%, 9%, 24%, 30%, 37%, 58% { filter: brightness(0.28) saturate(0.2) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
-	6%, 33%, 68% { filter: brightness(0.6) saturate(0.7) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
-	27%, 100% { filter: brightness(1) saturate(1) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
-	62%, 72% { filter: brightness(1.4) saturate(1.15) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
+	from { filter: brightness(0.28) saturate(0.2) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
+	to { filter: brightness(1) saturate(1) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
 }
-/* Igual que ac-struggle pero se asienta tenue (luces de una opción no elegida que arrancan y quedan bajas). */
+/* Igual que ac-struggle pero se asienta tenue (opción no elegida). */
 @keyframes ac-struggle-dim {
-	0%, 9%, 24%, 30%, 37%, 58% { filter: brightness(0.28) saturate(0.2) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
-	6%, 33%, 68%, 100% { filter: brightness(0.6) saturate(0.7) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
-	27%, 62%, 72% { filter: brightness(1) saturate(1) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
+	from { filter: brightness(0.28) saturate(0.2) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
+	to { filter: brightness(0.6) saturate(0.7) drop-shadow(-1px -1px 0 rgb(0 0 0 / 0.95)) drop-shadow(1px 1px 0 rgb(255 255 255 / 0.07)); }
 }
 /* Tenue al aparecer (opciones no elegidas). */
 @keyframes ac-dim-in {

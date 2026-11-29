@@ -53,6 +53,10 @@ export const ICONS = {
 	cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.2 4.7 4.7 0 0 0 7 18.5z"/>',
 	back: '<path d="M15 5l-7 7 7 7"/>',
 	next: '<path d="M9 5l7 7-7 7"/>',
+	/** Capítulo siguiente: play + barra. */
+	'skip-next': '<path d="M5.5 5.6v12.8a1 1 0 0 0 1.53.85l9.4-6.4a1 1 0 0 0 0-1.7l-9.4-6.4a1 1 0 0 0-1.53.85z" fill="currentColor" stroke="none"/><path d="M19 5.5v13"/>',
+	/** Tacho: la tapa va en `.lid` (Vistos la levanta al pedir confirmación). */
+	trash: '<g class="lid"><path d="M4 7h16"/><path d="M9.5 7V5.2a1.2 1.2 0 0 1 1.2-1.2h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/></g><path d="M6 7l.85 11.6A2 2 0 0 0 8.85 20.5h6.3a2 2 0 0 0 2-1.9L18 7"/><path d="M10 11v5.5M14 11v5.5"/>',
 	help: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-2.4 6.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7m0 3h.01"/>',
 	link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 	phone: '<path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18.5h2"/>',

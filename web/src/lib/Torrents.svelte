@@ -550,7 +550,7 @@
 {#snippet choices(list: ChoiceView[], step: FlowStep)}
 	<FlowChoices even={list.length <= 3 && list.length > 1}>
 		{#each list as c (c.id)}
-			<FlowChoice id={c.id} title={c.title} sub={c.sub} tile={c.tile} tone={c.tone} i={c.i} badge={c.badge} note={c.note} chips={c.chips} primary={c.primary} picked={netPick === c.id} disabled={c.disabled} onclick={() => tap(c, step)} />
+			<FlowChoice id={c.id} title={c.title} sub={c.sub} tile={c.tile} tone={c.tone} i={c.i} badge={c.badge} note={c.note} chips={c.chips} primary={c.primary} nu={c.nu} picked={netPick === c.id} disabled={c.disabled} onclick={() => tap(c, step)} />
 		{/each}
 	</FlowChoices>
 {/snippet}
