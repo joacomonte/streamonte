@@ -330,7 +330,7 @@
 							<p class="meta-row">
 								<Icon name="user" size={14} />
 								<span>
-									{#each castShown as p, i (p.id)}{@const and = i === castShown.length - 2 && (castOpen || cast.length <= CAST_SHOWN)}<span class="who-item"><button id={ids.person(p)} type="button" class="who" title={p.note ? `${p.name} · ${p.note}` : t('Ver lo que actuó')} onclick={() => onPerson(p)}>{p.name}{#if p.photo}<img class="who-face" src={p.photo} alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" onerror={hide} />{/if}</button>{#if i < castShown.length - 1 && !and},{/if}</span>{#if i < castShown.length - 1}{and ? ` ${t('y')} ` : ' '}{/if}{/each}
+									{#each castShown as p, i (p.id)}{@const and = i === castShown.length - 2 && (castOpen || cast.length <= CAST_SHOWN)}<span class="who-item"><button id={ids.person(p)} type="button" class="who" onclick={() => onPerson(p)}>{p.name}{#if p.photo}<img class="who-face" src={p.photo} alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer" onerror={hide} />{/if}</button>{#if i < castShown.length - 1 && !and},{/if}</span>{#if i < castShown.length - 1}{and ? ` ${t('y')} ` : ' '}{/if}{/each}
 									{#if cast.length > CAST_SHOWN}
 										<button id={ids.cast} type="button" class="who-more" aria-expanded={castOpen} onclick={() => (castOpen = !castOpen)}>{castOpen ? t('ver menos') : t('y {n} más', { n: cast.length - CAST_SHOWN })}</button>
 									{/if}

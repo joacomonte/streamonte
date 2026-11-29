@@ -687,18 +687,14 @@ pub async fn nick_animals(core: Core<'_>) -> CmdResult<Option<Vec<String>>> {
     Ok(core.nick_animals().await?)
 }
 
-// ----- Novedades (en la web; filas de arriba del catálogo) -----
+// ----- Tendencias (en la web; fila de la home) -----
 #[tauri::command]
-pub async fn news_list(core: Core<'_>) -> CmdResult<streamonte_core::web::NewsList> {
-    Ok(core.news_list().await?)
+pub async fn trending_list(core: Core<'_>) -> CmdResult<streamonte_core::web::TrendingList> {
+    Ok(core.trending_list().await?)
 }
 #[tauri::command]
-pub async fn news_refresh(core: Core<'_>) -> CmdResult<()> {
-    Ok(core.news_refresh().await?)
-}
-#[tauri::command]
-pub async fn news_mark_seen(core: Core<'_>) -> CmdResult<()> {
-    Ok(core.news_mark_seen().await?)
+pub async fn trending_refresh(core: Core<'_>) -> CmdResult<()> {
+    Ok(core.trending_refresh().await?)
 }
 
 // ----- Vistos recientemente (en la web, por apodo) -----

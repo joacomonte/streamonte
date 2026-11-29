@@ -1,7 +1,7 @@
 //! El desktop habla con la web de Streamonte (2026-11-25): único dueño de esos pedidos.
 //! Guarda en el almacén seguro el código de 3 dígitos de la web (el candado de `hooks.server.ts`) y la cookie firmada
 //! `apodo` que da `POST /api/nick`; cada pedido lleva `Cookie: code=…; apodo=…` (y `Origin` en POST/DELETE: SvelteKit
-//! rechaza con 403 un POST sin `Origin` del mismo sitio). Lo usan el apodo, la key de TorBox y "Vistos recientemente".
+//! rechaza con 403 un POST sin `Origin` del mismo sitio). Lo usan el apodo, la key de TorBox, "Vistos recientemente" y Tendencias.
 //!
 //! Estados: `401` sin JSON = el candado rechazó el código → se borra el guardado (no es la web; el desktop vuelve a pedirlo).
 //! `401` con `{message}` = la sesión del apodo no vale → se borra la cookie y el apodo, el código queda.
@@ -24,7 +24,7 @@ const COOKIE_ACCOUNT: &str = "streamonte-web-apodo";
 /// El apodo de la sesión (la cookie lo lleva codificado, pero su formato es del servidor).
 const NICK_ACCOUNT: &str = "streamonte-web-nick";
 const TIMEOUT: Duration = Duration::from_secs(15);
-/// Novedades: el refresco recorre IMDb/TMDB en la web y tarda ~50 s.
+/// Tendencias: el refresco recorre IMDb/TMDB y TorBox en la web y tarda ~50 s.
 const REFRESH_TIMEOUT: Duration = Duration::from_secs(90);
 const MAX_BODY: usize = 64 * 1024;
 
@@ -167,7 +167,7 @@ async fn call(
     call_within(TIMEOUT, method, path, query, body).await
 }
 
-/// [`call`] con otro plazo (el refresco de Novedades).
+/// [`call`] con otro plazo (el refresco de Tendencias).
 async fn call_within(
     timeout: Duration,
     method: Method,
@@ -406,25 +406,12 @@ pub async fn vistos_dismiss(kind: SeenKind, imdb: &str, how: &str) -> Result<()>
     vistos_post(serde_json::json!({ "action": how, "kind": kind, "imdb": imdb })).await
 }
 
-// ----- Novedades (diálogo de lo nuevo + fila Tendencias; `packages/ui/src/catalog/news.ts`) -----
+// ----- Tendencias (fila de la home; `packages/ui/src/catalog/trending.ts`) -----
 
-/// Qué tiene de nuevo (`NewsWhat`): `{ type: "title" }` o `{ type: "episode", season, episode, finale }`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum NewsWhat {
-    Title,
-    Episode {
-        season: u32,
-        episode: u32,
-        #[serde(default)]
-        finale: bool,
-    },
-}
-
-/// Un título (`NewsItemWire`). camelCase: es el JSON de `/api/novedades` tal cual.
+/// Un título (`TrendingItemWire`). camelCase: es el JSON de `/api/tendencias` tal cual.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct NewsItem {
+pub struct TrendingItem {
     pub kind: SeenKind,
     pub imdb: String,
     #[serde(default)]
@@ -435,29 +422,15 @@ pub struct NewsItem {
     #[serde(default)]
     pub poster: Option<String>,
     #[serde(default)]
-    pub backdrop: Option<String>,
-    /// Ids de interest de IMDb (`in…`), máx. 2.
-    #[serde(default)]
-    pub subgenres: Vec<String>,
-    #[serde(default)]
-    pub overview: Option<String>,
-    #[serde(default)]
     pub imdb_rating: Option<f32>,
     #[serde(default)]
     pub imdb_votes: Option<u32>,
-    #[serde(default)]
-    pub what: Option<NewsWhat>,
-    #[serde(default)]
-    pub date: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct NewsList {
-    pub fresh: Vec<NewsItem>,
-    pub trending: Vec<NewsItem>,
-    #[serde(default)]
-    pub seen_at: Option<String>,
+pub struct TrendingList {
+    pub items: Vec<TrendingItem>,
     #[serde(default)]
     pub updated_at: Option<String>,
     #[serde(default)]
@@ -466,36 +439,26 @@ pub struct NewsList {
     pub refreshing: bool,
 }
 
-/// `GET /api/novedades?l=<títulos>.<app>`: títulos y sinopsis en los idiomas del desktop. Sin sesión de apodo: lista
-/// vacía, sin pedir nada.
-pub async fn news_list(langs: crate::config::LanguageConfig) -> Result<NewsList> {
+/// `GET /api/tendencias?l=<títulos>.<app>`: títulos en el idioma del desktop. Sin sesión de apodo: lista vacía, sin
+/// pedir nada.
+pub async fn trending_list(langs: crate::config::LanguageConfig) -> Result<TrendingList> {
     if !has_session() {
-        return Ok(NewsList::default());
+        return Ok(TrendingList::default());
     }
     let l = format!("{}.{}", langs.titles.code(), langs.app.code());
-    let reply = call(Method::GET, "/api/novedades", &[("l", &l)], None).await?;
+    let reply = call(Method::GET, "/api/tendencias", &[("l", &l)], None).await?;
     if reply.status != 200 {
         return Err(reply.failure());
     }
     serde_json::from_slice(&reply.body).map_err(|_| user_error("La web contestó algo inesperado."))
 }
 
-/// `POST /api/novedades { action: 'refresh' }` (tarda: la UI no lo espera). Sin sesión no hace nada.
-pub async fn news_refresh() -> Result<()> {
-    news_post("refresh", REFRESH_TIMEOUT).await
-}
-
-/// `POST /api/novedades { action: 'seen' }`: abrió el diálogo. Sin sesión no hace nada.
-pub async fn news_mark_seen() -> Result<()> {
-    news_post("seen", TIMEOUT).await
-}
-
-async fn news_post(action: &str, timeout: Duration) -> Result<()> {
+/// `POST /api/tendencias`: recalcula (tarda: la UI no lo espera). Sin sesión no hace nada.
+pub async fn trending_refresh() -> Result<()> {
     if !has_session() {
         return Ok(());
     }
-    let body = serde_json::json!({ "action": action });
-    let reply = call_within(timeout, Method::POST, "/api/novedades", &[], Some(body)).await?;
+    let reply = call_within(REFRESH_TIMEOUT, Method::POST, "/api/tendencias", &[], None).await?;
     if reply.status != 200 {
         return Err(reply.failure());
     }
