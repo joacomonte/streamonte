@@ -46,11 +46,13 @@
 	button { display: flex; align-items: center; justify-content: center; position: relative; min-width: 0; min-height: 58px; padding: 0 8px; border: 0; border-radius: var(--nu-radius); background: none; font-size: 18px; font-weight: 750; color: var(--muted); transition: color 0.2s var(--ease); }
 	button[aria-checked='true'] { color: #fff; }
 	.seg-in { display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; white-space: nowrap; }
-	.seg-in :global(svg) { flex: none; }
+	.seg-in :global(svg) { flex: none; transition: color 0.3s var(--ease); }
 	/* Acrílico: letras blancas recortadas e ícono ámbar, sin glow. El no elegido queda tenue; el elegido
 	   prendido, y al cambiar (`.pop`, solo si se tocó: al cargar no) le cuesta prender (`ac-struggle`). */
 	.seg-in { filter: var(--ac-dim); transition: filter 0.3s var(--ease); }
 	button[aria-checked='true'] .seg-in { filter: var(--ac-on); }
+	/* Ícono del no elegido en gris (como su letra), no en el ámbar de `.ac-face > svg`; solo el elegido va en ámbar. */
+	button[aria-checked='false'] .seg-in :global(svg) { color: var(--muted); }
 	.seg-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.seg-in.pop { animation: seg-pop 0.45s var(--ease), ac-struggle 0.7s linear backwards; }
 	@keyframes seg-pop { 30% { transform: scale(1.14, 0.86); } 55% { transform: scale(0.94, 1.08); } 80% { transform: scale(1.03, 0.98); } }

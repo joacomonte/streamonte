@@ -190,7 +190,7 @@
 	{#if asked.includes(it.id)}<CardInfo item={it} />{/if}
 	{#if it.documentary || onlyCinema(it.released)}
 		<span class="tags">
-			{#if it.documentary}<span id="cat-doc-{it.id}" class="doc"><Icon name="video" size={11} />{t('Documental')}</span>{/if}
+			{#if it.documentary}<span id="cat-doc-{it.id}" class="doc">{t('Documental')}</span>{/if}
 			{#if onlyCinema(it.released)}<span class="cine" title={t('Recién estrenada: probablemente solo haya copias filmadas en el cine')}><Icon name="film" size={11} />{t('En cines')}</span>{/if}
 		</span>
 	{/if}
@@ -303,25 +303,22 @@
 	/* overflow: hidden recorta el brillo, que se mueve con transform (sin repintar cada frame). */
 	/* Recién estrenada en cines: chip arriba del póster. */
 	.tags { position: absolute; top: 6px; left: 6px; right: 6px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
-	/* Documental: pastilla de vidrio (desenfoca el póster de atrás), con la cámara en el color del género. */
+	/* Documental: banda de punta a punta arriba del póster, fundida a oscuro (sale del inset de 6 px de `.tags`). */
 	.doc {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		max-width: 100%;
-		height: 20px;
-		padding: 0 7px 0 6px;
-		border-radius: var(--r-pill);
-		background: rgb(10 12 16 / 0.5);
-		backdrop-filter: blur(10px) saturate(1.4);
-		-webkit-backdrop-filter: blur(10px) saturate(1.4);
-		box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.18);
-		color: #fff;
-		font-size: 10.5px;
+		display: flex;
+		justify-content: center;
+		align-self: stretch;
+		margin: -6px -6px 0;
+		padding: 9px 0 22px;
+		border-radius: var(--r-md) var(--r-md) 0 0;
+		background: linear-gradient(to bottom, rgb(12 12 14 / 0.92), rgb(12 12 14 / 0));
+		color: var(--amber);
+		font-size: 11px;
 		font-weight: 650;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 		white-space: nowrap;
 	}
-	.doc :global(svg) { flex: none; color: oklch(0.8 0.11 195); }
 	/* En hover, "Documental" pasa a la lista de subgéneros de CardInfo: el chip se oculta para no pisarse. */
 	.doc { transition: opacity 0.22s ease-out; }
 	@media (hover: hover) { .card:hover .doc, .card:focus-visible .doc { opacity: 0; } }

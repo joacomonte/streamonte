@@ -688,6 +688,8 @@ const EN: Record<string, string> = {
 	"Películas": "Movies",
 	"Mejor puntaje": "Top rated",
 	"Más populares": "Most popular",
+	"Puntaje": "Rating",
+	"Populares": "Popular",
 	"Renovada": "Renewed",
 	"En producción": "In production",
 	"Planeada": "Planned",
