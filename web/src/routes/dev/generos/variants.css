@@ -1,0 +1,93 @@
+/* Variantes de la hoja de géneros (`/dev/generos`). Cada iframe pone `<html data-v="<id>">`: un bloque por variante, con
+   los selectores tal cual los del componente (portar = copiar las reglas de adentro a `GenrePicker.svelte`). Sin bloque =
+   la A, el diseño actual. La hoja va a `body` (portal): por eso el atributo está en `<html>` y no en un contenedor. */
+
+/* Recetas compartidas: "Todos" ghost gris o neu elevado (en vez de un primario ámbar por fila). */
+:root:is([data-v='b'], [data-v='e'], [data-v='f'], [data-v='g']) .act,
+:root[data-v='c'] .g-card:not(.cur) .act { background: none; box-shadow: none; color: var(--muted); font-weight: 650; transform: none; }
+@media (hover: hover) {
+	:root:is([data-v='b'], [data-v='e'], [data-v='f'], [data-v='g']) .act:hover,
+	:root[data-v='c'] .g-card:not(.cur) .act:hover { background: rgb(255 255 255 / 0.06); box-shadow: none; color: var(--text); }
+}
+
+/* ── B · Texto primero, pósters en pozo ── */
+:root[data-v='b'] {
+	.art::after { display: none; }
+	.card { background: var(--nu-tile), var(--nu-bg); }
+	.gic { width: 66px; height: 54px; opacity: 0; }
+	.col { top: 50%; bottom: auto; left: 14px; right: auto; flex-direction: row; gap: 0; padding: 4px; border-radius: calc(var(--nu-radius) + 2px); background: var(--nu-well); box-shadow: var(--nu-press-sm); transform: translateY(-50%); }
+	.p { width: 30px; margin: 0 0 0 -16px; border-radius: 5px; box-shadow: 3px 3px 8px rgb(0 0 0 / 0.55); animation: deal 0.6s var(--out) both; animation-delay: calc(var(--k) * 40ms + 150ms); }
+	.p:first-child { margin-left: 0; }
+	.p:nth-child(n + 4) { display: none; }
+	.g-head .fr { padding-right: 92px; }
+	.fr .ex { color: var(--muted); }
+	.act { padding: 0 8px; }
+}
+
+/* ── C · Hundidas, la elegida sube ── */
+:root[data-v='c'] {
+	.list { gap: 8px; }
+	.g-card:not(.cur) { background: var(--nu-well); box-shadow: var(--nu-press-sm); }
+	.g-card:not(.cur) .art { display: none; }
+	.g-card:not(.cur) .g-head { min-height: 60px; }
+	.g-card:not(.cur) .gic { background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); }
+	.g-card:not(.cur) .fr .ex { color: var(--muted); }
+	.g-card.cur { margin: 6px 0; }
+	.g-card.cur .g-head { min-height: 84px; }
+	@media (hover: hover) { .g-card:not(.cur):hover { background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); } }
+}
+
+/* ── E · Grilla 2 columnas ── */
+:root[data-v='e'] {
+	.list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+	.g-head { flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 132px; padding: 12px; }
+	.g-head .fr { flex: none; width: 100%; padding-right: 0; }
+	.fr b { font-size: 16px; }
+	.gic { width: 44px; height: 44px; }
+	.gic svg { width: 22px; height: 22px; }
+	.col, .go { display: none; }
+	.art::after { background: linear-gradient(to bottom, rgb(8 8 10 / 0.6) 0%, rgb(8 8 10 / 0.88) 50%, rgb(8 8 10 / 0.97) 100%); }
+	.acts { top: 12px; right: 8px; translate: none; }
+	.act { height: 28px; padding: 0 8px; font-size: 12px; }
+}
+
+/* ── F · Lista compacta en canal ── */
+:root[data-v='f'] {
+	.list { gap: 4px; padding: 6px; border-radius: calc(var(--nu-radius) + 6px); background: var(--nu-well); box-shadow: var(--nu-press); }
+	.card { background: none; box-shadow: none; }
+	.g-card.cur { background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-on-edge), var(--nu-raise-sm); }
+	@media (hover: hover) { .g-card:not(.cur):hover { background: rgb(255 255 255 / 0.04); box-shadow: none; transform: none; } }
+	.art, .fr .ex { display: none; }
+	.g-head { min-height: 52px; padding: 7px 10px; }
+	.gic { width: 36px; height: 36px; border-radius: 50%; box-shadow: var(--nu-ring); }
+	.fr b { font-size: 16px; }
+	.act { height: 30px; padding: 0 8px; }
+	.go { color: var(--muted); }
+}
+
+/* ── G · Franja de pósters abajo ── */
+:root[data-v='g'] {
+	.art::after { display: none; }
+	.card { background: var(--nu-tile), var(--nu-bg); }
+	.g-head { align-items: flex-start; min-height: 146px; padding: 12px 14px; }
+	.acts { top: 12px; translate: none; }
+	.col { top: auto; left: 12px; right: 12px; bottom: 12px; flex-direction: row; gap: 6px; padding: 6px; overflow: hidden; border-radius: calc(var(--nu-radius) + 2px); background: var(--nu-well); box-shadow: var(--nu-press-sm); transform: none; }
+	.p { width: 40px; margin: 0; border-radius: 5px; box-shadow: 3px 4px 8px rgb(0 0 0 / 0.5); animation: deal 0.6s var(--out) both; animation-delay: calc(var(--k) * 40ms + 150ms); }
+}
+
+/* ── H · Letra grande, alto contraste ── */
+:root[data-v='h'] {
+	.hd h3 { font-size: 24px; }
+	.list { gap: 14px; }
+	.g-head { min-height: 84px; gap: 14px; }
+	.gic { width: 44px; height: 44px; }
+	.gic svg { width: 21px; height: 21px; }
+	.fr b.ac-face { font-size: 20px; filter: var(--ac-on); animation: none; }
+	.fr .ex { margin-top: 5px; font-size: 13px; color: rgb(255 255 255 / 0.82); }
+	.art { display: none; }
+	.card { background: var(--nu-tile), var(--nu-bg); }
+	.go { display: none; }
+	.act { height: 34px; padding: 0 12px; font-size: 13px; }
+	.g-head .fr { padding-right: 84px; }
+}
+

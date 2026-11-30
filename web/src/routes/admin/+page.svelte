@@ -152,7 +152,7 @@
 
 <main class="admin">
 	<header class="top">
-		<a id="admin-back" class="btn-icon" href={open ? base : equipos ? '/admin' : '/'} aria-label="Volver"><Icon name="back" /></a>
+		<a id="admin-back" class="btn-icon nu-round" href={open ? base : equipos ? '/admin' : '/'} aria-label="Volver"><Icon name="back" /></a>
 		<nav class="crumbs" aria-label="Ubicación">
 			{#if equipos}
 				<a id="crumb-panel" href="/admin">Panel</a>
@@ -169,7 +169,7 @@
 			{/if}
 		</nav>
 		{#if !data.locked}
-			<button id="admin-refresh" type="button" class="btn-icon refresh" class:spin={loading} aria-label="Actualizar" onclick={refresh} disabled={loading}><Icon name="refresh" /></button>
+			<button id="admin-refresh" type="button" class="btn-icon refresh nu-round" class:spin={loading} aria-label="Actualizar" onclick={refresh} disabled={loading}><Icon name="refresh" /></button>
 		{/if}
 	</header>
 

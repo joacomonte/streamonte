@@ -1,6 +1,7 @@
 <!-- Panel lateral del catálogo: la ficha es la `TitleView` compartida con la web; acá solo el contenedor (cerrar, migas, torrents del JS viejo). -->
 <script lang="ts">
 	import { t } from '$ui/i18n/runtime.ts';
+	import Icon from '$ui/components/Icon.svelte';
 	import TitleView from '$ui/title/TitleView.svelte';
 	import { actions, panel } from './side-panel.svelte.ts';
 
@@ -24,7 +25,7 @@
 </script>
 
 {#if panel.open}
-	<button id="cat-side-close" type="button" class="side-close" title={t('Cerrar (Esc)')} aria-label={t('Cerrar panel')} onclick={actions.close}>✕</button>
+	<button id="cat-side-close" type="button" class="side-close nu-round" title={t('Cerrar (Esc)')} aria-label={t('Cerrar panel')} onclick={actions.close}><Icon name="close" size={20} /></button>
 	{#key `${panel.kind}:${panel.id}:${panel.epoch}`}
 		<TitleView
 			kind={panel.kind}

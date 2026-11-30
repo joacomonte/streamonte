@@ -69,7 +69,7 @@
 		{/snippet}
 		{#snippet foundActions(sub: SubtitleOption, ctx: SubsCtx)}
 			<button id="cat-sub-pick-{safe(sub.id)}" type="button" class="ghost" onclick={async () => { const got = await ctx.use(sub); if (got) await onUse(sub, got); }}>{t('Usar')}</button>
-			{#if sub.path}<button id="cat-sub-dl-{safe(sub.id)}" type="button" class="btn-icon save" aria-label={t('Bajar a la Mac')} title={t('Bajar a la Mac')} onclick={() => onSave(sub)}><Icon name="download" size={14} /></button>{/if}
+			{#if sub.path}<button id="cat-sub-dl-{safe(sub.id)}" type="button" class="save nu-round" aria-label={t('Bajar a la Mac')} title={t('Bajar a la Mac')} onclick={() => onSave(sub)}><Icon name="download" size={14} /></button>{/if}
 		{/snippet}
 		<SubsPicker {ref} {option} autoSearch={!st.natives?.length} lead={nativeRows} actions={foundActions} {onSettings} onUse={onUse} />
 	{/if}

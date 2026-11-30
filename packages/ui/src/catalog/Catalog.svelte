@@ -1,22 +1,18 @@
 <script lang="ts">
-	// Catálogo compartido (web y desktop): buscador + sugerencias de personas, tipo, orden, "Estrenos desde", votos, géneros y
-	// la grilla con scroll infinito. Filtros en un panel neumórfico con grano y relieve grabado: buscador, cinta de estrenos,
-	// tipo con orden y votos a la derecha, y géneros. Los datos y el estado viven en `store` (`catalog.svelte.ts`); abrir un título es `onopen`.
+	// Catálogo compartido (web y desktop): el panel de filtros (`FiltersPanel.svelte`: buscador, tipo, orden, "Estrenos desde",
+	// votos y géneros) y la grilla con scroll infinito, con la barra compacta al scrollear, el registro de uso y el volver arriba.
+	// Los datos y el estado viven en `store` (`catalog.svelte.ts`); abrir un título es `onopen`.
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import Icon from '../components/Icon.svelte';
 	import { getApi } from '../context.ts';
 	import { t } from '../i18n/runtime.ts';
 	import type { CatalogItem, PersonHit } from '../types.ts';
-	import { KINDS, SORTS, VOTE_LEVELS, backLabel, nearestLevel, votesLabel, type Filters } from './filters.ts';
-	import GenrePicker from './GenrePicker.svelte';
+	import { KINDS, SORTS, backLabel, votesLabel, type Filters } from './filters.ts';
+	import FiltersPanel from './FiltersPanel.svelte';
 	import Grid from './Grid.svelte';
 	import RecentRow from './RecentRow.svelte';
 	import type { EpisodeRef, RecentItem } from './recent.ts';
-	import PillMenu from './PillMenu.svelte';
-	import Search from './Search.svelte';
-	import Segmented from './Segmented.svelte';
-	import Since from './Since.svelte';
 	import type { CatalogStore } from './store.ts';
 	import { categoryOf } from './subgenres.ts';
 	import { toCatalogItem, trendingSession, type TrendingList } from './trending.ts';
@@ -61,8 +57,6 @@
 	let loggedFilter: ReturnType<typeof setTimeout> | undefined;
 	/** Último 'filtro' registrado: el mismo no se manda dos veces. */
 	let lastFilter = '';
-	/** Tipo recién tocado: solo ese hace el "pop" (al cargar la página no rebota). */
-	let popped = $state<'movie' | 'tv' | ''>('');
 	/** La portada entra al terminar la bienvenida: barra de arriba que sube. */
 	let intro = $state(false);
 
@@ -78,11 +72,6 @@
 		const subs = c.subs.filter((x) => f.subs.includes(x.id)).map((x) => x.label);
 		return subs.length ? `${c.label}: ${subs.join(', ')}` : c.label;
 	};
-	/** Pastillas de votos y orden: los valores de `filters.ts` y el nivel de votos aplicado (0–2). */
-	const VOTE_VALUES = VOTE_LEVELS.map((l) => l.v);
-	const SORT_VALUES = SORTS.map((s) => s.v);
-	const level = $derived(nearestLevel(st.f.votes));
-	const sortOf = (v: Filters['sort']) => SORTS.find((s) => s.v === v) ?? SORTS[0];
 	/** Desplegable del buscador abierto. */
 	let searchOpen = $state(false);
 	/** Con filtros a la vista (no buscando ni sin key): al scrollear se compactan en una línea (2026-11-23, variante 1A). */
@@ -108,7 +97,7 @@
 
 	const toTop = () => (scroller ?? window).scrollTo({ top: 0 });
 	const setF = (changes: Partial<Filters>) => (store.setFilters(changes), toTop(), logFilters());
-	const afterFilter = () => (toTop(), logFilters());
+	const pickGenre = (genre: string | null, subs: string[]) => (store.setGenre(genre, subs), toTop(), logFilters());
 
 	onMount(() => {
 		for (let p = root?.parentElement; p; p = p.parentElement) {
@@ -205,52 +194,13 @@
 	}
 </script>
 
-{#snippet crowd(n: number)}
-	<!-- Votos como nivel: 1, 2 o 3 personitas en ámbar; el resto apagadas. Cada prendida parpadea sola al encenderse
-	     (`ac-part flick` de PillMenu `split`), con un retraso fijo desordenado (`--d`). -->
-	<span class="crowd" aria-hidden="true">{#each VOTE_LEVELS as _, i (i)}{#if i > n}<span class="off"><Icon name="user" size={13} /></span>{:else}<span class="ac-part flick" style:--d="{[0, 0.17, 0.09][i]}s"><Icon name="user" size={13} /></span>{/if}{/each}</span>
-{/snippet}
-
 <div bind:this={root} class="catalog-root">
 	{#if expanded}<button id="cat-compact-close" type="button" class="backdrop" aria-label={t('Cerrar filtros')} onclick={() => (expanded = false)}></button>{/if}
 	<header class="head" class:intro class:pinned class:expanded class:stuck={stuck && compactable} style:--hide="{hide}px">
 		<div class="inner">
 			<div class="head-top" bind:clientHeight={topH}>
 				{@render header?.()}
-				<!-- Panel de filtros: buscador · cinta · tipo con orden y votos · géneros. Buscando queda solo el buscador. Sin
-				     "Limpiar": el género se saca en su selector y los votos se cambian en su menú. -->
-				<div class="filters-panel nu-grain">
-					<Search {store} onclear={clear} {onquery} onpick={pick} {onopen} {href} bind:open={searchOpen} />
-					{#if !searching && !trendingOnly}<Since {store} onset={setF} />{/if}
-					{#if !searching}
-						<div class="kind-row">
-							<div class="ks">
-								<Segmented id="cat-kind" label={t('Tipo')} items={KINDS} value={st.f.kind} {popped} onpick={(v) => ((popped = v), setF({ kind: v }))} />
-							</div>
-							{#if !trendingOnly}
-								<div class="kind-pills">
-									<PillMenu id="cat-sort" label={t('Orden')} items={SORT_VALUES} value={st.f.sort} onpick={(v) => setF({ sort: v })}>
-										{#snippet face()}<Icon name={sortOf(st.f.sort).icon} size={17} /><span class="lbl">{t(sortOf(st.f.sort).label)}</span><span class="cap" aria-hidden="true">{t(sortOf(st.f.sort).short)}</span>{/snippet}
-										{#snippet option(v)}<Icon name={sortOf(v).icon} size={16} />{t(sortOf(v).label)}{/snippet}
-									</PillMenu>
-									<PillMenu id="cat-votes" label={t('Votos')} items={VOTE_VALUES} value={VOTE_LEVELS[level].v} split onpick={(v) => setF({ votes: v })}>
-										{#snippet face()}{@render crowd(level)}<span id="votes-value" class="lbl ac-face ac-part">{t(VOTE_LEVELS[level].label)}</span><span class="cap" aria-hidden="true">{t(VOTE_LEVELS[level].short)}</span>{/snippet}
-										{#snippet option(v)}{@const i = VOTE_VALUES.indexOf(v)}{@render crowd(i)}<span class="opt-txt ac-face ac-part">{t(VOTE_LEVELS[i].label)}<small>{votesLabel(v)}</small></span>{/snippet}
-									</PillMenu>
-								</div>
-							{/if}
-						</div>
-					{/if}
-					{#if !searching && !trendingOnly}<GenrePicker {store} onpick={(genre, subs) => (store.setGenre(genre, subs), afterFilter())} />{/if}
-					{#if !searching && trendingOnly}
-						<span id="cat-trending" class="trending">{t('En tendencia ahora')}</span>
-						{#if onneedskey}
-							<button id="cat-tmdb-cta" type="button" class="tmdb-cta" onclick={onneedskey}>
-								<Icon name="lock" size={13} />{t('Filtrá por fecha, votos, idioma y géneros')}<span class="tmdb-key">{t('key gratis de TMDB')}</span><Icon name="arrow" size={13} />
-							</button>
-						{/if}
-					{/if}
-				</div>
+				<FiltersPanel {store} onfilters={setF} ongenre={pickGenre} {onquery} onclear={clear} onpick={pick} {onopen} {href} {onneedskey} bind:searchOpen />
 			</div>
 			{#if compactable && stuck && !expanded}
 				<button id="cat-compact" type="button" class="compact" aria-expanded="false" aria-label={t('Filtros aplicados: {f}. Cambiar', { f: compactText.join(', ') })} onclick={() => (expanded = true)}>
@@ -302,73 +252,9 @@
 	.compact .amber { color: var(--amber); font-variant-numeric: tabular-nums; }
 	.inner { max-width: 1200px; margin: 0 auto; }
 	.head-top { padding-bottom: 2px; }
-	/* Entrada después de la bienvenida: cada bloque de arriba sube escalonado. */
-	.intro .head-top > * { animation: rise 0.7s var(--out) backwards; }
-	.intro .head-top > :nth-child(2) { animation-delay: 60ms; }
-	.intro .head-top > :nth-child(3) { animation-delay: 120ms; }
-	.intro .head-top > :nth-child(4) { animation-delay: 180ms; }
-	.intro .head-top > :nth-child(5) { animation-delay: 240ms; }
-	.intro .head-top > :nth-child(6) { animation-delay: 300ms; }
+	/* Entrada después de la bienvenida: el panel de filtros sube (es de `FiltersPanel`, de ahí el `:global`). */
+	.intro .head-top > :global(.filters-panel) { animation: rise 0.7s var(--out) backwards; }
 	@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 
-	/* Panel de filtros: flota sobre el carbón con grano (`.nu-grain`). `minmax(0, 1fr)`: el contenido no lo ensancha.
-	   Relieve grabado: dentro del panel los pozos son más oscuros, con corte arriba-izquierda y labio de luz abajo-derecha,
-	   y lo elevado lleva un filo de luz arriba. Los chips (`--chip-raise*`, lo leen PillMenu y GenrePicker) tienen una sombra
-	   corta y definida, que no mancha el borde del panel. */
-	.filters-panel {
-		--nu-well: rgb(0 0 0 / 0.3);
-		--nu-press: inset 5px 6px 12px rgb(0 0 0 / 0.7), inset 1px 1px 2px rgb(0 0 0 / 0.6), inset -1px -1px 0 rgb(255 255 255 / 0.06);
-		--nu-press-sm: inset 2px 3px 6px rgb(0 0 0 / 0.65), inset 1px 1px 1px rgb(0 0 0 / 0.5), inset -1px -1px 0 rgb(255 255 255 / 0.05);
-		--nu-raise-sm: inset 1px 1px 0 rgb(255 255 255 / 0.07), inset -1px -1px 0 rgb(0 0 0 / 0.35), 6px 8px 16px rgb(0 0 0 / 0.58), 2px 2px 4px rgb(0 0 0 / 0.36);
-		--chip-raise: inset 0 1px 0 rgb(255 255 255 / 0.06), 3px 4px 8px rgb(0 0 0 / 0.45), 1px 1px 2px rgb(0 0 0 / 0.4), -2px -2px 6px rgb(255 255 255 / 0.025);
-		--chip-raise-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 4px 6px 11px rgb(0 0 0 / 0.5), 1px 2px 3px rgb(0 0 0 / 0.4), -3px -3px 8px rgb(255 255 255 / 0.03);
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
-		margin: 6px 0 22px;
-		padding: 14px;
-		border-radius: calc(var(--nu-radius) + 14px);
-		background: var(--nu-tile), var(--nu-bg);
-		box-shadow: var(--nu-float);
-	}
-	/* Canal hundido del tipo; la pastilla elevada se desliza adentro (`Segmented`). Canal = radio del hijo + su padding. */
-	.ks { display: flex; padding: 5px; border-radius: calc(var(--nu-radius) + 5px); background: var(--nu-well); box-shadow: var(--nu-press); }
-	/* Tipo + orden y votos: los botones del alto del canal (58 + 2×5 = 68 px); el tipo se achica para dejarles lugar. */
-	.kind-row { display: flex; align-items: center; gap: 10px; min-width: 0; container-type: inline-size; }
-	.kind-row > .ks { flex: 1 1 auto; min-width: 0; }
-	.kind-pills { display: flex; flex: none; gap: 10px; }
-	.kind-pills :global(.trig) { justify-content: center; width: 68px; height: 68px; padding: 0; gap: 0; border-radius: calc(var(--nu-radius) + 5px); color: var(--muted); }
-	.kind-pills :global(.trig .chev) { display: none; }
-	.kind-pills :global(#cat-votes .crowd svg) { width: 11px; height: 11px; }
-	/* Rótulo de orden y votos: solo para lectores salvo que la fila tenga lugar (≥ 760 px = tipo cómodo + los dos con
-	   rótulo); antes de cortarse pasa a solo ícono. `font-size: 0`: el degradé recortado de la cara igual lo pintaba. */
-	.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-size: 0; }
-	/* Solo ícono: ícono arriba y rótulo corto abajo (`.cap`, solo visual; el nombre accesible sigue en `.lbl`). Color
-	   opaco: tapa el degradé recortado de la cara. */
-	.kind-pills :global(.trig .face) { flex-direction: column; gap: 5px; max-width: 100%; }
-	.cap { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; padding: 1px 2px; box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; font-size: 10.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-align: center; color: var(--muted); }
-	@container (min-width: 760px) {
-		.kind-pills :global(.trig) { width: auto; gap: 9px; padding: 0 18px; font-size: 14px; color: var(--text); }
-		.kind-pills :global(.trig .face) { flex-direction: row; gap: inherit; }
-		.lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: inherit; }
-		.cap { display: none; }
-	}
-	/* Angosto: canal y botones de 48 px (cuadraditos, solo ícono: sin rótulo corto) y el tipo sin íconos, así "Películas"/"Series" entran sin cortarse. */
-	@media (max-width: 720px) {
-		.kind-row, .kind-pills { gap: 8px; }
-		.kind-pills :global(.trig) { width: 48px; height: 48px; }
-		.cap { display: none; }
-		.kind-row :global(.seg-in svg) { display: none; }
-		.kind-row :global(.seg button) { min-height: 38px; padding: 0 4px; font-size: 15px; }
-	}
-	.crowd { display: inline-flex; gap: 1px; color: var(--amber); }
-	.crowd > span { display: flex; }
-	.crowd .off { color: rgb(255 255 255 / 0.2); filter: var(--ac-off); }
-	.opt-txt { display: flex; flex-direction: column; line-height: 1.2; }
-	.opt-txt small { font-size: 11.5px; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
-
 	.body { padding: 14px 16px calc(24px + var(--safe-bottom)); }
-	.trending { display: block; font-size: 13px; font-weight: 650; color: var(--muted); }
-	.tmdb-cta { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) var(--tint-3), transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--text); font-size: 13px; }
-	.tmdb-key { color: var(--accent-fg); font-weight: 650; }
 </style>

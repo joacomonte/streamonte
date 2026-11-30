@@ -1,0 +1,230 @@
+/* Variantes del panel de filtros (`/dev/filtros`). Cada iframe pone `<html data-v="<id>">`: un bloque por variante, con
+   los selectores tal cual los del componente (portar = copiar las reglas de adentro a `FiltersPanel.svelte`). Sin bloque =
+   la A, el diseño actual. */
+
+/* Variantes con géneros a todo el ancho: rótulo estirado, chevron al borde derecho. */
+:root:not([data-v='a'], [data-v='h']) .trigger .lbl { flex: 1; }
+
+/* ── B · Buscador hecho ícono ── */
+:root[data-v='b'] {
+	.filters-panel { grid-template-columns: 48px minmax(0, 1fr) 48px 48px; grid-template-areas: 'q ks ks ks' 'since since since since' 'genre genre sort votes'; gap: 12px 8px; }
+	.filters-panel:has(.finder:focus-within) { grid-template-areas: 'q q q q' 'ks ks ks ks' 'since since since since' 'genre genre sort votes'; }
+	.kind-row, .kind-pills { display: contents; }
+	.finder { grid-area: q; }
+	.since { grid-area: since; }
+	.ks { grid-area: ks; }
+	#cat-sort { grid-area: sort; }
+	#cat-votes { grid-area: votes; }
+	.pick-row { grid-area: genre; }
+	.finder:not(:focus-within) .search { justify-content: center; padding: 0; }
+	.finder:not(:focus-within) .search input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+	.trigger { flex: 1; height: 48px; }
+}
+
+/* ── C · Géneros protagonistas ── */
+:root[data-v='c'] {
+	.pick-row { order: -1; }
+	.trigger { flex: 1; height: 76px; gap: 16px; padding: 0 16px 0 14px; font-size: 16px; font-weight: 750; letter-spacing: -0.01em; }
+	.trigger .lbl { flex: 1; }
+	.trigger .mini { width: 34px; height: 50px; margin-left: -16px; border-radius: 6px; box-shadow: 4px 4px 10px rgb(0 0 0 / 0.5); }
+	.trigger .mini:first-child { margin-left: 0; }
+	.trigger .mini:nth-child(2) { translate: 0 -3px; }
+	.reel { height: 56px; }
+	.decade { bottom: 9px; }
+	.tag { padding: 2px 10px; font-size: 15px; }
+}
+
+/* ── D · Un solo canal ── */
+:root[data-v='d'] {
+	.kind-row { gap: 0; padding: 5px; border-radius: calc(var(--nu-radius) + 5px); background: var(--nu-well); box-shadow: var(--nu-press); }
+	.ks { padding: 0; background: none; box-shadow: none; }
+	.kind-pills { gap: 2px; margin-left: 6px; padding-left: 6px; box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.45); }
+	.kind-pills .trig { width: 44px; height: 38px; background: none; box-shadow: none; }
+	.kind-pills .trig:active { background: rgb(255 255 255 / 0.05); transform: scale(0.96); }
+	.kind-pills .trig .face { filter: var(--ac-dim); }
+	@media (hover: hover) { .kind-pills .trig:hover { background: rgb(255 255 255 / 0.05); box-shadow: none; transform: none; } }
+	.trigger { flex: 1; height: 48px; }
+}
+
+/* ── E · Cinta al pie ── */
+:root[data-v='e'] {
+	.since { order: 2; }
+	.pick-row { order: 1; }
+	.trigger { flex: 1; height: 48px; }
+	.reel { height: 54px; }
+	.decade { bottom: 9px; }
+	.tag { padding: 2px 10px; font-size: 15px; }
+}
+
+/* ── F · Grilla 2×2 con rótulos ── */
+:root[data-v='f'] {
+	.filters-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+	.kind-row, .kind-pills { display: contents; }
+	.finder, .since, .ks, .pick-row { grid-column: 1 / -1; }
+	.kind-row .seg-in svg { display: block; }
+	.kind-row .seg button { min-height: 40px; font-size: 16px; }
+	.kind-pills .trig { width: auto; height: 44px; justify-content: flex-start; gap: 8px; padding: 0 10px 0 12px; color: var(--text); }
+	.kind-pills .trig .face { flex: 1; flex-direction: row; justify-content: flex-start; gap: 8px; }
+	.kind-pills .trig .chev { display: flex; margin-left: auto; }
+	.kind-pills .lbl { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; font-size: 13px; text-overflow: ellipsis; }
+	.trigger { flex: 1; height: 48px; }
+}
+
+/* ── G · Bandeja de filtros ── */
+:root[data-v='g'] {
+	.kind-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 6px; border-radius: calc(var(--nu-radius) + 6px); background: var(--nu-well); box-shadow: var(--nu-press); }
+	.kind-pills { display: contents; }
+	.ks { grid-column: 1 / -1; padding: 0; background: none; box-shadow: none; }
+	.kind-pills .trig { width: auto; height: 40px; gap: 8px; padding: 0 12px; }
+	.kind-pills .trig .face { flex-direction: row; gap: 7px; }
+	.kind-pills .cap { display: block; padding: 0; font-size: 12.5px; color: var(--text); white-space: nowrap; }
+	.kind-pills .trig .chev { display: flex; }
+	.trigger { flex: 1; height: 48px; }
+}
+
+/* ── H · Géneros como primario (ámbar sólido); orden y votos hundidos ── */
+:root[data-v='h'] {
+	.kind-pills .trig { background: var(--nu-well); box-shadow: var(--nu-press-sm); }
+	@media (hover: hover) { .kind-pills .trig:hover { background: rgb(0 0 0 / 0.36); box-shadow: var(--nu-press-sm); transform: none; } }
+	.trigger { flex: 1; justify-content: center; height: var(--nu-solid-h); border-radius: var(--nu-solid-radius); background: var(--nu-solid-face), var(--nu-solid); box-shadow: var(--nu-solid-shadow); color: var(--nu-solid-fg); font-size: 15px; font-weight: 750; }
+	@media (hover: hover) { .trigger:hover { --nu-solid: var(--nu-solid-hover); box-shadow: var(--nu-solid-shadow-hover); } }
+	.trigger:active { box-shadow: var(--nu-solid-press); transform: scale(0.97); }
+	.trigger .lbl { flex: none; background: none; color: var(--nu-solid-fg); filter: none; animation: none; }
+	.trigger .lbl em { color: var(--nu-solid-fg); opacity: 0.7; }
+	.trigger .chev { color: var(--nu-solid-fg); }
+	.trigger .mini { box-shadow: 0 0 0 1.5px var(--nu-solid); }
+}
+
+/* ── I · Cinta primero, resto hundido (solo lo elegido sube) ── */
+:root[data-v='i'] {
+	.since { order: -1; }
+	.kind-pills .trig { background: var(--nu-well); box-shadow: var(--nu-press-sm); }
+	.kind-pills .trig .face { filter: var(--ac-dim); }
+	@media (hover: hover) { .kind-pills .trig:hover { background: rgb(0 0 0 / 0.36); box-shadow: var(--nu-press-sm); transform: none; } }
+	.trigger:not(.on) { flex: 1; height: 48px; background: var(--nu-well); box-shadow: var(--nu-press-sm); }
+	.trigger.on { flex: 1; height: 48px; }
+	.trigger:not(.on) .lbl { filter: var(--ac-dim); }
+	@media (hover: hover) { .trigger:not(.on):hover { background: rgb(0 0 0 / 0.36); box-shadow: var(--nu-press-sm); transform: none; } }
+}
+
+/* ── J · Cinta de cabecera (pegada al borde del panel) ── */
+:root[data-v='j'] {
+	.since { order: -1; margin: -14px -14px 2px; }
+	.reel { height: 92px; border-radius: calc(var(--nu-radius) + 14px) calc(var(--nu-radius) + 14px) var(--nu-radius) var(--nu-radius); }
+	.reel-label { display: block; top: 18px; }
+	.reel-lit { inset: 14px calc(100% - var(--to-at)) 14px var(--at); }
+	.tag { top: 56%; }
+	.since-to { top: 56%; }
+	.trigger { flex: 1; height: 48px; }
+}
+
+/* ── K · Compacto 40 px ── */
+:root[data-v='k'] {
+	.filters-panel { gap: 8px; padding: 10px; border-radius: calc(var(--nu-radius) + 10px); }
+	.search { height: 40px; }
+	.reel { height: 50px; border-radius: 14px; }
+	.reel-lit { inset: 10px calc(100% - var(--to-at)) 10px var(--at); }
+	.decade { bottom: 8px; font-size: 9px; }
+	.tag { padding: 1px 8px; font-size: 14px; }
+	.since-to { min-height: 40px; font-size: 14px; }
+	.ks { padding: 4px; border-radius: calc(var(--nu-radius) + 4px); }
+	.kind-row .seg button { min-height: 32px; font-size: 14px; }
+	.kind-pills .trig { width: 40px; height: 40px; }
+	.trigger { flex: 1; height: 40px; }
+}
+
+/* ── L · Riel vertical a la derecha ── */
+:root[data-v='l'] {
+	.filters-panel { grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: 48px 40px 48px 48px; grid-template-areas: 'q ks' 'since ks' 'since sort' 'genre votes'; gap: 12px 10px; }
+	.kind-row, .kind-pills { display: contents; }
+	.finder { grid-area: q; }
+	.search input { font-size: 14.5px; }
+	.since { grid-area: since; }
+	.reel { height: 100%; }
+	.ks { grid-area: ks; padding: 4px; border-radius: calc(var(--nu-radius) + 4px); }
+	.seg { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+	.seg-thumb { width: auto; right: 0; bottom: auto; height: calc(100% / var(--n)); transform: translateY(calc(100% * var(--i))); }
+	.kind-row .seg button { min-height: 0; padding: 0; }
+	.kind-row .seg-in svg { display: block; }
+	.seg-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font-size: 0; }
+	#cat-sort { grid-area: sort; }
+	#cat-votes { grid-area: votes; }
+	.kind-pills .trig { width: 52px; height: 48px; }
+	.pick-row { grid-area: genre; }
+	.trigger { flex: 1; height: 48px; }
+}
+/* ── Mezclas B + K: base común (lupa colapsada de B + medidas de K); cada variante pone su grilla ── */
+:root:is([data-v='m'], [data-v='n'], [data-v='o'], [data-v='p'], [data-v='q'], [data-v='r']) {
+	.filters-panel { grid-template-columns: 40px minmax(0, 1fr) 40px 40px; gap: 8px; padding: 10px; border-radius: calc(var(--nu-radius) + 10px); }
+	.kind-row, .kind-pills { display: contents; }
+	.finder { grid-area: q; }
+	.since { grid-area: since; }
+	.ks { grid-area: ks; padding: 4px; border-radius: calc(var(--nu-radius) + 4px); }
+	#cat-sort { grid-area: sort; }
+	#cat-votes { grid-area: votes; }
+	.pick-row { grid-area: genre; }
+	.search { height: 40px; }
+	/* Lupa colapsada solo con filtros a la vista (`:has(.ks)`); buscando queda sola y a todo el ancho. */
+	.filters-panel:has(.ks) .finder:not(:focus-within) .search { justify-content: center; padding: 0; }
+	.filters-panel:has(.ks) .finder:not(:focus-within) .search input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+	.filters-panel:not(:has(.ks)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'q'; }
+	.reel { height: 50px; border-radius: 14px; }
+	.reel-lit { inset: 10px calc(100% - var(--to-at)) 10px var(--at); }
+	.decade { bottom: 8px; font-size: 9px; }
+	.tag { padding: 1px 8px; font-size: 14px; }
+	.since-to { min-height: 40px; font-size: 14px; }
+	.kind-row .seg button { min-height: 32px; font-size: 14px; }
+	.kind-pills .trig { width: 40px; height: 40px; }
+	.trigger { flex: 1; height: 40px; }
+}
+
+/* ── M · B a 40 px ── */
+:root[data-v='m'] {
+	.filters-panel { grid-template-areas: 'q ks ks ks' 'since since since since' 'genre genre sort votes'; }
+	.filters-panel:has(.ks):has(.finder:focus-within) { grid-template-areas: 'q q q q' 'ks ks ks ks' 'since since since since' 'genre genre sort votes'; }
+}
+
+/* ── N · Una fila de mando ── */
+:root[data-v='n'] {
+	.filters-panel { grid-template-areas: 'q ks sort votes' 'since since since since' 'genre genre genre genre'; }
+	.filters-panel:has(.ks):has(.finder:focus-within) { grid-template-areas: 'q q q q' 'ks ks sort votes' 'since since since since' 'genre genre genre genre'; }
+}
+
+/* ── O · Cinta arriba ── */
+:root[data-v='o'] {
+	.filters-panel { grid-template-areas: 'since since since since' 'q ks ks ks' 'genre genre sort votes'; }
+	.filters-panel:has(.ks):has(.finder:focus-within) { grid-template-areas: 'since since since since' 'q q q q' 'ks ks ks ks' 'genre genre sort votes'; }
+}
+
+/* ── P · Orden y votos en un pozo (sin relieve propio, como D); géneros se estira ── */
+:root[data-v='p'] {
+	.filters-panel { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'q ks ks' 'since since since' 'genre genre pills'; }
+	.filters-panel:has(.ks):has(.finder:focus-within) { grid-template-areas: 'q q q' 'ks ks ks' 'since since since' 'genre genre pills'; }
+	.kind-pills { grid-area: pills; display: flex; gap: 2px; padding: 4px; border-radius: calc(var(--nu-radius) + 4px); background: var(--nu-well); box-shadow: var(--nu-press); }
+	.kind-pills .trig { width: 34px; height: 32px; background: none; box-shadow: none; }
+	.kind-pills .trig:active { background: rgb(255 255 255 / 0.05); transform: scale(0.96); }
+	@media (hover: hover) { .kind-pills .trig:hover { background: rgb(255 255 255 / 0.05); box-shadow: none; transform: none; } }
+}
+
+/* ── Q · Lupa a la derecha (al abrirse baja a su fila; el tipo queda quieto) ── */
+:root[data-v='q'] {
+	.filters-panel { grid-template-columns: minmax(0, 1fr) 40px 40px; grid-template-areas: 'ks ks q' 'since since since' 'genre sort votes'; }
+	.filters-panel:has(.ks):has(.finder:focus-within) { grid-template-areas: 'ks ks ks' 'q q q' 'since since since' 'genre sort votes'; }
+}
+
+/* ── R · Apretado 36 px ── */
+:root[data-v='r'] {
+	.filters-panel { grid-template-columns: 36px minmax(0, 1fr) 36px 36px; grid-template-areas: 'q ks ks ks' 'since since since since' 'genre genre sort votes'; gap: 6px; padding: 8px; border-radius: calc(var(--nu-radius) + 8px); }
+	.filters-panel:has(.ks):has(.finder:focus-within) { grid-template-areas: 'q q q q' 'ks ks ks ks' 'since since since since' 'genre genre sort votes'; }
+	.search { height: 36px; }
+	.ks { padding: 3px; border-radius: calc(var(--nu-radius) + 3px); }
+	.kind-row .seg button { min-height: 30px; font-size: 13.5px; }
+	.kind-pills .trig { width: 36px; height: 36px; }
+	.trigger { height: 36px; }
+	.reel { height: 44px; border-radius: 12px; }
+	.reel-lit { inset: 8px calc(100% - var(--to-at)) 8px var(--at); }
+	.decade { bottom: 6px; }
+	.tag { font-size: 13.5px; }
+	.since-to { min-height: 36px; font-size: 13.5px; }
+}
+

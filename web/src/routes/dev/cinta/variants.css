@@ -1,0 +1,94 @@
+/* Variantes de la cinta de años (`/dev/cinta`). Cada iframe pone `<html data-v="<id>">`: un bloque por variante, con los
+   selectores tal cual los de `Since.svelte` (portar = copiar las reglas de adentro). Sin bloque = la A, el diseño actual.
+   Piezas: `.reel` (canal con perforaciones), `.reel-lit` (el tramo elegido), `.playhead` (cabezal), `.tag` (el año),
+   `.decade` (años rotulados), `.since-to` ("hoy"). */
+
+/* El tramo llega hasta 6 px del borde derecho: su sombra no queda cortada por el canal. */
+:root:is([data-v='b'], [data-v='g'], [data-v='k']) {
+	.reel-lit { right: max(6px, calc(100% - var(--to-at))); }
+}
+
+/* ── B · Losa elevada neutra ── */
+:root[data-v='b'] {
+	.reel-lit { inset-block: 9px; border-radius: var(--nu-radius); background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); }
+}
+
+/* ── D · Trazo ámbar abajo ── */
+:root[data-v='d'] {
+	.reel-lit { top: auto; bottom: 5px; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--amber) 85%, transparent); }
+}
+
+/* ── E · Brillo interior suave ── */
+:root[data-v='e'] {
+	.reel-lit { inset-block: 0; background: color-mix(in srgb, var(--amber) 5%, transparent); box-shadow: inset 0 0 22px color-mix(in srgb, var(--amber) 16%, transparent); }
+	.playhead { box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35), 0 0 10px color-mix(in srgb, var(--amber) 45%, transparent); }
+}
+
+/* ── F · Perforaciones encendidas ── El tramo cubre toda la tira y se recorta con `clip-path`, así sus agujeros caen
+   justo sobre los del canal (mismo patrón y origen). */
+:root[data-v='f'] {
+	.reel-lit {
+		inset: 0;
+		clip-path: inset(0 calc(100% - var(--to-at)) 0 var(--at));
+		background:
+			radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--amber) 80%, transparent) 2.2px, transparent 2.8px) 0 5px / 14px 8px repeat-x,
+			radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--amber) 80%, transparent) 2.2px, transparent 2.8px) 0 calc(100% - 5px) / 14px 8px repeat-x;
+		transition: clip-path 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+	.reel.live .reel-lit { transition: none; }
+	.playhead { box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35), 2px 3px 8px rgb(0 0 0 / 0.55); }
+}
+
+/* ── G · Ranura grabada ── */
+:root[data-v='g'] {
+	.reel-lit { inset-block: 13px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.5); box-shadow: var(--nu-press-sm); }
+}
+
+/* ── H · Perilla en aro ── */
+:root[data-v='h'] {
+	.reel-lit { inset-block: 0; background: rgb(255 255 255 / 0.075); }
+	.playhead:not(.until) {
+		top: 50%;
+		bottom: auto;
+		width: 22px;
+		height: 22px;
+		margin: -11px 0 0 -11px;
+		border-radius: 50%;
+		background: var(--nu-tile), var(--nu-bg);
+		box-shadow: var(--nu-raise-sm), 0 0 0 5px rgb(0 0 0 / 0.32);
+	}
+	.reel.live .playhead:not(.until) { transform: scale(1.12); }
+	.tag { translate: calc(-100% - 22px) -50%; }
+	.reel.flip .tag { translate: 22px -50%; }
+}
+
+/* ── I · Monocromo, año ámbar ── */
+:root[data-v='i'] {
+	.reel-lit { inset-block: 0; background: rgb(255 255 255 / 0.075); }
+	.since-to.on { color: var(--text); }
+}
+
+/* ── J · "Hoy" en relieve ── */
+:root[data-v='j'] {
+	.reel-lit { inset-block: 0; background: rgb(255 255 255 / 0.065); }
+	.since-to { color: rgb(255 255 255 / 0.42); font-weight: 800; letter-spacing: 0.02em; text-shadow: -1px -1px 0 rgb(0 0 0 / 0.7), 1px 1px 0 rgb(255 255 255 / 0.1); }
+}
+
+/* ── K · Losa + trazo ámbar ── */
+:root[data-v='k'] {
+	.reel-lit { inset-block: 9px; border-radius: var(--nu-radius); background: var(--nu-tile), var(--nu-bg); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--amber) 80%, transparent), var(--nu-raise-sm); }
+}
+
+/* ── L · Pasado en sombra ── El canal se oscurece a la izquierda del año (`--at` vive en `.reel`); el tramo no se pinta. */
+:root[data-v='l'] {
+	.reel-lit { display: none; }
+	.reel { background-image:
+		linear-gradient(90deg, rgb(0 0 0 / 0.5) var(--at), transparent var(--at)),
+		radial-gradient(circle at 50% 50%, rgb(0 0 0 / 0.55) 2.2px, transparent 2.8px),
+		radial-gradient(circle at 50% 50%, rgb(0 0 0 / 0.55) 2.2px, transparent 2.8px),
+		repeating-linear-gradient(270deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px var(--tick));
+		background-size: auto, 14px 8px, 14px 8px, auto;
+		background-position: 0 0, 0 5px, 0 calc(100% - 5px), 0 0;
+		background-repeat: no-repeat, repeat-x, repeat-x, repeat;
+	}
+}

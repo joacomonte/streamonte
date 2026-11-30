@@ -58,7 +58,7 @@
 
 <header class="topbar" class:clear={!titleUp} bind:offsetHeight={barH}>
 	<div class="wrap row">
-		<a id="back" class="btn-icon" href="/" aria-label={tr('Volver al catálogo')} onclick={(e) => { if (history.length > 1) { e.preventDefault(); history.back(); } }}><Icon name="back" /></a>
+		<a id="back" class="btn-icon nu-round" href="/" aria-label={tr('Volver al catálogo')} onclick={(e) => { if (history.length > 1) { e.preventDefault(); history.back(); } }}><Icon name="back" /></a>
 		<span class="top-title" class:up={titleUp} aria-hidden="true">{t.title}</span>
 	</div>
 </header>

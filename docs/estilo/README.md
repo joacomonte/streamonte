@@ -6,9 +6,9 @@ Convención obligatoria para toda UI nueva, en desktop y web. Tokens en `/Users/
 - Carbón neutro, sin tinte azul: la página es `--bg` (#151618); paneles, diálogos y tiles son `--nu-bg` (#1c1d21). Solo tema oscuro. Referencia: `/Users/monti/Documents/Dev/streamonte/docs/mockups/carbon-neu/index.html?v=b`.
 - **Flotante**: paneles, diálogos, menús y avisos flotan con `--nu-float` (sombra grande y difusa + luz muy tenue arriba-izquierda); tiles y cards con `--nu-raise`.
 - **Elevado = elegible / recomendado / elegido** (`--nu-raise*`). **Hundido = el resto**: canales, inputs, contenedores, etiquetas (`--nu-well` + `--nu-press`).
-- **Botón primario: sólido ámbar de acento** (`.nu-solid`, tokens `--nu-solid-*`): ámbar #f2a93b lleno, texto oscuro (#1d1406), radio de card (12 px), relieve solo por sombras. Uno por tarjeta/paso, para la acción principal (Usar, Ver T·E, Todos, Deshacer). Cuadrado = solo ícono (▶, ›).
+- **Botón primario: sólido ámbar de acento** (`.nu-solid`, tokens `--nu-solid-*`): ámbar #f2a93b lleno, texto oscuro (#1d1406), radio de card (12 px), relieve solo por sombras. Uno por tarjeta/paso, para la acción principal (Usar, Ver T·E, Deshacer). Cuadrado = solo ícono (▶, ›).
 - El ámbar también marca contenido (votos ★, cinta de años, ícono de tipo): ahí es texto o trazo, nunca relleno. El primario se distingue por la forma llena + texto oscuro; no cambiar esos colores de contenido.
-- Secundario: neu elevado neutro (`.nu-lift`) o ghost gris (sin fondo, texto `--muted`). Controles redondos (volver, cerrar, flechas): `.nu-round` dentro de un aro hundido `.nu-ring` (`--nu-ring`).
+- Secundario: neu elevado neutro (`.nu-lift`) o ghost gris (sin fondo, texto `--muted`). Todo botón suelto de un solo ícono (volver, cerrar, flechas, ajustes, actualizar, ayuda, quitar): `.nu-round` (44 px de cabecera: `.nu-round btn-icon`), un disco del mismo material que flota con una sombra ancha y difusa (`--nu-disc`: oscura abajo-derecha, halo tenue arriba-izquierda), cara apenas convexa e ícono gris claro; sin aro hundido alrededor ni filo o borde (ni oscuro ni de luz): el borde lo definen solo la sombra y la cara. Hover: sube (`--nu-disc-hover`); `:active`: se hunde (`--nu-disc-press`).
 - Nada de botones "normales" (fondo plano + borde), ni azul sólido (`--accent` de fondo), ni vidrio esmerilado en botones. Elegido/aplicado = filo de luz (`--nu-on-edge`), no borde azul.
 - Azul solo como indicador: barras de progreso, spinner, eyebrow, anillo de `:focus-visible` (`--accent-fg`).
 - Baldosa con imagen de fondo: fade a oscuro (`--fade-dark` / `.fade-dark`, o lateral de izquierda a derecha), nunca tintes de color.
@@ -26,14 +26,16 @@ Convención obligatoria para toda UI nueva, en desktop y web. Tokens en `/Users/
 | `--nu-tile` | Cara apenas más clara, pareja (blanco 3 % → 1,2 %) | Encima de `--nu-bg` en paneles, tiles y elegidos |
 | `--nu-float` | Sombra de lo que flota (caída larga + contacto + luz difusa) | Paneles, diálogos, menús, toasts |
 | `--nu-raise` | Elevado (caída + contacto + luz difusa) | Tiles, filas, cards |
-| `--nu-raise-sm` | Elevado chico | Segmento elegido, `.nu-lift`, `.nu-round`, chips, tarjeta recomendada |
+| `--nu-raise-sm` | Elevado chico | Segmento elegido, `.nu-lift`, chips, tarjeta recomendada |
 | `--nu-raise-hover` | Elevado en hover | Hover de tiles/filas/controles (+ `translateY(-1px)`) |
 | `--nu-well` | Fondo hundido (negro 24 %) | Inputs, canales de segmentados, pozos de íconos, aros |
 | `--nu-press` | Sombra hundida | Pozos grandes, `:active` de un tile |
 | `--nu-press-sm` | Hundido chico | Etiquetas, contadores, canal del segmentado, `:active` de controles |
 | `--nu-well-focus` | Filo de luz interior | `:focus-within` de un input hundido |
 | `--nu-on-edge` | Filo de luz 1,5 px | Tile/fila elegida o aplicada (va antes de `--nu-raise`) |
-| `--nu-ring` | Aro hundido | Alrededor de un control redondo (`.nu-ring`) |
+| `--nu-ring` | Pozo redondo hundido | Indicador redondo que no se toca (flecha de las tarjetas de géneros) |
+| `--nu-disc` / `-hover` / `-press` | Sombra del disco (solo difusa, sin filo) | `.nu-round`: reposo / hover / `:active` |
+| `--nu-disc-face` / `--nu-disc-fg` | Cara apenas convexa / ícono gris claro | `.nu-round` |
 | `--nu-solid` / `-hover` | Ámbar del primario (#f2a93b / #f6b754) | Fondo de `.nu-solid` |
 | `--nu-solid-fg` | Texto oscuro del primario | Siempre con `--nu-solid` |
 | `--nu-solid-face` | Brillo de la cara (degradé blanco 14 % → 0) | Encima de `--nu-solid` |
@@ -41,7 +43,7 @@ Convención obligatoria para toda UI nueva, en desktop y web. Tokens en `/Users/
 | `--nu-solid-shadow` / `-hover` / `-press` | Relieve del primario (caída + halo ámbar) | Reposo / hover / `:active` |
 | `--fade-dark` | Fade a oscuro vertical | Texto sobre imagen |
 
-Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`): `.nu-solid` (primario), `.nu-lift` (elevado neutro), `.nu-ring` + `.nu-round` (control redondo en aro), `.nu-grain` (grano) y `.ac-face` (acrílico). Si toda la tarjeta es el botón, el primario va como `<span class="nu-solid">` adentro: reacciona al hover/active de la tarjeta.
+Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`): `.nu-solid` (primario), `.nu-lift` (elevado neutro), `.nu-round` (botón ícono redondo), `.nu-grain` (grano) y `.ac-face` (acrílico). Si toda la tarjeta es el botón, el primario va como `<span class="nu-solid">` adentro: reacciona al hover/active de la tarjeta.
 
 ## Recetas (copiar y renombrar la clase)
 ```css
@@ -61,11 +63,10 @@ Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/compo
 .ghost { height: 36px; padding: 0 12px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font-weight: 600; }
 @media (hover: hover) { .ghost:hover { color: var(--text); background: rgb(255 255 255 / 0.05); } }
 
-/* Botón ícono redondo en aro hundido (= .nu-ring + .nu-round): cerrar, volver, chevron */
-.ring { display: inline-grid; place-items: center; padding: 4px; border-radius: 50%; background: var(--nu-well); box-shadow: var(--nu-ring); }
-.round { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); color: var(--text); }
-@media (hover: hover) { .round:hover { box-shadow: var(--nu-raise-hover); color: #fff; } }
-.round:active { box-shadow: var(--nu-press-sm); transform: scale(0.95); }
+/* Botón ícono redondo (= .nu-round): cerrar, volver, chevron. Disco del mismo material, sombra ancha y difusa, sin aro. */
+.round { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--nu-disc-face), var(--nu-bg); box-shadow: var(--nu-disc); color: var(--nu-disc-fg); transition: box-shadow 0.25s var(--out), transform 0.25s var(--out), color 0.2s; }
+@media (hover: hover) { .round:hover { box-shadow: var(--nu-disc-hover); color: var(--text); transform: translateY(-1px); } }
+.round:active { box-shadow: var(--nu-disc-press); transform: scale(0.96); }
 
 /* Panel / diálogo que flota */
 .panel { border-radius: calc(var(--nu-radius) + 14px); background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-float); }
@@ -118,13 +119,13 @@ Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/compo
 ## Ejemplos reales
 - Primario sólido cuadrado (▶) en la barra de opciones, controles redondos en aro, Deshacer sólido: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/RecentRow.svelte`.
 - Tarjeta recomendada elevada con el primario sólido adentro (`.go.nu-solid`), resto en pozo: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/NativeSubs.svelte` (`.best`, `.rest`, `.tag`); "Buscar más" = secundario neu: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/SubsPicker.svelte`.
-- Input hundido con cruz en aro, segmentado de chips, filas tile con póster y chevron gris, desplegable que flota: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Search.svelte`.
-- Diálogo que flota, tiles con imagen + fade, ícono en pozo, "Todos" sólido ámbar, cerrar redondo en aro: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/GenrePicker.svelte`.
+- Input hundido con cruz redonda, segmentado de chips, filas tile con póster y chevron gris, desplegable que flota: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Search.svelte`.
+- Diálogo que flota, tiles con imagen + fade, fade lateral que tapa los pósters bajo el texto, ícono en pozo, "Todos" neu elevado (`.nu-lift`), volver y cerrar redondos (`.nu-round`): `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/GenrePicker.svelte`.
 - Panel de filtros que flota con pastillas `.nu-lift`: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Catalog.svelte` (`.filters-panel`) + `/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`.
-- Selector del desktop (`.pk*`: panel que flota, ‹ en aro, tarjeta recomendada con primario sólido ▶/›, pasos hundidos con barra azul de progreso): `/Users/monti/Documents/Dev/streamonte/ui/styles.css` + `/Users/monti/Documents/Dev/streamonte/ui/src/audio-picker.ts`.
+- Selector del desktop (`.pk*`: panel que flota, ‹ redondo, tarjeta recomendada con primario sólido ▶/›, pasos hundidos con barra azul de progreso): `/Users/monti/Documents/Dev/streamonte/ui/styles.css` + `/Users/monti/Documents/Dev/streamonte/ui/src/audio-picker.ts`.
 
 ## Do / Don't
-- Do: usar los tokens `--nu-*` y las clases `.nu-solid`, `.nu-lift`, `.nu-ring` + `.nu-round`; si falta una sombra, agregarla a `tokens.css` con un comentario de cuándo usarla.
+- Do: usar los tokens `--nu-*` y las clases `.nu-solid`, `.nu-lift`, `.nu-round`; si falta una sombra, agregarla a `tokens.css` con un comentario de cuándo usarla.
 - Do: un solo primario sólido ámbar por tarjeta/paso (la acción principal); lo demás neu o ghost.
 - Do: paneles y diálogos con `--nu-float`; lo elegible/recomendado elevado; contenedores, inputs y lo demás hundido.
 - Do: hover que eleva o ilumina (`--nu-raise-hover`, `--nu-solid-shadow-hover`); `:active` que hunde (`--nu-press*`, `--nu-solid-press`).

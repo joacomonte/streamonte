@@ -190,7 +190,7 @@
 	{#if asked.includes(it.id)}<CardInfo item={it} />{/if}
 	{#if it.documentary || onlyCinema(it.released)}
 		<span class="tags">
-			{#if it.documentary}<span id="cat-doc-{it.id}" class="doc">{t('Documental')}</span>{/if}
+			{#if it.documentary}<span id="cat-doc-{it.id}" class="doc"><Icon name="video" size={11} />{t('Documental')}</span>{/if}
 			{#if onlyCinema(it.released)}<span class="cine" title={t('Recién estrenada: probablemente solo haya copias filmadas en el cine')}><Icon name="film" size={11} />{t('En cines')}</span>{/if}
 		</span>
 	{/if}
@@ -303,20 +303,22 @@
 	/* overflow: hidden recorta el brillo, que se mueve con transform (sin repintar cada frame). */
 	/* Recién estrenada en cines: chip arriba del póster. */
 	.tags { position: absolute; top: 6px; left: 6px; right: 6px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
-	/* Documental: banda de punta a punta arriba del póster, fundida a oscuro (sale del inset de 6 px de `.tags`). */
+	/* Documental: etiqueta nuestra (ícono + texto chico) pegada al borde de arriba, sobre un fade largo a oscuro que tapa
+	   el título del póster (sale del inset de 6 px de `.tags`). */
 	.doc {
 		display: flex;
+		align-items: center;
 		justify-content: center;
+		gap: 5px;
 		align-self: stretch;
 		margin: -6px -6px 0;
-		padding: 9px 0 22px;
+		padding: 5px 0 30px;
 		border-radius: var(--r-md) var(--r-md) 0 0;
-		background: linear-gradient(to bottom, rgb(12 12 14 / 0.92), rgb(12 12 14 / 0));
+		background: linear-gradient(to bottom, rgb(12 12 14 / 0.96) 0%, rgb(12 12 14 / 0.82) 35%, rgb(12 12 14 / 0) 100%);
 		color: var(--amber);
-		font-size: 11px;
-		font-weight: 650;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: 10px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
 		white-space: nowrap;
 	}
 	/* En hover, "Documental" pasa a la lista de subgéneros de CardInfo: el chip se oculta para no pisarse. */

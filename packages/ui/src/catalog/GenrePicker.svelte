@@ -148,7 +148,7 @@
 		<span class="chev"><Icon name="chev" size={16} /></span>
 	</button>
 	{#if applied}
-		<button id="cat-genre-clear" type="button" class="clear" aria-label={t('Sacar el género')} onclick={() => onpick(null, [])}><Icon name="close" size={14} /></button>
+		<button id="cat-genre-clear" type="button" class="clear nu-round" aria-label={t('Sacar el género')} onclick={() => onpick(null, [])}><Icon name="close" size={14} /></button>
 	{/if}
 </div>
 
@@ -161,9 +161,8 @@
 {/snippet}
 
 {#snippet art(list: InterestExample[] | null)}
-	<!-- Fondo de toda la tarjeta: el primer póster ampliado y desenfocado + los pósters a la derecha, bajo el fade a negro. -->
+	<!-- Fondo de toda la tarjeta: los pósters a la derecha, bajo el fade a oscuro que los tapa detrás del texto. -->
 	<span class="art" aria-hidden="true">
-		<span class="bg" style:background-image={list?.[0]?.poster ? `url('${list[0].poster}')` : null}></span>
 		{@render posters(list)}
 	</span>
 {/snippet}
@@ -184,7 +183,7 @@
 					</span>
 				</button>
 				<div class="acts">
-					<button id="genre-{g.key}-all" type="button" class="act nu-solid" class:cur={all} aria-label={t('Todo {g}', { g: g.label })} onclick={() => pickAll(g.key)}>{#if all}<Icon name="check" size={13} />{/if}{t('Todos')}</button>
+					<button id="genre-{g.key}-all" type="button" class="act nu-lift" class:cur={all} aria-label={t('Todo {g}', { g: g.label })} onclick={() => pickAll(g.key)}>{#if all}<Icon name="check" size={13} />{/if}{t('Todos')}</button>
 					<span class="go" aria-hidden="true"><Icon name="next" size={16} /></span>
 				</div>
 			</div>
@@ -216,10 +215,10 @@
 			{#if !wide}<div class="grab" aria-hidden="true"></div>{/if}
 			<div class="hd">
 				{#if level === 2}
-					<span class="nu-ring"><button id="genre-back" type="button" class="round nu-round" aria-label={t('Volver a los géneros')} onclick={back}><Icon name="back" size={18} /></button></span>
+					<button id="genre-back" type="button" class="round nu-round" aria-label={t('Volver a los géneros')} onclick={back}><Icon name="back" size={18} /></button>
 				{/if}
 				<h3 class="ac-face">{c && level === 2 ? c.label : t('Géneros')}</h3>
-				<span class="nu-ring"><button id="genre-close" type="button" class="round nu-round" aria-label={t('Cerrar')} onclick={close}><Icon name="close" size={16} /></button></span>
+				<button id="genre-close" type="button" class="round nu-round" aria-label={t('Cerrar')} onclick={close}><Icon name="close" size={16} /></button>
 			</div>
 			{#key level}
 				<div class="pane" class:enter={!backwards} class:back={backwards}>
@@ -253,9 +252,14 @@
 	.lbl { filter: var(--ac-on); }
 	.trigger[aria-expanded='true'] .lbl { animation: ac-struggle 0.7s linear backwards; }
 	.chev { display: flex; flex: none; color: var(--muted); }
-	.clear { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--muted); }
-	.trigger:focus-visible, .clear:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
-	@media (hover: hover) { .clear:hover { color: var(--text); } }
+	/* Sacar el género: botón redondo neu (`.nu-round`). */
+	.clear { width: 32px; height: 32px; }
+	.trigger:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+	/* Celu: el botón ocupa todo lo que le deja la fila (comparte con orden y votos), con el chevron al borde derecho. */
+	@media (max-width: 720px) {
+		.trigger { flex: 1; }
+		.trigger .lbl { flex: 1; }
+	}
 
 	/* ── Capa: velo + hoja (celu) o desplegable (PC); mismo contenido ── */
 	.layer { position: fixed; inset: 0; z-index: 60; }
@@ -273,8 +277,8 @@
 	.fr b.ac-face { filter: var(--ac-dim); animation: ac-dim-in 0.6s 0.2s var(--out) backwards; transition: filter 0.2s; }
 	.cur .fr b.ac-face, .s-tile.on .fr b.ac-face { filter: var(--ac-on); animation: ac-struggle 0.7s 0.12s linear backwards; }
 	@media (hover: hover) { .card:hover .fr b.ac-face { filter: var(--ac-on); } }
-	/* Cerrar y volver: botón redondo neu (`.nu-round`) en su aro hundido (`.nu-ring`). */
-	.round { width: 36px; height: 36px; }
+	/* Cerrar y volver: botón redondo neu (`.nu-round`). */
+	.round { width: 38px; height: 38px; }
 	.round :global(svg) { display: block; }
 	.pane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px 16px 24px; }
 	.pane::-webkit-scrollbar { display: none; }
@@ -286,24 +290,22 @@
 	.card { position: relative; isolation: isolate; display: block; width: 100%; border: 0; border-radius: var(--nu-radius); background: var(--nu-bg); color: #fff; text-align: left; box-shadow: var(--nu-raise); -webkit-tap-highlight-color: transparent; animation: tile-in 0.6s var(--out) both; animation-delay: calc(var(--k) * 40ms); transition: box-shadow 0.25s var(--out), transform 0.25s var(--out), scale 0.2s var(--out); }
 	/* Hover: el tile sube (la sombra crece). */
 	@media (hover: hover) { .card:hover { box-shadow: var(--nu-raise-hover); transform: translateY(-1px); } }
-	.card:focus-visible, .g-head:focus-visible, .act:focus-visible, .round:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+	.card:focus-visible, .g-head:focus-visible, .act:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
 	.art { position: absolute; inset: 0; z-index: -1; isolation: isolate; overflow: hidden; border-radius: inherit; }
-	/* Fondo de pósters con fade a oscuro de izquierda a derecha (la variante lateral de --fade-dark); el tile no le pone nada encima. */
-	.art::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(to right, #000 0%, rgb(0 0 0 / 0.95) 40%, rgb(0 0 0 / 0.75) 65%, rgb(0 0 0 / 0.4) 100%); }
-	.bg { position: absolute; inset: -12px; z-index: 0; background: #121315 center 30% / cover; filter: blur(6px) saturate(1.2); }
-	.col { position: absolute; top: -8px; bottom: -8px; right: 8px; z-index: 3; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; transform: rotate(-5deg); }
+	/* Pósters con fade a oscuro de izquierda a derecha encima (la variante lateral de --fade-dark): sólido hasta la mitad, así
+	   los de la izquierda quedan tapados bajo el texto y solo asoman los de la derecha. */
+	.art::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(to right, rgb(13 13 15) 0%, rgb(13 13 15) 48%, rgb(13 13 15 / 0.7) 66%, rgb(13 13 15 / 0.15) 100%); }
+	.col { position: absolute; top: -8px; bottom: -8px; right: 8px; z-index: 1; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; transform: rotate(-5deg); }
 	.p { flex: none; width: 52px; aspect-ratio: 2 / 3; border-radius: 7px; background: var(--nu-bg) center / cover; box-shadow: 0 6px 16px rgb(0 0 0 / 0.45), inset 0 0 0 0.5px rgb(255 255 255 / 0.1); animation: deal 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both, drift 9s ease-in-out 1s infinite alternate; animation-delay: calc(var(--k) * 40ms + 200ms), 0s; }
 	.p:nth-child(even) { margin-top: 18px; }
 	.p.ghost { background: linear-gradient(160deg, #26272b, #18191c); }
-	/* Pósters por encima del fade (2026-11-24: se veían apagados), con su propio fundido hacia el texto. */
-	.col { mask-image: linear-gradient(to left, #000 0%, #000 55%, rgb(0 0 0 / 0.35) 80%, transparent 100%); }
 	.fr { display: flex; flex-direction: column; min-width: 0; max-width: 68%; }
 	.wide .fr { max-width: 76%; }
 	.fr b { display: block; overflow: hidden; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
 	.fr .d { display: block; overflow: hidden; margin-top: 3px; font-size: 12px; line-height: 1.3; color: rgb(255 255 255 / 0.6); white-space: nowrap; text-overflow: ellipsis; }
-	.fr .ex { display: block; overflow: hidden; margin-top: 4px; font-size: 11.5px; font-weight: 600; line-height: 1.35; color: rgb(255 255 255 / 0.72); white-space: nowrap; text-overflow: ellipsis; }
+	.fr .ex { display: block; overflow: hidden; margin-top: 4px; font-size: 11.5px; font-weight: 600; line-height: 1.35; color: rgb(255 255 255 / 0.78); white-space: nowrap; text-overflow: ellipsis; }
 
-	/* Nivel 1: género; "Todos" (sólido ámbar) y la flecha a la derecha, sobre los pósters. */
+	/* Nivel 1: género; "Todos" (neu elevado) y la flecha en su aro, a la derecha sobre los pósters. */
 	.g-card { padding: 0; }
 	/* Género aplicado: filo de luz sobre el elevado (sin azul). */
 	.g-card.cur { box-shadow: var(--nu-on-edge), var(--nu-raise); }
@@ -312,10 +314,11 @@
 	.g-head .fr { flex: 1; max-width: none; padding-right: 104px; }
 	/* Ícono en un pozo hundido; el color del género queda en el trazo. */
 	.gic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--r-md); background: var(--nu-well); box-shadow: var(--nu-press-sm); color: oklch(0.8 0.14 var(--h)); }
-	/* Tocar la tarjeta = elegir subgénero (flecha a la derecha); "Todos" = el género entero (primario sólido ámbar, `.nu-solid`). */
+	/* Tocar la tarjeta = elegir subgénero (flecha en aro a la derecha); "Todos" = el género entero (secundario neu elevado,
+	   `.nu-lift`: un ámbar por fila sería demasiado). */
 	.acts { position: absolute; top: 50%; right: 10px; z-index: 1; display: flex; align-items: center; gap: 6px; translate: 0 -50%; pointer-events: none; }
-	.act { gap: 4px; height: 32px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; pointer-events: auto; }
-	.go { display: grid; place-items: center; width: 24px; height: 24px; color: rgb(255 255 255 / 0.7); }
+	.act { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; font: inherit; font-size: 12.5px; font-weight: 650; white-space: nowrap; pointer-events: auto; }
+	.go { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--nu-well); box-shadow: var(--nu-ring); color: rgb(255 255 255 / 0.7); }
 	@media (hover: hover) { .g-card:hover .go { color: #fff; } }
 
 	/* Nivel 2: subgénero (uno solo: tocar aplica y cierra); el aplicado lleva el filo de luz. */

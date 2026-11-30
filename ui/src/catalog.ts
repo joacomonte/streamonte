@@ -99,9 +99,9 @@ function pastedSection(): HTMLElement | null {
     el('ul', {}, rows.map((e) => el('li', { class: 'surface cat-pasted-row' },
       el('span', { class: 'cat-pasted-name', title: e.torrent_name || e.name }, name(e)),
       e.video_size ? el('span', { class: 'cat-pasted-size' }, humanBytes(e.video_size)) : null,
-      view.torboxKey ? el('button', { id: `cat-pasted-torbox-${e.key}`, class: 'cat-icon-btn', title: t('Ver en TorBox: si lo tiene, al instante; si no, bajarlo en sus servidores'), 'aria-label': t('Ver en TorBox'),
+      view.torboxKey ? el('button', { id: `cat-pasted-torbox-${e.key}`, class: 'nu-round', title: t('Ver en TorBox: si lo tiene, al instante; si no, bajarlo en sus servidores'), 'aria-label': t('Ver en TorBox'),
         onclick: () => openMagnet(e.info_hash, e.torrent_name || e.name) }, icon('cloud', 16)) : null,
-      el('button', { id: `cat-pasted-rm-${e.key}`, class: 'cat-icon-btn', title: t('Quitar de Pegados'), 'aria-label': t('Quitar'), onclick: () => core.remove(e.key).catch(showError) }, '✕'),
+      el('button', { id: `cat-pasted-rm-${e.key}`, class: 'nu-round', title: t('Quitar de Pegados'), 'aria-label': t('Quitar'), onclick: () => core.remove(e.key).catch(showError) }, icon('close', 16)),
       el('button', { id: `cat-pasted-play-${e.key}`, class: 'cat-icon-btn primary', title: t('Reproducir'), 'aria-label': t('Reproducir'), onclick: (ev) => play(e.key, ev.currentTarget, e) }, icon('play', 16))))));
 }
 /** Dónde va "Pegados": un div que monta el catálogo compartido arriba de la grilla (null mientras se busca). */

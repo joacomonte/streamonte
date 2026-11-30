@@ -1,6 +1,6 @@
 /* Componentes compartidos. Lo reutilizado va acá; el layout propio de cada pantalla queda scoped en su componente. */
 
-/* Botón: .btn + (.btn-primary | .btn-ghost) y tamaños/formas (.btn-sm, .btn-pill, .btn-icon). */
+/* Botón: .btn + (.btn-primary | .btn-ghost) y tamaños/formas (.btn-sm, .btn-pill). Solo ícono: `.nu-round` (más abajo). */
 .btn {
 	position: relative;
 	display: inline-flex;
@@ -26,21 +26,6 @@
 .btn-sm { min-height: 36px; padding: 0 12px; font-size: var(--fs-sm); }
 .btn-sm::after { content: ''; position: absolute; inset: -4px 0; }
 .btn-pill { border-radius: var(--r-pill); }
-/* Botón redondo solo con icono (volver, cerrar, ajustes). */
-.btn-icon {
-	display: inline-grid;
-	place-items: center;
-	width: 44px;
-	height: 44px;
-	min-height: 0;
-	padding: 0;
-	border: 0;
-	border-radius: var(--r-pill);
-	background: transparent;
-	color: var(--text);
-	flex: none;
-}
-.btn-icon:active { background: var(--surface-3); transform: none; }
 
 /* Chip: filtro o género que se prende y apaga (.on); .n es el contador. */
 .chip {
@@ -233,8 +218,8 @@ button.nu-lift:active { transform: translateY(0) scale(0.98); box-shadow: var(--
 button.nu-solid:active, button:active > .nu-solid { box-shadow: var(--nu-solid-press); transform: translateY(0) scale(0.96); }
 .nu-solid:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 3px; }
 
-/* Control redondo neu (volver, cerrar, flechas): cara del tile + sombra chica; va dentro de un aro hundido `.nu-ring`. */
-.nu-ring { display: inline-grid; place-items: center; flex: none; padding: 4px; border-radius: 50%; background: var(--nu-well); box-shadow: var(--nu-ring); }
+/* Botón ícono redondo neu (volver, cerrar, flechas): disco del mismo material que flota sobre la superficie con una sombra
+   ancha y difusa (--nu-disc), cara apenas convexa; sin aro ni filo (ni oscuro ni de luz). Hover: sube; :active: se hunde. */
 .nu-round {
 	display: grid;
 	place-items: center;
@@ -244,14 +229,17 @@ button.nu-solid:active, button:active > .nu-solid { box-shadow: var(--nu-solid-p
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	background: var(--nu-tile), var(--nu-bg);
-	box-shadow: var(--nu-raise-sm);
-	color: var(--text);
-	transition: box-shadow 0.2s var(--out), transform 0.2s var(--out), color 0.2s;
+	background: var(--nu-disc-face), var(--nu-bg);
+	box-shadow: var(--nu-disc);
+	color: var(--nu-disc-fg);
+	transition: box-shadow 0.25s var(--out), transform 0.25s var(--out), color 0.2s;
 }
-@media (hover: hover) { .nu-round:not(:disabled):hover { box-shadow: var(--nu-raise-hover); color: #fff; } }
-.nu-round:not(:disabled):active { box-shadow: var(--nu-press-sm); transform: scale(0.95); }
+@media (hover: hover) { .nu-round:not(:disabled):hover { box-shadow: var(--nu-disc-hover); color: var(--text); transform: translateY(-1px); } }
+.nu-round:not(:disabled):active { box-shadow: var(--nu-disc-press); transform: scale(0.96); }
 .nu-round:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .nu-round { transition: none; } .nu-round:not(:disabled):hover { transform: none; } }
+/* Tamaño de cabecera (volver, ajustes, actualizar): `.nu-round btn-icon`, 44 px. */
+.btn-icon { width: 44px; height: 44px; }
 
 /* Grano: ruido fractal muy tenue sobre una superficie, más presente arriba-izquierda. Capa ::before detrás del contenido
    (`isolation` la deja dentro del elemento). */

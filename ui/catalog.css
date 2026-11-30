@@ -71,7 +71,6 @@ button.crumb:hover { color: var(--text); background: color-mix(in srgb, var(--te
 .cat-size-cell .cat-speed.bg-green { color: var(--green); }
 .cat-size-cell .cat-speed.bg-yellow { color: var(--yellow); }
 .cat-size-cell .cat-speed.bg-red { color: var(--red); }
-.cat-icon-btn.on { color: var(--accent); border-color: var(--accent); }
 .cat-icon-btn.busy { opacity: .6; }
 .cat-icon-btn.primary.busy { opacity: 1; }
 .cat-seeds-spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; }
@@ -90,10 +89,9 @@ button.crumb:hover { color: var(--text); background: color-mix(in srgb, var(--te
 
 /* Aire para la etiqueta "Mejor opción" de la primera fila. */
 .cat-group .cat-options { padding-top: 8px; }
-/* Cerrar el panel: grande, arriba a la derecha, sobre la cabecera (2026-11-15). */
+/* Cerrar el panel: botón redondo neu (`.nu-round`) grande, arriba a la derecha, sobre la cabecera. */
 .side-open .cat-side { position: relative; }
-.side-close { position: sticky; top: 14px; align-self: flex-end; margin: 14px 14px -62px 0; z-index: 5; width: 48px; height: 48px; padding: 0; border-radius: var(--r-pill); font-size: 20px; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--border); backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
-.side-close:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+.side-close { position: sticky; top: 14px; align-self: flex-end; margin: 14px 14px -62px 0; z-index: 5; width: 48px; height: 48px; }
 .side-head { padding-right: 76px; }
 
 /* Lista en vivo mientras se analiza (2026-11-15): progreso, número que cambia y mejor opción nueva. */
@@ -301,8 +299,9 @@ button.crumb:hover { color: var(--text); background: color-mix(in srgb, var(--te
 .cat-deep-icons { flex: none; display: inline-flex; gap: 8px; }
 .cat-icon-btn { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer; transition: color .15s var(--ease), border-color .15s var(--ease), background .15s var(--ease); }
 .cat-icon-btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
-.cat-icon-btn.on { color: #fff; background: var(--accent); border-color: var(--accent); }
-.cat-icon-btn.stop:hover { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, var(--border)); }
+/* Quitar / TorBox de Pegados y frenar el análisis: botón redondo neu (`.nu-round`) de 36 px. */
+.cat-pasted-row .nu-round, .cat-deep-icons .nu-round { width: 36px; height: 36px; }
+@media (hover: hover) { .cat-deep-icons .nu-round.stop:hover { color: var(--red); } }
 .cat-icon-btn:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
 .cat-progress-line.fresh { animation: cat-line-in .35s var(--ease) both; }
 @keyframes cat-line-in { from { opacity: 0; transform: translateY(3px); } }

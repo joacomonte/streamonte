@@ -5,7 +5,7 @@
 	import Tour from '$ui/components/Tour.svelte';
 	import { markSeen, nickStep, seen, welcomeSteps } from '$ui/components/tours.ts';
 	import { i18n, syncLangs, t } from '#lib/i18n.svelte.ts';
-	import { updated } from '$app/state';
+	import { page, updated } from '$app/state';
 	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import { setContext } from 'svelte';
 	import { setApi } from '$ui/context.ts';
@@ -19,9 +19,12 @@
 	import { enterNick } from '#lib/apodo.svelte.ts';
 	import ApodoCode from '#lib/ApodoCode.svelte';
 	import { installTypeFx } from '$ui/components/type-fx.ts';
+	import { installHaptic } from '#lib/haptic.ts';
 
 	// Letras que entran desenfocadas al escribir, en todos los campos de texto.
 	$effect(() => installTypeFx());
+	// Tic háptico mínimo al apretar botones (celu).
+	$effect(() => installHaptic());
 
 	let { data, children }: LayoutProps = $props();
 	setApi(webApi);
@@ -39,11 +42,14 @@
 	let nickOpen = $state(false);
 	// Una vez por carga de la app, antes que los avisos de la página (los efectos de las hijas corren primero). La pantalla
 	// (en puntos y densidad) deja adivinar el modelo de iPhone, que Safari no informa.
-	if (typeof window !== 'undefined') track('entrar', `${screen.width}x${screen.height}@${devicePixelRatio}`);
+	// Las galerías de `dev/` cargan la app una vez por iframe: no cuentan como entradas.
+	if (typeof window !== 'undefined' && !page.route.id?.startsWith('/dev')) track('entrar', `${screen.width}x${screen.height}@${devicePixelRatio}`);
 	/** La bienvenida tapa la portada (deja de taparla al empezar a salir): la portada guarda su entrada para ese momento. */
 	let touring = $state(false);
 	setContext('touring', () => touring);
+	// El playground de diseño (`dev/`, solo en desarrollo) no pide bienvenida ni apodo.
 	$effect(() => {
+		if (page.route.id?.startsWith('/dev')) return;
 		if (!seen('welcome')) welcomeOpen = touring = true;
 		else if (!data.nick) nickOpen = true;
 	});

@@ -150,7 +150,7 @@
 
 <header class="topbar">
 	<div class="wrap row">
-		<a id="back" class="btn-icon" href="/" aria-label={t('Volver')}><Icon name="back" /></a>
+		<a id="back" class="btn-icon nu-round" href="/" aria-label={t('Volver')}><Icon name="back" /></a>
 		<h1>{t('Ajustes')}</h1>
 	</div>
 </header>

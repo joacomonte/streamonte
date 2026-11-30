@@ -472,7 +472,7 @@
 														<span class="card-p" data-i={f.i} style:--h={hue(f.it.title)}>{@render art(f.it)}</span>
 													{/each}
 												</span>
-												<span class="well"><span class="nu-ring"><span class="knob nu-round"><Icon name="back" size={20} /></span></span></span>
+												<span class="well"><span class="knob nu-round"><Icon name="back" size={20} /></span></span>
 											</span>
 										</button>
 										<div
@@ -510,13 +510,13 @@
 															</button>
 															<span class="acts">
 																{#if hasNext(i)}
-																	<span class="ring nu-ring" class:gone={a === 'drop'} class:armed={a === 'next'} class:dim={a === 'play'}>
+																	<span class="ring" class:gone={a === 'drop'} class:armed={a === 'next'} class:dim={a === 'play'}>
 																		<button id="recent-next-{k}" type="button" class="x nx nu-round" aria-label={a === 'next' ? nextAsk(i) : nextLabel(i)} onclick={() => playNext(i)}>
 																			<Icon name="skip-next" size={15} />{#if a === 'next'}<span class="ql" aria-hidden="true">{nextAsk(i)}</span>{/if}
 																		</button>
 																	</span>
 													{/if}
-																<span class="ring nu-ring" class:gone={a === 'next'} class:armed={a === 'drop'} class:dim={a === 'play'}>
+																<span class="ring" class:gone={a === 'next'} class:armed={a === 'drop'} class:dim={a === 'play'}>
 																	<button id="recent-drop-{k}" type="button" class="x drop nu-round" aria-label={a === 'drop' ? t('¿Quitar?') : t('Descartar')} onclick={() => drop(i)}>
 																		{#if a === 'drop'}<span class="ql" aria-hidden="true">{t('¿Quitar?')}</span>{/if}
 																		<span class="can"><Icon name="trash" size={16} /></span>
@@ -601,8 +601,8 @@
 		.nc:not(.open):hover .card-p:nth-child(4) { transform: rotate(14deg) translateY(-4%); }
 	}
 	.nc:active .box { transform: scale(0.98); }
-	/* Pila abierta: las cartas están en la fila y en lugar de la pila queda el control "Apilar": el redondo neu elevado en
-	   su aro hundido (`.nu-round` en `.nu-ring`, la misma familia que las acciones de la carta), con ‹ hacia donde se
+	/* Pila abierta: las cartas están en la fila y en lugar de la pila queda el control "Apilar": el redondo neu (`.nu-round`,
+	   la misma familia que las acciones de la carta), con ‹ hacia donde se
 	   recogen las cartas, centrado en el alto de la carta. El nombre va en aria-label y tooltip. Hover/foco: ámbar sutil;
 	   :active lo hunde. Con el cierre automático no hace falta reservar el ancho de la pila. */
 	.nc.open .card-p { opacity: 0; }
@@ -610,8 +610,8 @@
 	.well { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 0.3s var(--out); pointer-events: none; }
 	.knob { width: 44px; height: 44px; }
 	.nc.open .well { opacity: 1; transition-delay: 0.15s; }
-	@media (hover: hover) { .nc.open:hover .knob { box-shadow: var(--nu-raise-hover); color: var(--nu-solid); } }
-	.nc.open:active .knob { box-shadow: var(--nu-press-sm); transform: scale(0.95); }
+	@media (hover: hover) { .nc.open:hover .knob { box-shadow: var(--nu-disc-hover); color: var(--nu-solid); transform: translateY(-1px); } }
+	.nc.open:active .knob { box-shadow: var(--nu-disc-press); transform: scale(0.96); }
 	.recent .nc.open:focus-visible { outline: none; }
 	.nc.open:focus-visible .knob { outline: 2px solid var(--nu-solid); outline-offset: 2px; color: var(--nu-solid); }
 	/* Sección con 1 sola carta: sin pila (ancho 0; el margen negativo anula el de la 1ª carta) y sin botón de apilar. */
@@ -653,7 +653,7 @@
 	.fly :global(.pst) { position: fixed; margin: 0; transform-origin: 0 0; will-change: transform; transition: none; }
 
 	/* Acciones de la carta: encima del póster (enderezado y elevado), con fundido a oscuro. Al centro el primario sólido
-	   ámbar cuadrado (`.nu-solid`, play); abajo los controles redondos neu en su aro (`.nu-round` en `.nu-ring`): ver
+	   ámbar cuadrado (`.nu-solid`, play); abajo los controles redondos neu (`.nu-round`): ver
 	   próximo (series) y descartar. Sin cerrar: toque afuera o Escape. */
 	.ask { position: absolute; top: 0; left: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: var(--pw); aspect-ratio: 2 / 3; padding: 6px; border-radius: var(--r-md); background: linear-gradient(180deg, rgb(8 8 10 / 0.5), rgb(8 8 10 / 0.88) 70%); animation: fade 0.2s var(--out) 0.08s both; }
 	.play { flex: none; width: 48px; height: 48px; padding: 0; }
@@ -666,7 +666,7 @@
 	.play.armed :global(svg) { margin-left: 0; }
 	.dim { opacity: 0.35; }
 	.acts { display: flex; align-items: center; justify-content: center; gap: 8px; }
-	.ring { padding: 3px; transition: border-radius 0.25s var(--out); }
+	.ring { display: inline-grid; padding: 3px; }
 	.x { width: 32px; height: 32px; }
 	/* Con el tacho armado, "ver próximo" se aparta para dejarle lugar al "¿Quitar?". */
 	.ring.gone { display: none; }
@@ -675,7 +675,6 @@
 	.can { display: grid; }
 	.can :global(.lid) { transform-box: fill-box; transform-origin: 0% 100%; transition: transform 0.25s var(--out); }
 	.nx { gap: 5px; grid-auto-flow: column; transition: width 0.25s var(--out), color 0.2s, background 0.2s; }
-	.ring.armed { border-radius: calc(var(--nu-radius) + 3px); }
 	.armed .x { width: auto; padding: 0 9px 0 10px; border-radius: var(--nu-radius); }
 	.armed .nx { color: var(--nu-solid); background: linear-gradient(rgb(242 169 59 / 0.13), rgb(242 169 59 / 0.05)), var(--nu-bg); }
 	.armed .drop { color: var(--red); background: linear-gradient(rgb(248 113 113 / 0.12), rgb(248 113 113 / 0.06)), var(--nu-bg); }

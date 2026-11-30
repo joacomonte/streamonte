@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { Api } from '../../packages/ui/src/api.ts';
+import { fakeApi as fakeFullApi, type FakeCatalogScript } from '../../packages/ui/test/fake-api.ts';
 import { DEFAULTS, parseSaved, toBrowse } from '../../packages/ui/src/catalog/filters.ts';
 import { createCatalog, initialState, type CatalogOptions } from '../../packages/ui/src/catalog/store.ts';
-import type { ApiEvent, BrowseFilters, CatalogItem, CatalogPage, Kind, PersonRole } from '../../packages/ui/src/types.ts';
+import type { CatalogPage } from '../../packages/ui/src/types.ts';
 import * as adapt from './tauri-adapt.ts';
 import type * as Raw from './types.ts';
 
@@ -15,23 +16,11 @@ const top = adapt.catalogPage(fixture<Raw.BrowsePage>('catalog_browse_top__movie
 const found = adapt.catalogItems(fixture<Raw.CatalogItem[]>('catalog_search__fight-club'));
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
-type Calls = { browse: [BrowseFilters, number][]; search: [string, number][]; person: [number, PersonRole][] };
-/** Un `Api` con solo `catalog` y `events`: responde con las fixtures y anota cada pedido. */
-function fakeApi(over: { browse?: (f: BrowseFilters, page: number) => Promise<CatalogPage> } = {}) {
-	const calls: Calls = { browse: [], search: [], person: [] };
-	let emit: (e: ApiEvent) => void = () => {};
-	const api = {
-		catalog: {
-			browse: (f: BrowseFilters, page: number) => (calls.browse.push([f, page]), over.browse ? over.browse(f, page) : Promise.resolve(page === 1 ? top : { items: top.items, hasMore: false })),
-			search: (q: string, page: number) => (calls.search.push([q, page]), Promise.resolve({ items: found, hasMore: false })),
-			people: () => Promise.resolve([]),
-			personTitles: (id: number, role: PersonRole): Promise<CatalogItem[]> => (calls.person.push([id, role]), Promise.resolve(found.slice(0, 3))),
-			examples: (_kind: Kind, ids: string[]) => Promise.resolve(Object.fromEntries(ids.map((id) => [id, [{ title: 'Ej', poster: null }]])))
-		},
-		events: { subscribe: (h: (e: ApiEvent) => void) => ((emit = h), () => {}) }
-	} as unknown as Api;
-	return { api, calls, emit: (e: ApiEvent) => emit(e) };
-}
+/** El `Api` falso compartido (`packages/ui/test/fake-api.ts`) con las fixtures de arriba; `calls` = sus llamadas al catálogo. */
+const fakeApi = (over: Pick<FakeCatalogScript, 'browse'> = {}) => {
+	const { api, catalogCalls, emit } = fakeFullApi({ catalog: { top, found, ...over } });
+	return { api, calls: catalogCalls, emit };
+};
 const memory = (initial: Record<string, string> = {}) => {
 	const data = new Map(Object.entries(initial));
 	return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };

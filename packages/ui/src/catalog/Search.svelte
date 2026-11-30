@@ -2,6 +2,7 @@
 	// Buscador (2026-11-24): al escribir, el fondo se desenfoca y cae un desplegable con todo lo que coincide —películas,
 	// series, actores y directores— cada uno con su etiqueta; ya no hay grilla de pósters abajo. Tocar un título lo abre;
 	// tocar una persona trae lo que actuó o dirigió (la píldora de la persona sigue igual).
+	import { flushSync } from 'svelte';
 	import Icon from '../components/Icon.svelte';
 	import { t } from '../i18n/runtime.ts';
 	import type { IconName } from '../components/icons.ts';
@@ -21,8 +22,12 @@
 		href?: (item: CatalogItem) => string;
 		/** Desplegable abierto (el catálogo deja ver la grilla desenfocada detrás). */
 		open?: boolean;
+		/** El input tiene el foco (lo lee el panel para abrir o plegar el buscador). */
+		focused?: boolean;
+		/** Celu: plegado en la lupa (`#cat-search-open`); tocarla lo abre y enfoca. En pantallas anchas no cambia nada. */
+		folded?: boolean;
 	}
-	let { store, onclear, onquery, onpick, onopen, href, open = $bindable(false) }: Props = $props();
+	let { store, onclear, onquery, onpick, onopen, href, open = $bindable(false), focused = $bindable(false), folded = false }: Props = $props();
 	const st = $derived(store.st);
 
 	/** Títulos y personas que entran en el desplegable. */
@@ -93,6 +98,19 @@
 		open = false;
 		only = 'all';
 		onclear();
+		// Celu: suelta el foco y el buscador vuelve a la lupa; en pantallas anchas queda listo para escribir otra cosa.
+		if (matchMedia(NARROW).matches) input?.blur();
+		else input?.focus();
+	}
+	/** El ancho en que se pliega en la lupa (el mismo corte que el panel de filtros). */
+	const NARROW = '(max-width: 720px)';
+	/** Lupa: abre el buscador y enfoca el input en el mismo toque (`flushSync`: el input tiene que estar a la vista para
+	 *  recibir el foco, y en iOS el teclado solo sale si el foco llega dentro del gesto). */
+	let grow = $state(false);
+	function unfold() {
+		focused = true;
+		grow = true;
+		flushSync();
 		input?.focus();
 	}
 	/** Tocar afuera con el desplegable abierto = limpiar (como la X, sin devolver el foco). Afuera = fuera de
@@ -115,12 +133,13 @@
 	<button id="cat-q-backdrop" type="button" class="blur" aria-label={t('Cerrar')} onclick={close}></button>
 {/if}
 
-<div bind:this={finder} class="finder" class:open={show}>
-	<label class="search">
+<div bind:this={finder} class="finder" class:open={show} class:folded>
+	<button id="cat-search-open" type="button" class="lupa" aria-label={t('Buscar')} onclick={unfold}><Icon name="search" size={18} /></button>
+	<label class="search" class:grow onanimationend={() => (grow = false)}>
 		<span class="lead" aria-hidden="true">{#if busy}<span class="spin"></span>{:else}<Icon name="search" size={18} />{/if}</span>
-		<input bind:this={input} id="cat-q" type="search" placeholder={t('Título, actor/actriz o director')} autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded={show} aria-controls="cat-q-results" aria-autocomplete="list" value={st.q} {oninput} onfocus={() => typed && (open = true)} onkeydown={key} />
+		<input bind:this={input} id="cat-q" type="search" placeholder={t('Título, actor/actriz o director')} autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded={show} aria-controls="cat-q-results" aria-autocomplete="list" value={st.q} {oninput} onfocus={() => ((focused = true), typed && (open = true))} onblur={() => (focused = false)} onkeydown={key} />
 		{#if st.q || st.person}
-			<span class="nu-ring ring-q"><button id="cat-q-clear" type="button" class="clear-q nu-round" aria-label={t('Limpiar búsqueda')} onpointerdown={(e) => e.preventDefault()} onclick={clear}><Icon name="close" size={13} /></button></span>
+			<button id="cat-q-clear" type="button" class="clear-q nu-round" aria-label={t('Limpiar búsqueda')} onpointerdown={(e) => e.preventDefault()} onclick={clear}><Icon name="close" size={13} /></button>
 		{/if}
 		{#if busy}<span class="bar" aria-hidden="true"></span>{/if}
 	</label>
@@ -201,7 +220,7 @@
 		align-items: center;
 		gap: 10px;
 		padding: 0 14px 0 16px;
-		height: 48px;
+		height: var(--search-h, 48px);
 		overflow: hidden;
 		/* Hundido en el panel de filtros (C1 2026-11-27); radio de las cards. */
 		border-radius: var(--nu-radius);
@@ -220,9 +239,18 @@
 	.search input::placeholder { color: var(--dim); }
 	/* Sin la cruz nativa: va la propia, igual en todos los navegadores. */
 	.search input::-webkit-search-cancel-button { display: none; }
-	/* Cruz: botón redondo neu (`.nu-round`) chico, en su aro hundido (`.nu-ring`). */
-	.ring-q { margin-right: -6px; padding: 3px; animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-	.clear-q { position: relative; width: 24px; height: 24px; }
+	/* Lupa: el buscador plegado (solo en celu), un cuadrado hundido del alto del input. */
+	.lupa { display: none; }
+	@media (max-width: 720px) {
+		.folded .search { display: none; }
+		.folded .lupa { display: grid; place-items: center; width: 100%; height: var(--search-h, 48px); padding: 0; border: 0; border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press); color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+		.lupa:active { color: var(--text); }
+		.lupa:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+		/* Al abrirse desde la lupa, se despliega desde su cuadrado hacia la derecha. */
+		.search.grow { animation: grow 0.32s var(--out); }
+	}
+	/* Cruz: botón redondo neu (`.nu-round`) chico. */
+	.clear-q { position: relative; width: 24px; height: 24px; margin-right: -3px; animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 	/* Se ve de 24px, se toca en 44px. */
 	.clear-q::after { content: ''; position: absolute; inset: -10px; }
 
@@ -298,6 +326,7 @@
 	.sk-s { width: 35%; height: 9px; }
 
 	@keyframes fade { from { opacity: 0; } }
+	@keyframes grow { from { clip-path: inset(0 calc(100% - var(--search-h, 48px)) 0 0 round var(--nu-radius)); } to { clip-path: inset(0 0 0 0 round var(--nu-radius)); } }
 	@keyframes drop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
 	@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 	@keyframes pop { from { transform: scale(0); } }
@@ -317,5 +346,5 @@
 	.person-chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-left: 4px; }
 	.chip-x { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; }
 	.chip-x::after { content: ''; position: absolute; inset: -9px; }
-	@media (prefers-reduced-motion: reduce) { .filter, .blur, .drop, .drop li, .person-chip, .ring-q, .bar, .more, .none { animation: none; } .spin { animation-duration: 2s; } }
+	@media (prefers-reduced-motion: reduce) { .search.grow, .filter, .blur, .drop, .drop li, .person-chip, .clear-q, .bar, .more, .none { animation: none; } .spin { animation-duration: 2s; } }
 </style>

@@ -69,7 +69,7 @@
 		</div>
 		<div class="top-actions">
 			<LangToggle id="lang" value={i18n.lang} label={t('Idioma')} onpick={switchLang} touch />
-			<a id="go-settings" class="btn-icon" href="/ajustes" aria-label={t('Ajustes')}><Icon name="gear" /></a>
+			<a id="go-settings" class="btn-icon nu-round" href="/ajustes" aria-label={t('Ajustes')}><Icon name="gear" /></a>
 		</div>
 	</div>
 {/snippet}

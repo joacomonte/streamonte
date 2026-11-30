@@ -30,7 +30,7 @@ const pkCtx = el('div', { class: 'pk-ctx' });
 const pkSteps = el('div', { class: 'pk-steps' });
 const pkBody = el('div', { class: 'pk-l' });
 const pk = el('div', { id: 'pk', class: 'pk', role: 'dialog', 'aria-labelledby': 'pkh' },
-  el('div', { class: 'pk-top' }, el('span', { class: 'pk-ring nu-ring' }, pkBack), el('h2', { class: 'pk-h', id: 'pkh' }), pkCtx, pkSteps), pkBody);
+  el('div', { class: 'pk-top' }, pkBack, el('h2', { class: 'pk-h', id: 'pkh' }), pkCtx, pkSteps), pkBody);
 pk.hidden = true;
 document.body.append(pk);
 let pkBtn: HTMLElement | null = null;

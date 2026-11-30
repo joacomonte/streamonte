@@ -44,7 +44,7 @@
 	<header>
 		<h2 id={titleId}>{title}</h2>
 		{#if closable}
-			<button id={closeId} class="x" type="button" aria-label={t('Cerrar')} onclick={() => dlg?.close()}>
+			<button id={closeId} class="x nu-round" type="button" aria-label={t('Cerrar')} onclick={() => dlg?.close()}>
 				<Icon name="close" />
 			</button>
 		{/if}
@@ -64,12 +64,13 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 10px 8px 6px 18px;
+		padding: 10px 12px 6px 18px;
 		border-bottom: 1px solid var(--border);
 	}
 	h2 { margin: 0; font-size: 16px; }
-	.x { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); }
-	.x:active { background: var(--surface-2); }
+	/* Cerrar: botón redondo neu (`.nu-round`); se ve de 34 px, se toca en 44 px. */
+	.x { position: relative; }
+	.x::after { content: ''; position: absolute; inset: -5px; }
 	/* Al llegar al tope o al fondo de la hoja, el gesto no pasa a la página. */
 	.body { overflow: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
 </style>

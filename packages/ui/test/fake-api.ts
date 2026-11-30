@@ -1,10 +1,26 @@
-// `Api` completa para tests de flujo (la comparten desktop y web). Cada dominio tiene su guion (lo que devuelve) y una lista
-// de fallos inyectables: `fail: { 'subs.find': 'caído' }` hace que esa llamada rechace con ese mensaje. `calls` anota cada llamada.
+// `Api` falsa completa (la comparte todo): tests de flujo (options/magnet/subs, desktop y web), el test del store del catálogo
+// (`ui/src/catalog-store.test.ts`) y el playground de la web (`web/src/routes/dev/`, navegador: no importar `node:` acá).
+// Cada dominio tiene su guion (lo que devuelve) y una lista de fallos inyectables: `fail: { 'subs.find': 'caído' }` hace que esa
+// llamada rechace con ese mensaje. `calls` anota cada llamada; las del catálogo van aparte, con argumentos, en `catalogCalls`.
+// Sin `script.catalog`, `catalog.browse/search` tiran "no usado"; con él responden con lo ya armado (no lee archivos).
 import type { Api } from '../src/api.ts';
-import type { MagnetView, OptionLink, OptionsUpdate, PremiumQuota, SubtitleOption } from '../src/types.ts';
+import type { ApiEvent, BrowseFilters, CatalogItem, CatalogPage, Kind, MagnetView, OptionLink, OptionsUpdate, PersonRole, PremiumQuota, SubtitleOption } from '../src/types.ts';
 import { link, magnetStatus, quota } from './fixtures/options.ts';
 
+export type FakeCatalogScript = {
+	/** Lo que devuelve `browse` en la página 1 (las siguientes repiten sus ítems con `hasMore: false`, salvo que haya `browse`). */
+	top: CatalogPage;
+	/** Lo que devuelve `search` y (los primeros 3) `personTitles`. */
+	found: CatalogItem[];
+	/** Reemplaza a `browse` (para paginar a mano); igual se anota en `catalogCalls`. */
+	browse?: (f: BrowseFilters, page: number) => Promise<CatalogPage>;
+};
+
+export type FakeCatalogCalls = { browse: [BrowseFilters, number][]; search: [string, number][]; person: [number, PersonRole][] };
+
 export type FakeScript = {
+	/** Guion del catálogo; sin él, `browse`/`search` tiran y el resto devuelve vacío. */
+	catalog?: FakeCatalogScript;
 	updates?: OptionsUpdate[];
 	link?: OptionLink;
 	subs?: SubtitleOption[];
@@ -16,8 +32,11 @@ export type FakeScript = {
 	fail?: Record<string, string>;
 };
 
-export function fakeApi(script: FakeScript = {}): { api: Api; calls: string[] } {
+export function fakeApi(script: FakeScript = {}): { api: Api; calls: string[]; catalogCalls: FakeCatalogCalls; emit: (e: ApiEvent) => void } {
 	const calls: string[] = [];
+	const catalogCalls: FakeCatalogCalls = { browse: [], search: [], person: [] };
+	const cat = script.catalog;
+	let emit: (e: ApiEvent) => void = () => {};
 	let magnetIdx = 0;
 	const hit = async (name: string, detail = ''): Promise<void> => {
 		calls.push(detail ? `${name}:${detail}` : name);
@@ -30,7 +49,15 @@ export function fakeApi(script: FakeScript = {}): { api: Api; calls: string[] } 
 	};
 	const api: Api = {
 		capabilities: { speedTests: false, premiumSubs: true, library: false, localPlayer: false },
-		catalog: { browse: unused, search: unused, people: async () => [], personTitles: async () => [], examples: async () => ({}), poster: async () => null, readableImage: async (url) => url },
+		catalog: {
+			browse: cat ? (f, page) => (catalogCalls.browse.push([f, page]), cat.browse ? cat.browse(f, page) : Promise.resolve(page === 1 ? cat.top : { items: cat.top.items, hasMore: false })) : unused,
+			search: cat ? (q, page) => (catalogCalls.search.push([q, page]), Promise.resolve({ items: cat.found, hasMore: false })) : unused,
+			people: async () => [],
+			personTitles: async (id: number, role: PersonRole) => (catalogCalls.person.push([id, role]), cat ? cat.found.slice(0, 3) : []),
+			examples: async (_kind: Kind, ids: string[]) => (cat ? Object.fromEntries(ids.map((id) => [id, [{ title: 'Ej', poster: null }]])) : {}),
+			poster: async () => null,
+			readableImage: async (url) => url
+		},
 		title: { details: unused, similar: async () => [], episodes: async () => [], seasonRatings: unused, episodeRatings: async () => [], awards: unused },
 		options: {
 			async *load() {
@@ -65,7 +92,7 @@ export function fakeApi(script: FakeScript = {}): { api: Api; calls: string[] } 
 			status: async () => ({ codeSet: true, nick: null }),
 			animals: async () => null
 		},
-		events: { subscribe: () => () => {} }
+		events: { subscribe: (h) => ((emit = h), () => {}) }
 	};
-	return { api, calls };
+	return { api, calls, catalogCalls, emit: (e) => emit(e) };
 }

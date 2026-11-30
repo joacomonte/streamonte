@@ -6,6 +6,7 @@ Tipos, `Api` de la web, caché de navegador, i18n y componentes propios. Lo comp
 - Lista de opciones y pasos (buscar, link, subs) → `Torrents.svelte` (usa `$ui/options`, `$ui/subs`); tutorial de Web Video Caster → `CastVideo.svelte`.
 - Caché localStorage con TTL → `saved.ts`. Catálogo → `catalog.svelte.ts`. Idioma → `i18n.svelte.ts`, `langs.ts`. Apodo/tracking → `nick.ts` (solo reexporta `cleanNick` de `$ui/animals`), `apodo.svelte.ts` + `ApodoCode.svelte` (apodo + código de animales; `webApi.nick`), `track.ts`.
 - Código de admin → `AdminCode.svelte`.
+- Tic háptico al apretar botones en el celu (`vibrate` en Android, switch oculto en iOS 18+) → `haptic.ts` (lo instala `+layout.svelte`).
 
 ## Relación
 Usa `$ui` (rank, audio, latino, formatos, i18n). Lo usan `routes/`. No importa de `server/` salvo `import type`.

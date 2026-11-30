@@ -66,7 +66,7 @@
 				<span class="bar" class:full={i < at}>{#if i === at}{#key at}<i></i>{/key}{/if}</span>
 			{/each}
 		</div>
-		<button id="cast-video-close" type="button" class="x" aria-label={tr('Cerrar')} onclick={() => dialog?.close()}><Icon name="close" size={22} /></button>
+		<button id="cast-video-close" type="button" class="x nu-round" aria-label={tr('Cerrar')} onclick={() => dialog?.close()}><Icon name="close" size={22} /></button>
 	</header>
 
 	{#if !done}
@@ -163,7 +163,7 @@
 	.bar.full { background: #fff; }
 	.bar i { display: block; height: 100%; background: #fff; transform-origin: left; animation: fill var(--ms) linear forwards; }
 	@keyframes fill { from { transform: scaleX(0); } }
-	.x { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.1); color: #fff; }
+	.x { width: 40px; height: 40px; }
 
 	.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 4px 16px 28px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 

@@ -223,7 +223,7 @@
 	{/if}
 	<div class="frame">
 		<header>
-			<button id="{id}-back" type="button" class="back" class:gone={index === 0} tabindex={index === 0 ? -1 : 0} aria-hidden={index === 0} aria-label={t('Atrás')} onclick={() => go(index - 1)}><Icon name="back" size={22} /></button>
+			<button id="{id}-back" type="button" class="back nu-round" class:gone={index === 0} tabindex={index === 0 ? -1 : 0} aria-hidden={index === 0} aria-label={t('Atrás')} onclick={() => go(index - 1)}><Icon name="back" size={22} /></button>
 			<div class="progress" role="progressbar" aria-label={t('Paso {n} de {d}', { n: index + 1, d: steps.length })} aria-valuemin="1" aria-valuemax={steps.length} aria-valuenow={index + 1}>
 				{#each steps as s, n (s.title)}
 					<button id="{id}-dot-{n}" type="button" class="dot" class:done={n < index} class:on={n === index} aria-label={t('Ir al paso {n}', { n: n + 1 })} onclick={() => go(n)}><span></span></button>
@@ -350,8 +350,8 @@
 	.frame { position: relative; height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
 
 	header { display: flex; align-items: center; gap: 12px; padding: 12px 20px 0; min-height: 56px; flex: none; }
-	.back { display: grid; place-items: center; width: 40px; height: 40px; margin-left: -10px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); transition: opacity 0.25s var(--ease), color 0.2s var(--ease), background 0.2s var(--ease); }
-	.back:hover, .back:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); outline: none; }
+	/* Atrás: botón redondo neu (`.nu-round`); en el primer paso se desvanece. */
+	.back { width: 40px; height: 40px; transition: opacity 0.25s var(--ease), box-shadow 0.25s var(--out), transform 0.25s var(--out), color 0.2s; }
 	.back.gone { opacity: 0; pointer-events: none; }
 	/* Puntos: el del paso actual se estira; los ya vistos quedan del color de acento. */
 	.progress { flex: 1; display: flex; align-items: center; }

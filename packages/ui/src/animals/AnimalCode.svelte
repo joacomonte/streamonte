@@ -151,7 +151,7 @@
 	onback();
 }}>
 	<div class="phone">
-		<button id="animal-back" type="button" class="back" aria-label={t('Cambiar apodo')} onclick={onback}><Icon name="back" /></button>
+		<button id="animal-back" type="button" class="back nu-round" aria-label={t('Cambiar apodo')} onclick={onback}><Icon name="back" /></button>
 		{#if phase === 'warn'}
 			<section class="warn">
 				{@render trio(shuffle, 'shuffle')}
@@ -223,8 +223,8 @@
 	.code::backdrop { background: var(--bg); }
 	.code:not([open]) { display: none; }
 	.phone { position: relative; width: 100%; max-width: 460px; margin: 0 auto; padding-top: 14px; }
-	.back { display: grid; place-items: center; width: 40px; height: 40px; margin: -6px 0 2px -8px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
-	.back:hover, .back:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); outline: none; }
+	/* Volver: botón redondo neu (`.nu-round`). */
+	.back { width: 40px; height: 40px; margin: -6px 0 2px; cursor: pointer; }
 	h1 { margin: 4px 0 2px; font-size: 22px; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
 	.lead { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
 

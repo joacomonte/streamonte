@@ -317,8 +317,9 @@
 	}
 	.reel-lit {
 		position: absolute;
-		inset: 12px calc(100% - var(--to-at)) 12px var(--at);
-		background: linear-gradient(90deg, color-mix(in srgb, var(--amber) var(--tint-4), transparent), color-mix(in srgb, var(--accent) var(--tint-3), transparent));
+		/* El tramo elegido: el canal se aclara apenas a todo el alto (sin color; el ámbar queda en el año). */
+		inset: 0 calc(100% - var(--to-at)) 0 var(--at);
+		background: rgb(255 255 255 / 0.075);
 		transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), right 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
 	.reel.zooming .reel-lit, .reel.zooming .playhead { transition-property: transform; }
@@ -344,15 +345,13 @@
 		margin-left: -2px;
 		border-radius: 4px;
 		background: var(--text);
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 40%, transparent), 0 0 18px var(--amber);
+		box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35), 2px 3px 8px rgb(0 0 0 / 0.55);
 		transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.2s var(--out);
 	}
 	.reel.live .playhead { transition: transform 0.2s var(--out); transform: scaleY(1.08) scaleX(1.5); }
 	/* Cabezal "hasta": sale desde hoy (borde derecho) estirándose; al cerrar vuelve a hoy y se apaga. */
 	.playhead.until {
 		left: min(var(--at), calc(100% - 4px));
-		background: var(--accent);
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 18px var(--accent);
 		opacity: 0;
 		visibility: hidden;
 		transform: scaleY(0);
@@ -360,6 +359,12 @@
 	}
 	.playhead.until.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 	.reel.live .playhead.until.on { transform: scaleY(1.08) scaleX(1.5); }
-	/* Celu: sin el título adentro, como el mockup (el año y "hoy" alcanzan). */
-	@media (max-width: 720px) { .reel-label { display: none; } }
+	/* Celu: sin el título adentro, como el mockup (el año y "hoy" alcanzan), y más baja (50 px) para dejar ver más grilla. */
+	@media (max-width: 720px) {
+		.reel-label { display: none; }
+		.reel { height: 50px; border-radius: 14px; }
+		.decade { bottom: 8px; font-size: 9px; }
+		.tag { padding: 1px 8px; font-size: 14px; }
+		.since-to { min-height: 40px; font-size: 14px; }
+	}
 </style>

@@ -592,7 +592,7 @@
 			{:else if matchInfo && typeof matchInfo === 'object'}{tr('El video no incluye subtítulos en español')}
 			{:else}{tr('Elegí un subtítulo')}{/if}
 		</p>
-		<button id="subs-tutorial" type="button" class="iconbtn tut" aria-label={tr('Cómo funciona')} title={tr('Cómo funciona')} onclick={() => (tutorialOpen = true)}><Icon name="help" size={20} /></button>
+		<button id="subs-tutorial" type="button" class="tut nu-round" aria-label={tr('Cómo funciona')} title={tr('Cómo funciona')} onclick={() => (tutorialOpen = true)}><Icon name="help" size={20} /></button>
 	</div>
 	<p class="paste-note"><Icon name="link" size={14} />{tr('SenPlayer y Web Video Caster aceptan pegar el link del subtítulo')}</p>
 	{#if match}

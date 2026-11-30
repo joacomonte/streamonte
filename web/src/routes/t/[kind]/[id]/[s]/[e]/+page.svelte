@@ -16,7 +16,7 @@
 
 <header class="topbar">
 	<div class="wrap row">
-		<a id="back" class="btn-icon" href="/t/tv/{t.id}?s={data.s}" aria-label={tr('Volver a los capítulos')} onclick={(e) => { if (history.length > 1) { e.preventDefault(); history.back(); } }}><Icon name="back" /></a>
+		<a id="back" class="btn-icon nu-round" href="/t/tv/{t.id}?s={data.s}" aria-label={tr('Volver a los capítulos')} onclick={(e) => { if (history.length > 1) { e.preventDefault(); history.back(); } }}><Icon name="back" /></a>
 		<span class="top-title">{t.title}</span>
 	</div>
 </header>

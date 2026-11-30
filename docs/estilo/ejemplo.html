@@ -22,7 +22,11 @@
 	--nu-press-sm: inset 3px 4px 8px rgb(0 0 0 / 0.6), inset -2px -2px 6px rgb(255 255 255 / 0.015);
 	--nu-well-focus: inset 0 0 0 1px rgb(255 255 255 / 0.09);
 	--nu-on-edge: inset 0 0 0 1.5px rgb(255 255 255 / 0.32);
-	--nu-ring: inset 3px 4px 9px rgb(0 0 0 / 0.6), inset -2px -2px 6px rgb(255 255 255 / 0.02);
+	--nu-disc-face: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0) 62%), linear-gradient(150deg, rgb(255 255 255 / 0.012), rgb(0 0 0 / 0.08));
+	--nu-disc: 5px 8px 16px rgb(0 0 0 / 0.5), 10px 14px 32px rgb(0 0 0 / 0.36), -6px -6px 16px rgb(255 255 255 / 0.04);
+	--nu-disc-hover: 7px 11px 22px rgb(0 0 0 / 0.55), 14px 19px 42px rgb(0 0 0 / 0.4), -8px -8px 20px rgb(255 255 255 / 0.045);
+	--nu-disc-press: inset 3px 4px 9px rgb(0 0 0 / 0.5), inset -2px -2px 6px rgb(255 255 255 / 0.025);
+	--nu-disc-fg: rgb(255 255 255 / 0.72);
 	--nu-solid: #f2a93b;
 	--nu-solid-hover: #f6b754;
 	--nu-solid-fg: #1d1406;
@@ -58,10 +62,9 @@ section p.note { margin: 0 0 16px; color: var(--dim); font-size: 12.5px; }
 .lift:active { box-shadow: var(--nu-press-sm); transform: scale(0.98); }
 .ghost { height: 36px; padding: 0 12px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font-weight: 600; }
 @media (hover: hover) { .ghost:hover { color: var(--text); background: rgb(255 255 255 / 0.05); } }
-.ring { display: inline-grid; place-items: center; flex: none; padding: 4px; border-radius: 50%; background: var(--nu-well); box-shadow: var(--nu-ring); }
-.round { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); color: var(--text); }
-@media (hover: hover) { .round:hover { box-shadow: var(--nu-raise-hover); color: #fff; } }
-.round:active { box-shadow: var(--nu-press-sm); transform: scale(0.95); }
+.round { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--nu-disc-face), var(--nu-bg); box-shadow: var(--nu-disc); color: var(--nu-disc-fg); transition: box-shadow 0.25s var(--out), transform 0.25s var(--out), color 0.2s; }
+@media (hover: hover) { .round:hover { box-shadow: var(--nu-disc-hover); color: var(--text); transform: translateY(-1px); } }
+.round:active { box-shadow: var(--nu-disc-press); transform: scale(0.96); }
 .round.sm { width: 28px; height: 28px; }
 .tile { display: grid; gap: 4px; width: 180px; padding: 16px; border: 0; border-radius: var(--nu-radius); background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise); color: #fff; text-align: left; transition: box-shadow 0.25s var(--out), transform 0.25s var(--out); }
 .tile small { color: var(--muted); }
@@ -113,14 +116,14 @@ section p.note { margin: 0 0 16px; color: var(--dim); font-size: 12.5px; }
 
 	<section>
 		<h2>Botones</h2>
-		<p class="note">Primario sólido ámbar (texto oscuro, radio 12; cuadrado = solo ícono) · secundario neu elevado o ghost gris · control redondo neu en su aro hundido · nunca píldora</p>
+		<p class="note">Primario sólido ámbar (texto oscuro, radio 12; cuadrado = solo ícono) · secundario neu elevado o ghost gris · botón redondo neu (disco con sombra difusa, sin aro) · nunca píldora</p>
 		<div class="demo">
 			<button id="ex-primary" type="button" class="solid">Usar</button>
 			<button id="ex-primary-sq" type="button" class="solid sq" aria-label="Reproducir">▶</button>
 			<button id="ex-lift" type="button" class="lift">Buscar más</button>
 			<button id="ex-ghost" type="button" class="ghost">Cancelar</button>
-			<span class="ring"><button id="ex-round" type="button" class="round" aria-label="Cerrar">✕</button></span>
-			<span class="ring"><button id="ex-round-sm" type="button" class="round sm" aria-label="Abrir">›</button></span>
+			<button id="ex-round" type="button" class="round" aria-label="Cerrar">✕</button>
+			<button id="ex-round-sm" type="button" class="round sm" aria-label="Abrir">›</button>
 		</div>
 	</section>
 
