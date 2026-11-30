@@ -293,9 +293,8 @@
 	.meta { display: flex; flex-direction: column; padding: 6px 2px 0; }
 	.title { font-size: 13px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	.sub { display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; font-size: 12px; color: var(--muted); }
-	/* Premios pegados al puntaje (2026-11-24; antes iban al borde derecho), separados por un punto como el año. */
-	.aw { display: inline-flex; align-items: center; margin-left: 2px; font-size: 10px; animation: aw-in 0.3s ease-out; }
-	.aw::before { content: '·'; margin-right: 5px; color: var(--muted); font-size: 12px; }
+	/* Premios pegados al puntaje (2026-11-24; antes iban al borde derecho), sin separador (2026-11-29). */
+	.aw { display: inline-flex; align-items: center; margin-left: 1px; font-size: 10px; animation: aw-in 0.3s ease-out; }
 	@keyframes aw-in { from { opacity: 0; } }
 	.rate { position: relative; display: inline-flex; align-items: center; gap: 2px; color: var(--yellow); }
 	/* El conteo cambia el texto en cada frame: ancho fijo y `contain` para que no recalcule la grilla entera. */

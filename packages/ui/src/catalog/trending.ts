@@ -1,4 +1,4 @@
-// "Tendencias", contrato de datos (web y desktop): la fila de la home debajo de "Vistos recientemente" (`TrendingRow.svelte`).
+// "Tendencias", contrato de datos (web y desktop): la sección de la home a continuación de "Vistos recientemente", en la misma fila (`TrendingRow.svelte`).
 // La web la arma en el servidor (web/src/lib/server/tendencias.ts) y la guarda en Neon; el desktop la pide a la web
 // (crates/core/src/web.rs). Solo entra un título con un release WEB-DL/WEBRip/BluRay/REMUX sin CAM en caché de TorBox:
 // la calidad filtra en el servidor y no se muestra.

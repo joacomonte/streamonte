@@ -53,15 +53,29 @@ const vistosMock = [
   { kind: 'tv', imdb: 'tt0903747', tmdb: null, title: 'Breaking Bad', ...art('tt0903747'), season: 2, episode: 3, at: '2026-11-23T10:00:00.000Z' },
   { kind: 'movie', imdb: 'tt0137523', tmdb: null, title: 'El club de la pelea', ...art('tt0137523'), season: null, episode: null, at: '2026-11-22T10:00:00.000Z' },
   { kind: 'movie', imdb: 'tt1375666', tmdb: null, title: 'El origen', ...art('tt1375666'), season: null, episode: null, at: '2026-11-21T10:00:00.000Z' },
+  { kind: 'tv', imdb: 'tt7631058', tmdb: null, title: 'El Señor de los Anillos: Los Anillos de Poder', ...art('tt7631058'), season: 1, episode: 5, at: '2026-11-20T10:00:00.000Z' },
+  { kind: 'movie', imdb: 'tt33764258', tmdb: null, title: 'La odisea', ...art('tt33764258'), season: null, episode: null, at: '2026-11-19T10:00:00.000Z' },
+  // Sin póster: la carta muestra el gradiente con el título.
+  { kind: 'movie', imdb: 'tt6751668', tmdb: null, title: 'Parásitos', poster: null, backdrop: null, season: null, episode: null, at: '2026-11-18T10:00:00.000Z' },
+  { kind: 'tv', imdb: 'tt11280740', tmdb: null, title: 'Severance', ...art('tt11280740'), season: 2, episode: 5, at: '2026-11-17T10:00:00.000Z' },
 ];
-// `?recent=tv|movie`: abre las acciones de la tarjeta de Breaking Bad (serie) o El club de la pelea (peli) en "Vistos";
-// `?recent=confirm`: además, el primer click en Descartar de la serie (estado "¿Quitar?").
+// "Vistos" (pilas de Películas y Series): sin parámetro, las dos apiladas. `?recent=movies` desapila las películas;
+// `?recent=single` deja 1 sola película (suelta, sin pila); `?recent=tv|movie` desapila y abre las acciones de Breaking Bad
+// (serie) o El club de la pelea (peli); `?recent=confirm`: además, el primer click en Descartar de la serie ("¿Quitar?");
+// `?recent=confirm-play` / `?recent=confirm-next`: el primer click en Play / Ver próximo de la serie ("¿Ver T2·E3?").
 const recentMock = new URLSearchParams(location.search).get('recent');
-if (recentMock) setTimeout(() => {
-  const k = recentMock === 'movie' ? 'movie-tt0137523' : 'tv-tt0903747';
-  document.getElementById(`recent-${k}`)?.click();
-  if (recentMock === 'confirm') setTimeout(() => document.getElementById(`recent-drop-${k}`)?.click(), 300);
-}, 1500);
+const vistosList = () => (recentMock === 'single' ? vistosMock.filter((v) => v.kind === 'tv' || v.imdb === 'tt0137523') : vistosMock);
+if (recentMock && recentMock !== 'single') setTimeout(() => {
+  const kind = recentMock === 'movie' || recentMock === 'movies' ? 'movie' : 'tv';
+  document.getElementById(`recent-${kind}-stack`)?.click();
+  if (recentMock === 'movies') return;
+  const k = kind === 'movie' ? 'movie-tt0137523' : 'tv-tt0903747';
+  setTimeout(() => {
+    document.getElementById(`recent-${k}`)?.click();
+    const arm = { confirm: 'drop', 'confirm-play': 'play', 'confirm-next': 'next' }[recentMock];
+    if (arm) setTimeout(() => document.getElementById(`recent-${arm}-${k}`)?.click(), 150);
+  }, 500);
+}, 1300);
 function mockNick(cmd: string, args?: Record<string, unknown>): Promise<unknown> | undefined {
   const guard = () => {
     if (!nickMock.codeSet) return reject('Falta el código de la web.');
@@ -74,8 +88,8 @@ function mockNick(cmd: string, args?: Record<string, unknown>): Promise<unknown>
     case 'nick_enter': return guard() ?? (nickMock.nick = String(args?.nick), Promise.resolve({ kind: 'ok', nick: nickMock.nick, created: true }));
     case 'nick_logout': nickMock.nick = null; return Promise.resolve(null);
     case 'nick_animals': return Promise.resolve(nickMock.nick ? ANIMAL_IDS.slice(0, 2) : null);
-    // "Vistos recientemente": con sesión, 3 de ejemplo; con `?nonick`, vacía (la fila no sale). Marcar/sacar no guardan nada.
-    case 'vistos_list': return Promise.resolve(nickMock.nick ? vistosMock : []);
+    // "Vistos recientemente": con sesión, 7 de ejemplo (`?recent=single`: 1 película); con `?nonick`, vacía (la fila no sale). Marcar/sacar no guardan nada.
+    case 'vistos_list': return Promise.resolve(nickMock.nick ? vistosList() : []);
     case 'vistos_mark': case 'vistos_restore': case 'vistos_dismiss': return Promise.resolve(null);
     // "Tendencias": `?trending` la fila; `?trending=stale` vieja (la UI pide refresh); `?trending=refreshing`.
     // Sin apodo (`?nonick`) vacía, como el núcleo sin sesión. Sin `?trending`, vacía (no cambia las capturas de siempre).

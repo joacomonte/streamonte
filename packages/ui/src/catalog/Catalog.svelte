@@ -20,7 +20,6 @@
 	import type { CatalogStore } from './store.ts';
 	import { categoryOf } from './subgenres.ts';
 	import { toCatalogItem, trendingSession, type TrendingList } from './trending.ts';
-	import TrendingRow from './TrendingRow.svelte';
 
 	interface Props {
 		store: CatalogStore;
@@ -265,8 +264,8 @@
 
 	<div class="body inner">
 		{@render top?.(searching)}
-		{#if onresume && !searching}<RecentRow {onresume} />{/if}
-		{#if !searching && trending?.items.length}<TrendingRow items={trending.items} onopen={(it) => onopen(toCatalogItem(it))} />{/if}
+		<!-- Una sola fila (2026-11-29): Vistos (Películas, Series) y a continuación Tendencias. -->
+		{#if !searching}<RecentRow {onresume} trending={trending?.items ?? []} ontrending={(it) => onopen(toCatalogItem(it))} />{/if}
 		<!-- Buscando por texto los resultados van en el desplegable del buscador (2026-11-24): la grilla queda solo de fondo,
 		     desenfocada detrás del desplegable abierto; con el desplegable cerrado no se muestra. -->
 		{#if mode !== 'search' || searchOpen}<Grid {store} {onopen} {href} {onsettings} {fade} bind:sentinel />{/if}
