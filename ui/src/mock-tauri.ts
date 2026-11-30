@@ -129,11 +129,31 @@ function invoke(cmd: string, args?: Record<string, unknown>): Promise<unknown> {
   return Promise.resolve(null);
 }
 
+// `?update`: diálogo de versión nueva con las notas crudas de 3.1.0 (prefijos, Merge, Co-Authored-By); `?update=downloading`
+// toca "Actualizar y reiniciar" solo y la descarga queda a medias (42 %).
+function updateMock() {
+  const mode = new URLSearchParams(location.search).get('update');
+  if (mode === null) return null;
+  if (mode === 'downloading') setTimeout(() => document.getElementById('update-now')?.click(), 600);
+  return {
+    version: '3.1.0', currentVersion: '3.0.2',
+    body: ['- v3.1.0', '- feat: vistos recientes en pilas con Tendencias en la misma fila', '- Merge chore/quitar-novedades',
+      '- feat: botones de modo de ver neu, acciones de vistos recientes y luz sin parpadeo',
+      '- refactor: quitar Novedades; Tendencias queda como concepto propio',
+      '- fix(catalogo): la fila de buscador y filtros baja a dos líneas cuando no entra (sin desborde en ventanas angostas)',
+      '- feat(subs): flags SDH/default en MKV y regla native_rank Rust↔TS con golden', '', 'Co-Authored-By: Claude <noreply@anthropic.com>'].join('\n'),
+    downloadAndInstall: (on: (e: unknown) => void) => {
+      on({ event: 'Started', data: { contentLength: 100 } });
+      on({ event: 'Progress', data: { chunkLength: 42 } });
+      return new Promise(() => {});
+    },
+  };
+}
 // Evento a mano (solo mock): `scripts/bench-options.mjs` empuja `catalog-streams` y `catalog-swarm-*` por acá.
 const w = window as unknown as { __TAURI__?: unknown; __mockEmit?: (payload: unknown) => void };
 w.__mockEmit = (payload) => listeners.forEach((cb) => cb({ payload }));
 w.__TAURI__ ??= { core: { invoke }, event: { listen: (_: string, cb: Listener) => { listeners.push(cb); return Promise.resolve(() => {}); } },
-  updater: { check: () => Promise.resolve(null) }, process: {} };
+  updater: { check: () => Promise.resolve(updateMock()) }, process: {} };
 // La bienvenida taparía toda captura.
 // `?tour` deja ver la bienvenida (desde cero).
 try { if (location.search.includes('tour')) localStorage.removeItem('streamonte.welcome'); else localStorage.setItem('streamonte.welcome', 'done'); } catch { /* sin storage */ }
@@ -151,11 +171,23 @@ if (scenario) {
   if (key) replay(fixtures.get(key), 300, 1500); else console.warn('[mock] sin escenario', scenario);
 }
 // `?torbox`: key de TorBox cargada y la ficha de Fight Club abierta en "¿Cómo lo querés ver?" (TorBox tiene la mitad de los
-// torrents); `?torbox=none`: TorBox no tiene ninguno (la tarjeta de streaming queda deshabilitada).
+// torrents); `?torbox=none`: TorBox no tiene ninguno (la tarjeta de streaming queda deshabilitada). Con `&flow=` avanza el
+// flujo: `net` (conexión), `net-picked` (conexión con Alta ya elegida), `lat` (TorBox › Conexión alta › ¿latino?),
+// `lat-torrent` (por torrent, con chips) o `res` (por torrent › latino › calidad).
+const flowMock = new URLSearchParams(location.search).get('flow');
+const flowTaps: Record<string, string[]> = {
+  net: ['cat-flow-torbox'], 'net-picked': ['cat-flow-torbox', 'cat-flow-net-high', 'cat-crumb-net'], lat: ['cat-flow-torbox', 'cat-flow-net-high'],
+  'lat-torrent': ['cat-flow-torrent'], res: ['cat-flow-torrent', 'cat-flow-lat-yes'],
+};
 if (torboxMock !== null) setTimeout(async () => {
   const { openSide } = await import('./catalog-side.ts');
   await openSide('movie', 'tt0137523', 'Fight Club');
-  setTimeout(() => document.getElementById('cat-flow')?.scrollIntoView({ block: 'center' }), 1200);
+  for (const id of flowTaps[flowMock ?? ''] ?? []) {
+    for (let k = 0; k < 50 && !document.getElementById(id); k++) await new Promise((ok) => setTimeout(ok, 100));
+    document.getElementById(id)?.click();
+    await new Promise((ok) => setTimeout(ok, 300));
+  }
+  setTimeout(() => document.getElementById('cat-flow')?.scrollIntoView({ block: flowMock ? 'end' : 'center' }), 1200);
 }, 1500);
 // `?pk=bluray|one|none`: abre el panel de Reproducir (reproductor → subtítulos) sin catálogo, con un Blu-ray de varias pistas
 // incrustadas (latino completo marcado default, latino para sordos, castellano, latino forzados), una sola o ninguna.

@@ -230,11 +230,11 @@
 							{#if !trendingOnly}
 								<div class="kind-pills">
 									<PillMenu id="cat-sort" label={t('Orden')} items={SORT_VALUES} value={st.f.sort} onpick={(v) => setF({ sort: v })}>
-										{#snippet face()}<Icon name={sortOf(st.f.sort).icon} size={17} /><span class="lbl">{t(sortOf(st.f.sort).label)}</span>{/snippet}
+										{#snippet face()}<Icon name={sortOf(st.f.sort).icon} size={17} /><span class="lbl">{t(sortOf(st.f.sort).label)}</span><span class="cap" aria-hidden="true">{t(sortOf(st.f.sort).short)}</span>{/snippet}
 										{#snippet option(v)}<Icon name={sortOf(v).icon} size={16} />{t(sortOf(v).label)}{/snippet}
 									</PillMenu>
 									<PillMenu id="cat-votes" label={t('Votos')} items={VOTE_VALUES} value={VOTE_LEVELS[level].v} split onpick={(v) => setF({ votes: v })}>
-										{#snippet face()}{@render crowd(level)}<span id="votes-value" class="lbl ac-face ac-part">{t(VOTE_LEVELS[level].label)}</span>{/snippet}
+										{#snippet face()}{@render crowd(level)}<span id="votes-value" class="lbl ac-face ac-part">{t(VOTE_LEVELS[level].label)}</span><span class="cap" aria-hidden="true">{t(VOTE_LEVELS[level].short)}</span>{/snippet}
 										{#snippet option(v)}{@const i = VOTE_VALUES.indexOf(v)}{@render crowd(i)}<span class="opt-txt ac-face ac-part">{t(VOTE_LEVELS[i].label)}<small>{votesLabel(v)}</small></span>{/snippet}
 									</PillMenu>
 								</div>
@@ -343,16 +343,23 @@
 	/* Rótulo de orden y votos: solo para lectores salvo que la fila tenga lugar (≥ 760 px = tipo cómodo + los dos con
 	   rótulo); antes de cortarse pasa a solo ícono. `font-size: 0`: el degradé recortado de la cara igual lo pintaba. */
 	.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-size: 0; }
+	/* Solo ícono: ícono arriba y rótulo corto abajo (`.cap`, solo visual; el nombre accesible sigue en `.lbl`). Color
+	   opaco: tapa el degradé recortado de la cara. */
+	.kind-pills :global(.trig .face) { flex-direction: column; gap: 5px; max-width: 100%; }
+	.cap { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; padding: 1px 2px; box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; font-size: 10.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-align: center; color: var(--muted); }
 	@container (min-width: 760px) {
 		.kind-pills :global(.trig) { width: auto; gap: 9px; padding: 0 18px; font-size: 14px; color: var(--text); }
+		.kind-pills :global(.trig .face) { flex-direction: row; gap: inherit; }
 		.lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: inherit; }
+		.cap { display: none; }
 	}
-	/* Angosto: botones de 44 px y el tipo sin íconos, así "Películas"/"Series" entran sin cortarse. */
+	/* Angosto: canal y botones de 48 px (cuadraditos, solo ícono: sin rótulo corto) y el tipo sin íconos, así "Películas"/"Series" entran sin cortarse. */
 	@media (max-width: 720px) {
 		.kind-row, .kind-pills { gap: 8px; }
-		.kind-pills :global(.trig) { width: 44px; }
+		.kind-pills :global(.trig) { width: 48px; height: 48px; }
+		.cap { display: none; }
 		.kind-row :global(.seg-in svg) { display: none; }
-		.kind-row :global(.seg button) { padding: 0 4px; font-size: 15px; }
+		.kind-row :global(.seg button) { min-height: 38px; padding: 0 4px; font-size: 15px; }
 	}
 	.crowd { display: inline-flex; gap: 1px; color: var(--amber); }
 	.crowd > span { display: flex; }

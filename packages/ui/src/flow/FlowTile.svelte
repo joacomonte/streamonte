@@ -41,8 +41,9 @@
 {/if}
 
 <style>
-	/* La caja (42 px, color del nivel `--lvl`); sus estados picked/primary los pone la tarjeta (FlowChoice). */
-	.tile { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: var(--r-card); background: color-mix(in srgb, var(--lvl) 14%, transparent); color: var(--lvl); transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.15s var(--out); }
+	/* El pozo hundido (42 px, `docs/estilo`); el trazo va en el color del nivel (`--lvl`). Sus estados picked/sólido los pone la
+	   tarjeta (FlowChoice). */
+	.tile { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press-sm); color: var(--lvl); transition: box-shadow 0.18s var(--ease), color 0.18s var(--ease), transform 0.15s var(--out); }
 	/* Barras: las encendidas suben una tras otra (entrada escalonada con `--i` de la tarjeta). */
 	.bar { opacity: 0.25; transform-box: fill-box; transform-origin: bottom; }
 	.bar.lit { opacity: 1; animation: bar-up 0.3s var(--out) both; animation-delay: calc(var(--i) * 50ms + 140ms + var(--b) * 70ms); }

@@ -124,12 +124,13 @@ export type FlowDeps<T> = {
 
 export type FlowModel<T> = ReturnType<typeof createFlow<T>>;
 
-const ACCENT = 'var(--accent-fg)';
+// Ícono neutro de las tarjetas (en su pozo neu): sin azul de acento; el color queda para lo semántico (conexión, LAT verde).
+const INK = 'var(--text)';
 const GREEN = 'var(--green)';
 const MUTED = 'var(--muted)';
 const WAVE: TileSpec = { kind: 'wave' };
 const choice = (id: string, tile: TileSpec, tone: string, i: number, title: string, sub: string, onclick: () => void, more: Partial<ChoiceView> = {}): ChoiceView => ({
-	id, tile, tone, i, title, sub, onclick, note: null, badge: null, chips: null, disabled: false, primary: false, nu: false, ...more,
+	id, tile, tone, i, title, sub, onclick, note: null, badge: null, chips: null, disabled: false, primary: false, ...more,
 });
 const button = (id: string, icon: FlowButton['icon'], text: string, onclick: () => void, more: Partial<FlowButton> = {}): FlowButton => ({
 	id, icon, text, onclick, small: null, title: null, count: null, ...more,
@@ -478,8 +479,8 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		return {
 			kind: 'choices', step: 'mode', ...screenOf(t('¿Cómo lo querés ver?')), note: null, all: null,
 			choices: [
-				choice('cat-flow-torbox', { kind: 'icon', icon: 'play' }, ACCENT, 0, t('Streaming instantáneo'), tbSub, go('torbox'), { disabled: !tb, primary: !!tb, nu: true }),
-				choice('cat-flow-torrent', { kind: 'icon', icon: 'peers' }, MUTED, 1, t('Por torrent'), allSub, go('torrent'), { nu: true }),
+				choice('cat-flow-torbox', { kind: 'icon', icon: 'play' }, INK, 0, t('Streaming instantáneo'), tbSub, go('torbox'), { disabled: !tb, primary: !!tb }),
+				choice('cat-flow-torrent', { kind: 'icon', icon: 'peers' }, MUTED, 1, t('Por torrent'), allSub, go('torrent')),
 			],
 		};
 	}
@@ -492,7 +493,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		const named = potential.filter(isLat).length;
 		const doubtful = potential.length - named;
 		const origSub = f.mode === 'torbox' ? t('Con subtítulos en español') : t('El idioma en que se filmó');
-		const orig = choice(ids.latNo, WAVE, ACCENT, 0, t('Audio original'), origSub, () => pickLat(false));
+		const orig = choice(ids.latNo, WAVE, INK, 0, t('Audio original'), origSub, () => pickLat(false));
 		const ask = screenOf(t('¿Necesitás audio latino?'));
 		// TorBox (2026-11-24, igual en las dos apps): sin chips, se puede pedir mientras busca; si ya se buscó y no hubo, deshabilitada
 		// con el aviso y "Ver todas".
@@ -574,7 +575,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 							.join(' · ') + t(' de {n}', { n })
 					: t('Ninguna con latino de {n}', { n });
 			// Pidiendo latino, la calidad sin ninguno va en gris.
-			choices.push(choice(`cat-flow-res-${r}`, { kind: 'icon', icon: 'monitor' }, f.lat && !lat ? MUTED : ACCENT, choices.length, resLabel(r, t('Otras')), sub, () => pickRes(r)));
+			choices.push(choice(`cat-flow-res-${r}`, { kind: 'icon', icon: 'monitor' }, f.lat && !lat ? MUTED : INK, choices.length, resLabel(r, t('Otras')), sub, () => pickRes(r)));
 		}
 		return { kind: 'choices', step: 'res', ...screenOf(t('Elegí la calidad')), note: null, all: null, choices };
 	}

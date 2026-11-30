@@ -4,7 +4,7 @@ Se montan desde `ui/src/boot.ts` (los diálogos, antes de `initApp`).
 ## Para X → andá a Y
 - Ajustes (tablero: Llaves, Perfil, Reproducción, Conexión, Idioma; cada ficha abre un panel con las filas) → `Settings.svelte` (arma con `$ui/settings/` y `$ui/settings/board/`; `openSettings('keys')` abre directo en Llaves); modelo con test → `../settings-model.ts`. Reproducción incluye el ecualizador de mpv.
 - Acciones de limpieza (borrar temporales, datos guardados, detener todo) → botones en `Downloads.svelte` que llaman a `../dialog-flows.ts` (NO están en Ajustes).
-- Descargas y reproducciones en curso → `Downloads.svelte`; actividad → `Activity.svelte`; log → `LogDialog.svelte`; confirmaciones → `$ui/components/ConfirmDialog.svelte` (montada en `Dialogs.svelte`); magnet copiado → `CopiedMagnet.svelte`.
+- Descargas y reproducciones en curso → `Downloads.svelte`; actividad → `Activity.svelte`; log → `LogDialog.svelte`; confirmaciones → `$ui/components/ConfirmDialog.svelte` (montada en `Dialogs.svelte`); magnet copiado → `CopiedMagnet.svelte`; versión nueva → `UpdateDialog.svelte` (lo monta `../mount-updating.svelte.ts`; notas limpias con `../update-notes.ts`; mock `?update`, `?update=downloading`).
 - Medidor de velocidad → `SpeedButton.svelte`, `SpeedPanel.svelte`, `Gauge.svelte`. Contenedor → `Dialogs.svelte`.
 
 ## Relación

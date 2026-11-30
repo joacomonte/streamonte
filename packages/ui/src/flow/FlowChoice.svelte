@@ -5,14 +5,12 @@
 	import FlowTile from './FlowTile.svelte';
 	import type { FlowChip, FlowChoiceProps } from './types.ts';
 
-	let { id, title, sub, tile, tone, i, badge = null, note = null, chips = null, primary = false, nu = false, picked = false, disabled = false, onclick }: FlowChoiceProps = $props();
+	let { id, title, sub, tile, tone, i, badge = null, note = null, chips = null, primary = false, picked = false, disabled = false, onclick }: FlowChoiceProps = $props();
 	const CHIP_ICON: Record<FlowChip['kind'], IconName> = { ok: 'check', maybe: 'search', slow: 'clock', res: 'monitor' };
 	const max = $derived(tile.kind === 'net' && tile.level === 4);
-	// Neu (paso modo): el primario es sólido ámbar; el resto, elevado neutro. Sin `nu`, la tarjeta de siempre.
-	const solid = $derived(nu && primary);
 </script>
 
-<button {id} type="button" class="choice net" class:primary={primary && !nu} class:nu class:nu-solid={solid} class:nu-lift={nu && !solid} class:picked class:max class:off={disabled} {disabled} style="--lvl: {tone}; --i: {i}" {onclick}>
+<button {id} type="button" class="choice net" class:nu-solid={primary} class:nu-lift={!primary} class:picked class:max class:off={disabled} {disabled} style="--lvl: {tone}; --i: {i}" {onclick}>
 	<FlowTile {tile} />
 	<span class="txt">
 		<strong>{title}{#if badge}<span class="slow">{badge}</span>{/if}</strong>
@@ -26,37 +24,34 @@
 </button>
 
 <style>
-	.choice { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 64px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); text-align: left; transition: background 0.2s var(--ease), transform 0.15s var(--out); }
+	/* Tarjeta neu (docs/estilo): la recomendada es el primario sólido ámbar (`.nu-solid`), el resto elevado neutro (`.nu-lift`).
+	   Las clases globales ponen sombra, hover y active; acá se reafirma lo que el `.choice` scoped pisaría (radio, transición)
+	   y el tamaño de tarjeta. El ícono va en su pozo hundido (FlowTile). */
+	.choice { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 64px; padding: 12px 14px; border: 0; border-radius: var(--nu-radius); text-align: left; transition: box-shadow 0.25s var(--out), transform 0.25s var(--out); }
 	.choice strong { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
 	.choice .muted { font-size: 12.5px; line-height: 1.35; }
-	.choice:not(.nu):active { transform: scale(0.985); background: var(--surface-2); }
-	.choice.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); align-items: center; }
-	.choice.primary .muted { color: color-mix(in srgb, var(--accent-text) 82%, transparent); }
-	.choice.off { opacity: 0.55; }
-	/* Neu (docs/estilo): las clases globales `.nu-solid` / `.nu-lift` ponen sombra, hover y active; acá se reafirma lo que el
-	   `.choice` scoped pisaría (fondo, borde, radio, transición) y el tamaño de tarjeta. El ícono va en un pozo hundido. */
-	.choice.nu { border: 0; border-radius: var(--nu-radius); transition: box-shadow 0.25s var(--out), transform 0.25s var(--out); }
 	.choice.nu-lift { background: var(--nu-tile), var(--nu-bg); }
-	.choice.nu-solid { height: auto; padding: 12px 14px; justify-content: flex-start; gap: 12px; border-radius: var(--nu-solid-radius); background: var(--nu-solid-face), var(--nu-solid); color: var(--nu-solid-fg); font-weight: inherit; letter-spacing: normal; }
+	.choice.nu-solid { height: auto; justify-content: flex-start; gap: 12px; border-radius: var(--nu-solid-radius); font-weight: inherit; letter-spacing: normal; }
 	.choice.nu-solid .muted { color: color-mix(in srgb, var(--nu-solid-fg) 76%, transparent); font-weight: 550; }
-	.choice.off.nu { box-shadow: none; transform: none; }
-	.nu :global(.tile) { border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press-sm); }
-	.nu-solid :global(.tile) { background: rgb(0 0 0 / 0.14); color: var(--nu-solid-fg); }
+	.choice.nu-solid :global(.tile) { background: rgb(0 0 0 / 0.14); color: var(--nu-solid-fg); }
 	/* Entrada escalonada (`--i`); el ícono va en el color del nivel (`--lvl`). */
 	.net { flex-direction: row; align-items: center; gap: 12px; animation: net-rise 0.36s var(--out) both; animation-delay: calc(var(--i) * 50ms); }
 	.net .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-	.net.primary :global(.tile) { background: color-mix(in srgb, var(--accent-text) var(--tint-2), transparent); color: var(--accent-text); }
 	.net.max :global(.bar.lit:nth-child(4)) { animation: bar-up 0.3s var(--out) both, bar-pulse 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 50ms + 350ms), 1.2s; }
 	.net:active { transform: scale(0.97); }
-	.net:not(.nu):active :global(.tile) { transform: scale(0.92); background: color-mix(in srgb, var(--lvl) 26%, transparent); }
-	.net.picked :global(.tile) { background: var(--lvl); color: var(--bg); transform: scale(1.06); }
+	/* Elegida (web, antes de pasar): el pozo se hunde más y las barras destellan. */
+	.net.picked :global(.tile) { box-shadow: var(--nu-press); transform: scale(1.06); }
 	.net.picked :global(.bar.lit) { animation: bar-flash 0.22s var(--ease); }
-	.slow { padding: 1px 7px; border-radius: var(--r-pill); font-size: 10.5px; font-weight: 750; background: color-mix(in srgb, var(--green) var(--tint-2), transparent); color: var(--green); }
-	/* Chips: ✓ seguras en verde, a revisar y resolución en gris, "tarda más" en ámbar; entran de a uno. */
+	/* Deshabilitada: atenuada y plana (le gana al hover/active de `.nu-lift`). */
+	.choice.off { opacity: 0.55; box-shadow: none; transform: none; }
+	/* Badge y chips: etiquetas hundidas (`docs/estilo` `.tag`); el color va en el texto: ✓ seguras y "al instante" en verde,
+	   "tarda más" en ámbar, a revisar y resolución en gris. Los chips entran de a uno. */
+	.slow, .chip { border: 0; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.3); box-shadow: var(--nu-press-sm); font-weight: 700; }
+	.slow { padding: 1px 7px; font-size: 10.5px; color: var(--green); }
 	.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 1px; }
-	.chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; animation: chip-in 0.35s var(--out) both; animation-delay: calc(var(--i) * 50ms + 120ms + var(--k) * 45ms); }
-	.chip.ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
-	.chip.slow { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+	.chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; color: rgb(255 255 255 / 0.78); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; animation: chip-in 0.35s var(--out) both; animation-delay: calc(var(--i) * 50ms + 120ms + var(--k) * 45ms); }
+	.chip.ok { color: var(--green); }
+	.chip.slow { color: var(--amber); }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	@keyframes chip-in { from { opacity: 0; transform: scale(0.8); } }
 	@keyframes net-rise { from { opacity: 0; transform: translateY(8px); } }
@@ -64,6 +59,5 @@
 	@keyframes bar-up { from { transform: scaleY(0); } }
 	@keyframes bar-pulse { 50% { opacity: 0.45; } }
 	@keyframes bar-flash { 40% { transform: scaleY(0.55); } }
-	@media (hover: hover) { .choice:not(.nu):hover { background: var(--surface-2); } }
 	@media (prefers-reduced-motion: reduce) { .chip, .net, .net.max :global(.bar.lit:nth-child(4)), .net.picked :global(.bar.lit) { animation: none; } .net:active, .net :global(.tile) { transform: none; } }
 </style>

@@ -18,6 +18,8 @@
 
 <style>
 	.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0 0 4px; font-size: 13.5px; font-weight: 650; color: var(--muted); }
-	.crumbs button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--accent-fg); font: inherit; }
+	/* Los pasos para volver: gris de la app, ámbar al pasar (sin azul de acento). */
+	.crumbs button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; transition: color 0.18s var(--ease); }
+	@media (hover: hover) { .crumbs button:hover { color: var(--amber); } }
 	.crumbs button:active { opacity: 0.6; }
 </style>
