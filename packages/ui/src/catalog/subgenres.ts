@@ -188,6 +188,13 @@ export const interestsOf = (key: string | null, subs: string[]): string[] => {
 	return !c ? [] : subs.length ? subs : c.all;
 };
 
+/** Los subgéneros de IMDb de un título que conocemos (ids, en el orden de IMDb, sin repetir): los que muestra la ficha y
+ * con los que se buscan sus "Similares". Los ids de género entero ("Todos") no entran. */
+export const subgenreIds = (ids: string[]): string[] => {
+	const known = new Set(categories().flatMap((c) => c.subs.map((x) => x.id)));
+	return [...new Set(ids.filter((id) => known.has(id)))];
+};
+
 /** Los nombres de los subgéneros de IMDb de un título que conocemos (hover de la tarjeta), en el orden de IMDb y sin
  * depender del picker: "Psicológico" de Terror sale "Terror psicológico". */
 export const subgenreLabels = (ids: string[]): string[] => {

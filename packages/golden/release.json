@@ -716,5 +716,23 @@
       "release": "Movie.2023.WEBRip-GRP",
       "seeds": 0
     }
+  },
+  {
+    "in": "THE HUNGER GAMES SUNRISE ON THE REAPING (2026) 1080p HC DCPRip AAC5 1 [Ukr Dub]",
+    "out": {
+      "res": "1080p",
+      "hdr": [],
+      "codec": null,
+      "source": "DCP",
+      "atmos": false,
+      "hint": null,
+      "multi": false,
+      "spa": false,
+      "cam": false,
+      "size": null,
+      "release": "THE HUNGER GAMES SUNRISE ON THE REAPING (2026) 1080p HC DCPRip AAC5 1 [Ukr Dub]",
+      "seeds": 0
+    },
+    "nota": "DCPRip: rip del máster digital de cine, no es cámara"
   }
 ]

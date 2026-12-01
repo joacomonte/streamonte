@@ -3,9 +3,10 @@
 	import Icon from '../components/Icon.svelte';
 	import type { IconName } from '../components/icons.ts';
 	import FlowTile from './FlowTile.svelte';
+	import { t } from '../i18n/runtime.ts';
 	import type { FlowChip, FlowChoiceProps } from './types.ts';
 
-	let { id, title, sub, tile, tone, i, badge = null, note = null, chips = null, primary = false, picked = false, disabled = false, onclick }: FlowChoiceProps = $props();
+	let { id, title, sub, tile, tone, i, badge = null, note = null, chips = null, primary = false, recommended = false, picked = false, disabled = false, onclick }: FlowChoiceProps = $props();
 	const CHIP_ICON: Record<FlowChip['kind'], IconName> = { ok: 'check', maybe: 'search', slow: 'clock', res: 'monitor' };
 	const max = $derived(tile.kind === 'net' && tile.level === 4);
 </script>
@@ -13,7 +14,7 @@
 <button {id} type="button" class="choice net" class:nu-solid={primary} class:nu-lift={!primary} class:picked class:max class:off={disabled} {disabled} style="--lvl: {tone}; --i: {i}" {onclick}>
 	<FlowTile {tile} />
 	<span class="txt">
-		<strong>{title}{#if badge}<span class="slow">{badge}</span>{/if}</strong>
+		<strong>{title}{#if recommended}<span class="rec">{t('Recomendado')}</span>{/if}{#if badge}<span class="slow">{badge}</span>{/if}</strong>
 		{#if chips?.length}
 			<span class="chips"><span class="sr">{sub}</span>{#each chips as c, k (k)}<span class="chip {c.kind}" title={c.title ?? null} style="--k: {k}"><Icon name={CHIP_ICON[c.kind]} size={12} />{c.text}</span>{/each}</span>
 		{:else}
@@ -47,6 +48,7 @@
 	/* Badge y chips: etiquetas hundidas (`docs/estilo` `.tag`); el color va en el texto: ✓ seguras y "al instante" en verde,
 	   "tarda más" en ámbar, a revisar y resolución en gris. Los chips entran de a uno. */
 	.slow, .chip { border: 0; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.3); box-shadow: var(--nu-press-sm); font-weight: 700; }
+	.rec { font-size: 11px; font-weight: 700; color: var(--amber); }
 	.slow { padding: 1px 7px; font-size: 10.5px; color: var(--green); }
 	.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 1px; }
 	.chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; color: rgb(255 255 255 / 0.78); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; animation: chip-in 0.35s var(--out) both; animation-delay: calc(var(--i) * 50ms + 120ms + var(--k) * 45ms); }

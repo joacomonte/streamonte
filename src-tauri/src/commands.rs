@@ -532,8 +532,9 @@ pub async fn catalog_similar(
     core: Core<'_>,
     kind: MediaKind,
     imdb_id: String,
+    interests: Vec<String>,
 ) -> CmdResult<Vec<streamonte_core::catalog::tmdb::Similar>> {
-    Ok(core.catalog_similar(kind, &imdb_id).await)
+    Ok(core.catalog_similar(kind, &imdb_id, &interests).await)
 }
 #[tauri::command]
 pub async fn catalog_season_ratings(

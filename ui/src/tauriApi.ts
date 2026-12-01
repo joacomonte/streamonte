@@ -64,7 +64,7 @@ export function createTauriApi(core: Core): Api {
 				const [m, view] = await Promise.all([meta(raw, id), api.catalogDetails(raw, id).catch(() => null)]);
 				return adapt.titleDetails(m, view, core.lang());
 			},
-			similar: async (kind, imdb) => adapt.similar(await api.catalogSimilar(adapt.rawKind(kind), imdb)),
+			similar: async (kind, imdb, interests) => adapt.similar(await api.catalogSimilar(adapt.rawKind(kind), imdb, interests)),
 			async episodes(id, season) {
 				const [m, texts] = await Promise.all([meta('series', id), api.catalogEpisodes(id, season).catch((): Raw.EpisodeText[] => [])]);
 				return adapt.episodes(m.episodes, texts, season);

@@ -94,21 +94,41 @@ button.danger { color: var(--red); }
 }
 .pk.up { clip-path: inset(100% 0 0 0 round 22px); }
 .pk.on { opacity: 1; transform: none; clip-path: inset(-70px -110px -120px -70px round 22px); transition: opacity .18s ease, transform .5s var(--out), clip-path .5s var(--out); }
-/* Arriba: ‹ (oculto en el primer paso, guarda su lugar), título, qué se va a ver y la barra de pasos con nombre. */
-.pk-top { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 2px 2px 0; }
+/* Arriba (variante A, 2026-12-01, design/abrir-con-variantes.html): un solo margen izquierdo para todo; "Paso 1 de 2" chico
+   y gris (con ‹ desde el paso 2, así no corre el título), la pregunta, el bloque hundido de qué se va a abrir y la barra
+   de pasos ámbar fina. */
+.pk-top { display: grid; gap: 6px; padding: 2px 2px 0; }
+.pk-kick { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 12px; font-weight: 700; color: var(--dim); letter-spacing: .02em; }
+.pk-kick[hidden], .pk-back[hidden], .pk-what[hidden], .pk-steps[hidden], .pk-other[hidden] { display: none; }
 .pk-h { margin: 0; min-width: 0; font-size: 13px; font-weight: 700; color: var(--text); padding: 4px 0; }
-.pk-back { width: 32px; height: 32px; margin: 4px; cursor: pointer; }
+.pk-back { width: 28px; height: 28px; margin-left: -4px; cursor: pointer; }
 .pk-back .ico { display: grid; transform: rotate(180deg); }
-.pk-back:disabled { visibility: hidden; }
-.pk-ctx { grid-column: 2; margin-top: -2px; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-steps { grid-column: 1 / -1; display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 10px; margin-top: 12px; }
-.pk-steps span { display: grid; gap: 6px; font-size: 11px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-steps span::before { content: ''; height: 6px; border-radius: 3px; background: var(--nu-well); box-shadow: var(--nu-press-sm); transition: background .3s; }
+/* Qué se va a abrir: serie · año, T·E en ámbar (texto, como los votos) + episodio, archivo con su calidad. */
+.pk-what { display: grid; gap: 6px; margin-top: 12px; padding: 14px 16px; border-radius: calc(var(--nu-radius) + 4px); background: var(--nu-well); box-shadow: var(--nu-press-sm); min-width: 0; }
+.pk-w0 { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-w1 { font-size: 15px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-se { margin-right: 6px; color: var(--amber); font-variant-numeric: tabular-nums; }
+.pk-file { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--dim); }
+.pk-file .ico { display: grid; flex: none; }
+.pk-fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; letter-spacing: -0.01em; }
+.pk-hit { padding: 0 2px; border-radius: 3px; background: rgb(248 113 113 / 0.14); color: var(--red); font-weight: 700; }
+.pk-src { flex: none; font-size: 11px; color: var(--dim); font-style: italic; }
+.pk-q { flex: none; margin-left: auto; padding: 1px 7px; border-radius: var(--r-xs); background: rgb(0 0 0 / .3); box-shadow: var(--nu-press-sm); font-size: 11px; font-weight: 700; color: rgb(255 255 255 / .7); }
+/* El archivo es otro episodio: borde rojo y el motivo dentro del bloque; abrir sigue posible. */
+.pk-what.bad { box-shadow: var(--nu-press-sm), inset 0 0 0 1.5px rgb(248 113 113 / 0.45); }
+.pk-warn { display: grid; grid-template-columns: 18px 1fr; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / .05); color: var(--red); font-size: 13px; font-weight: 650; }
+.pk-warn .ico { display: grid; padding-top: 1px; }
+.pk-warn small { display: block; font-weight: 500; color: var(--muted); }
+.pk-other { display: block; height: 36px; margin: 6px 0 0 -12px; padding: 0 12px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font-weight: 650; cursor: pointer; }
+@media (hover: hover) { .pk-other:hover { color: var(--text); background: rgb(255 255 255 / 0.05); } }
+.pk-steps { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 10px; margin-top: 16px; }
+.pk-steps span { display: grid; gap: 7px; font-size: 11.5px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-steps span::before { content: ''; height: 4px; border-radius: 2px; background: var(--nu-well); box-shadow: var(--nu-press-sm); transition: background .3s; }
 .pk-steps .done { color: var(--muted); }
-.pk-steps .done::before { background: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: inset 1px 1px 2px rgb(0 0 0 / 0.4); }
+.pk-steps .done::before { background: color-mix(in srgb, var(--nu-solid) 40%, transparent); box-shadow: none; }
 .pk-steps .on { color: var(--text); }
-.pk-steps .on::before { background: linear-gradient(180deg, #3b7bf5, #2160e6); box-shadow: 0 0 10px rgb(59 123 245 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.25); }
-.pk-l { overflow-x: hidden; margin-top: 12px; padding: 4px 6px 6px; }
+.pk-steps .on::before { background: var(--nu-solid); box-shadow: 0 0 8px rgb(242 169 59 / .35); }
+.pk-l { overflow-x: hidden; margin: 12px -6px 0; padding: 4px 6px 6px; }
 .pk-l.step-next { animation: pk-step-next .28s var(--out) both; }
 .pk-l.step-prev { animation: pk-step-prev .28s var(--out) both; }
 @keyframes pk-step-next { from { opacity: 0; transform: translateX(18px); } }
@@ -120,7 +140,9 @@ button.danger { color: var(--red); }
 .pk-o + .pk-o { margin-top: 10px; }
 .pk-o b { display: block; font-weight: 600; font-size: 14px; }
 .pk-o small { display: block; font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-o em { display: block; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-fg); }
+.pk-o em { display: block; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* El paso de subtítulos (NativeSubs, compartido) dentro del panel: "Recomendado" también en gris (variante A). */
+.pk .pk-l .eyebrow { color: var(--muted); }
 .pk-o:hover, .pk-o:focus-visible { background: rgb(255 255 255 / 0.04); color: var(--text); }
 .pk-end { font-size: 12px; color: var(--dim); white-space: nowrap; opacity: 0; transition: opacity .15s; }
 .pk-o:hover .pk-end, .pk-o:focus-visible .pk-end { opacity: 1; }
@@ -135,8 +157,8 @@ button.danger { color: var(--red); }
 .pk-go .ico { display: grid; }
 .pk-o:focus-visible { outline-offset: 1px; outline-color: rgb(255 255 255 / 0.4); }
 /* Elegir reproductor (2026-11-17) y pasos con tarjeta: más grande y con un dibujito de cada uno. */
-.pk.big { width: min(460px, calc(100vw - 16px)); padding: 16px 18px 18px; border-radius: 28px; }
-.pk.big .pk-h { font-size: 17px; font-weight: 750; letter-spacing: -0.01em; }
+.pk.big { width: min(460px, calc(100vw - 16px)); padding: 22px 24px 24px; border-radius: 28px; }
+.pk.big .pk-h { padding: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 .pk.big .pk-o { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; padding: 9px 14px; border-radius: 16px; }
 .pk.big .pk-o:not(.pri) { background: var(--nu-well); box-shadow: var(--nu-press-sm); }
 .pk.big .pk-o:not(.pri):hover, .pk.big .pk-o:not(.pri):focus-visible { background: rgb(0 0 0 / 0.14); }

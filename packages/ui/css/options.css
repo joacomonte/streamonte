@@ -6,6 +6,10 @@
 .cat-play.ok { background: var(--green); color: #fff; }
 .cat-play.err { background: var(--red); color: #fff; }
 .cat-play:disabled { cursor: default; }
+/* "Cerrar" mientras carga tras ▶ (desktop): secundario neu elevado (`.nu-lift`), ✕ gris. */
+.cat-close { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px 0 13px; font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.cat-close .ico { color: var(--muted); }
+.cat-close:disabled { opacity: .5; cursor: default; }
 /* Opciones: encabezado sutil ordenable + filas grandes (2026-11-15). */
 .cat-options { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .cat-opt {
@@ -13,19 +17,29 @@
   /* Peso y calidad · veredicto y gente · bajar y ▶ (2026-11-17). La del medio se achica: si no, la
      fila pasa el ancho del panel y aparece scroll horizontal. */
   grid-template-columns: minmax(130px, 190px) minmax(0, 1fr) auto;
-  padding: 12px 12px 12px 18px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border);
-  transition: border-color .15s var(--ease), background .15s var(--ease);
+  /* 2026-12-01 (variante 4C de design/ficha-variantes.html): un poco más altas y hundidas (pozo neu); la mejor / la destacada,
+     grande y elevada (abajo). Regla del sistema: elevado = recomendado, hundido = el resto. */
+  min-height: 84px; padding: 14px 12px 14px 16px; border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press);
+  transition: box-shadow .25s var(--out), background .2s var(--ease);
 }
-.cat-options .cat-opt:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); background: color-mix(in srgb, var(--accent) 5%, var(--bg)); }
 .cat-size { font-size: 17px; font-weight: 700; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cat-opt.tb-idle .cat-size-cell { grid-column: 1 / 3; }
 .cat-opt-actions { grid-column: 3; display: flex; align-items: center; gap: 8px; }
 .cat-size-cell { display: grid; gap: 2px; min-width: 0; }
-/* La mejor opción de la lista final. */
-.cat-opt.best { position: relative; border-color: color-mix(in srgb, var(--green) 55%, var(--border)); background: color-mix(in srgb, var(--green) 6%, var(--bg)); }
-.cat-best-tags { position: absolute; top: -10px; left: 14px; z-index: 1; display: flex; align-items: center; gap: 6px; }
-.cat-best-tag { padding: 1px 8px; border-radius: var(--r-pill); font-size: 10px; font-weight: 800; letter-spacing: .04em; background: var(--green); color: #fff; }
-.cat-opt.best { box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--green) 55%, transparent); }
+/* La destacada del resultado (`OptionsList lead`, la de "Siguiente mejor opción") es más grande pero hundida como las demás
+   (2026-12-01); si es buen match, con el eyebrow "— Mejor opción" adentro. En "Ver toda la lista" todas van iguales: ahí la
+   etiqueta no se muestra. El ▶ verde sigue elevado encima. */
+.cat-opt.best { position: relative; }
+.cat-options:not(.lead) .cat-best-tags { display: none; }
+.cat-options.lead > .cat-opt:first-child {
+  position: relative; min-height: 104px; padding: 18px 16px 16px 18px; border-radius: calc(var(--nu-radius) + 4px);
+}
+.cat-options.lead > .cat-opt.best:first-child { padding-top: 42px; }
+.cat-options.lead > .cat-opt:first-child .cat-size { font-size: 22px; }
+.cat-options.lead > .cat-opt:not(:first-child) .cat-size { color: rgb(255 255 255 / 0.88); }
+.cat-best-tags { position: absolute; top: 16px; left: 18px; z-index: 1; display: flex; align-items: center; gap: 6px; }
+.cat-best-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--green); }
+.cat-best-tag::before { content: ''; width: 14px; height: 2px; border-radius: 2px; background: var(--green); }
 /* Fila de opción (2026-11-16): etiquetas chicas junto al peso, "Analizar" recomendado y ▶ con menú. */
 .cat-size-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cat-tag { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 5px; font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
@@ -104,9 +118,12 @@
 .cat-play.busy > * { visibility: hidden; }
 .cat-play.busy::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 /* Rendimiento (2026-11-17): las filas fuera de la vista no se pintan ni se animan. */
-.cat-opt { content-visibility: auto; contain-intrinsic-size: auto 92px; }
-/* content-visibility recorta lo que sobresale: la etiqueta "Mejor opción" (arriba de la fila) quedaba cortada. */
-.cat-opt.best { content-visibility: visible; }
+.cat-opt { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+/* content-visibility recorta lo que sobresale (contención de pintado): la mejor no la usa, y una fila con un globito de badge
+   tampoco (2026-12-01: el globito de la primera fila, que sube por encima de la card, quedaba cortado debajo del aviso de
+   arriba). Esa fila va además por encima de las vecinas. */
+.cat-opt.best, .cat-opt:has(.cat-tip) { content-visibility: visible; }
+.cat-opt:has(.cat-tip) { position: relative; z-index: 2; }
 @keyframes cat-quick-spin { to { transform: rotate(1turn); } }
 .cat-res-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--surface-3, var(--border)); border-top-color: var(--accent); animation: cat-quick-spin .9s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .cat-res-spin { animation-duration: 3s; } }
@@ -115,11 +132,21 @@
 .cat-tag.cat-failed-before { color: var(--red, #e5484d); border-color: color-mix(in srgb, var(--red, #e5484d) 45%, transparent); }
 /* TORBOX: dato fijo en blanco y negro, igual que HDR (2026-11-18). */
 .cat-tag.cat-torbox { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); background: none; }
-/* ▶ de una opción en TorBox (2026-11-17): verde y con un pulso suave, para que se note que es especial. */
-.cat-play.torbox { background: var(--green); box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent); animation: cat-tb-pulse 1.8s ease-out infinite; }
-.cat-play.torbox:hover { filter: brightness(1.08); }
-@keyframes cat-tb-pulse { 70% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--green) 0%, transparent); } 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 0%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .cat-play.torbox { animation: none; } }
+/* ▶ de una opción en TorBox (2026-12-01): disco verde neumórfico que flota sobre la card, sin pulso ni halo verde. Degradé
+   diagonal (claro arriba-izquierda → oscuro abajo-derecha), filo fino más claro del mismo verde, bisel interno (brillo arriba,
+   sombra abajo), sombra oscura grande y difusa abajo-derecha y luz tenue arriba-izquierda sobre el carbón. Ícono oscuro (más
+   contraste que el blanco sobre este verde). Al tocar, se hunde. Igual en todas las filas. */
+.cat-play.torbox {
+  background: linear-gradient(145deg, #86f3b2 0%, var(--green) 42%, #1f9e52 100%);
+  color: #0b2414;
+  box-shadow: inset 0 0 0 1.5px rgb(190 255 215 / 0.55), inset 0 2px 3px rgb(255 255 255 / 0.4), inset -2px -4px 7px rgb(0 0 0 / 0.26),
+    12px 16px 30px rgb(0 0 0 / 0.72), 4px 6px 10px rgb(0 0 0 / 0.5), -9px -9px 22px rgb(255 255 255 / 0.075);
+}
+.cat-play.torbox:hover:not(:disabled) { transform: translateY(-1px);
+  box-shadow: inset 0 0 0 1.5px rgb(190 255 215 / 0.6), inset 0 2px 3px rgb(255 255 255 / 0.45), inset -2px -4px 7px rgb(0 0 0 / 0.26),
+    15px 20px 36px rgb(0 0 0 / 0.76), 5px 7px 12px rgb(0 0 0 / 0.5), -10px -10px 24px rgb(255 255 255 / 0.085); }
+.cat-play.torbox:active:not(:disabled) { transform: scale(0.96);
+  box-shadow: inset 0 0 0 1.5px rgb(190 255 215 / 0.35), inset 4px 5px 10px rgb(0 0 0 / 0.45), inset -2px -2px 5px rgb(255 255 255 / 0.2), 1px 2px 4px rgb(0 0 0 / 0.45); }
 /* TorBox (2026-11-18): opción que pide más Mbps que la conexión elegida. */
 .cat-tag.cat-heavy { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
 /* ---------- Opciones: badges de idioma con todos sus estados y globitos (2026-11-20) ---------- */

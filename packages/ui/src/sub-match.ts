@@ -18,7 +18,7 @@ function stemOf(name: string): string {
 const SOURCES: Record<string, string> = {
 	'web-dl': 'WEB-DL', webdl: 'WEB-DL', webrip: 'WEBRip', 'web-rip': 'WEBRip', web: 'WEB',
 	bluray: 'BluRay', 'blu-ray': 'BluRay', bdrip: 'BluRay', brrip: 'BluRay', bdremux: 'BluRay',
-	hdtv: 'HDTV', dvdrip: 'DVDRip', dvd: 'DVDRip', hdrip: 'HDRip', cam: 'CAM', hdcam: 'CAM', ts: 'CAM', telesync: 'CAM'
+	hdtv: 'HDTV', dvdrip: 'DVDRip', dvd: 'DVDRip', hdrip: 'HDRip', dcprip: 'DCP', dcp: 'DCP', cam: 'CAM', hdcam: 'CAM', ts: 'CAM', telesync: 'CAM'
 };
 const MARKERS = new Set(['4k', 'uhd', 'x264', 'x265', 'h264', 'h265', 'hevc', 'avc', 'xvid', '10bit', 'hdr', 'hdr10', 'dv', 'remux', 'proper', 'repack', 'extended', 'unrated', 'multi', 'dual', 'latino', 'castellano', 'aac', 'ac3', 'dts', 'ddp5', 'dd5', 'atmos', 'complete']);
 

@@ -1,0 +1,57 @@
+[
+	{
+		"nota": "Más subgéneros compartidos primero; dentro, el más popular (puesto menor). El propio título no entra.",
+		"in": {
+			"exclude": "tt0137523",
+			"max": 12,
+			"lists": [
+				[{ "id": "tt1", "rank": 10 }, { "id": "tt0137523", "rank": 50 }, { "id": "tt2", "rank": 20 }, { "id": "tt3", "rank": 30 }],
+				[{ "id": "tt4", "rank": 5 }, { "id": "tt3", "rank": 30 }, { "id": "tt0137523", "rank": 50 }],
+				[{ "id": "tt2", "rank": 20 }, { "id": "tt3", "rank": 30 }]
+			]
+		},
+		"out": [
+			{ "id": "tt3", "shared": 3 },
+			{ "id": "tt2", "shared": 2 },
+			{ "id": "tt4", "shared": 1 },
+			{ "id": "tt1", "shared": 1 }
+		]
+	},
+	{
+		"nota": "Repetido en la misma búsqueda cuenta una vez; sin puesto va al final de su grupo; empate: el orden en que aparecieron.",
+		"in": {
+			"exclude": "tt0",
+			"max": 12,
+			"lists": [
+				[{ "id": "tt9", "rank": null }, { "id": "tt5", "rank": 7 }, { "id": "tt5", "rank": 7 }, { "id": "tt6", "rank": 7 }],
+				[{ "id": "tt7", "rank": 7 }]
+			]
+		},
+		"out": [
+			{ "id": "tt5", "shared": 1 },
+			{ "id": "tt6", "shared": 1 },
+			{ "id": "tt7", "shared": 1 },
+			{ "id": "tt9", "shared": 1 }
+		]
+	},
+	{
+		"nota": "Puesto distinto entre búsquedas (no debería pasar): vale el mejor. Tope de resultados.",
+		"in": {
+			"exclude": "tt0",
+			"max": 2,
+			"lists": [
+				[{ "id": "tt1", "rank": 90 }, { "id": "tt2", "rank": 40 }, { "id": "tt3", "rank": 1 }],
+				[{ "id": "tt1", "rank": 3 }, { "id": "tt2", "rank": 40 }]
+			]
+		},
+		"out": [
+			{ "id": "tt1", "shared": 2 },
+			{ "id": "tt2", "shared": 2 }
+		]
+	},
+	{
+		"nota": "Sin búsquedas o todas vacías: nada.",
+		"in": { "exclude": "tt0", "max": 12, "lists": [[], [{ "id": "tt0", "rank": 1 }]] },
+		"out": []
+	}
+]

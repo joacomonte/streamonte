@@ -104,7 +104,8 @@
 	{/if}
 	<span class="cat-opt-actions">
 		{#if a.kind === 'cancel'}
-			<button id={a.id} type="button" class="cat-stop" data-anchor="opt-{row.hash}" title={a.title} onclick={a.onclick}>{@render ic('stop', 16)}{a.text}</button>
+			<!-- Cargando tras ▶ (desktop): "Cerrar" neu elevado, con una ✕ chica (2026-12-01, antes "■ Cancelar"). -->
+			<button id={a.id} type="button" class="cat-close nu-lift" data-anchor="opt-{row.hash}" title={a.title} onclick={a.onclick}>{@render ic('close', 14)}{a.text}</button>
 		{:else if a.kind === 'stop'}
 			<span class="cat-play-btns">
 				{#if a.subchange}<button id={a.subchange.id} type="button" class="cat-subchange" title={a.subchange.title} onclick={a.subchange.onclick}>{@render ic('subs', 15)}</button>{/if}

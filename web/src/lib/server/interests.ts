@@ -78,3 +78,72 @@ export async function examples(kind: Kind, list: string[]): Promise<Record<strin
 	const j = await query(`{ ${parts.join(' ')} }`);
 	return Object.fromEntries(list.map((id, i) => [id, (j.data?.[`a${i}`]?.edges ?? []).map(({ node }) => ({ title: node.title.titleText?.text ?? '', poster: smallPoster(node.title.primaryImage?.url, 220) }))]));
 }
+
+// "Similares" de la ficha (2026-12-01): los que comparten los subgéneros que muestra la ficha (hasta 3), no historia. La
+// misma regla en el desktop: crates/core/src/catalog/interests.rs `similar` / `rank_similar`.
+export const SIMILAR_INTERESTS = 3;
+export const SIMILAR_MAX = 12;
+/** Votos mínimos: el orden es por popularidad del momento, que sube estrenos con pocos votos (rarezas). La mitad de lo
+ * de los ejemplos de géneros (50k/20k): entran clásicos chicos y de culto, no lo que casi nadie vio. */
+const similarVotes = (kind: Kind) => (kind === 'tv' ? 10_000 : 25_000);
+const SIMILAR_TTL = 7 * 24 * 3600 * 1000;
+const MAX_SIMILAR = 300;
+
+/** Un resultado de una búsqueda: id y puesto de popularidad en IMDb (menor = más popular). */
+export type Ranked = { id: string; rank: number | null };
+
+/** Une las búsquedas (una por subgénero), saca el propio título y ordena: más subgéneros compartidos primero y, entre los
+ * que comparten los mismos, el más popular (sin puesto, al final; empate, el orden en que aparecieron). Golden:
+ * `/packages/golden/similar_subgenres.json`. */
+export function rankSimilar(lists: Ranked[][], exclude: string, max: number): { id: string; shared: number }[] {
+	const found = new Map<string, { id: string; shared: number; rank: number | null }>();
+	for (const list of lists) {
+		const seen = new Set<string>();
+		for (const r of list) {
+			if (r.id === exclude || seen.has(r.id)) continue;
+			seen.add(r.id);
+			const x = found.get(r.id);
+			if (!x) found.set(r.id, { id: r.id, shared: 1, rank: r.rank });
+			else {
+				x.shared++;
+				x.rank = x.rank != null && r.rank != null ? Math.min(x.rank, r.rank) : (x.rank ?? r.rank);
+			}
+		}
+	}
+	const last = Number.MAX_SAFE_INTEGER;
+	return [...found.values()]
+		.sort((a, b) => b.shared - a.shared || (a.rank ?? last) - (b.rank ?? last))
+		.slice(0, max)
+		.map(({ id, shared }) => ({ id, shared }));
+}
+
+type RankedNode = { title: { id: string; ratingsSummary?: { aggregateRating?: number | null } | null; meterRanking?: { currentRank?: number | null } | null } };
+const similars = new Map<string, { at: number; list: Promise<Hit[]> }>();
+/** Una búsqueda por subgénero (la de Explorar, por popularidad, de 1900 a hoy, mismo tipo), todas en un solo pedido (un
+ * alias por id), unidas con `rankSimilar`. Queda en memoria una semana. */
+export function similarHits(kind: Kind, interests: string[], exclude: string): Promise<Hit[]> {
+	const list = [...new Set(interests.filter((x) => /^in\d{7}$/.test(x)))].slice(0, SIMILAR_INTERESTS);
+	if (!list.length) return Promise.resolve([]);
+	const key = `${kind}:${exclude}:${list.join('+')}`;
+	let hit = similars.get(key);
+	if (!hit || hit.at < Date.now() - SIMILAR_TTL) {
+		const to = new Date().toISOString().slice(0, 10);
+		const parts = list.map((id, i) => {
+			const c = constraints({ kind, sort: 'popular', from: '1900-01-01', to, votes: similarVotes(kind), lang: '', interests: [id] });
+			return `a${i}: advancedTitleSearch(first: ${MAX}, constraints: { ${c} }, sort: { sortBy: POPULARITY, sortOrder: ASC }) { edges { node { title { id ratingsSummary { aggregateRating } meterRanking { currentRank } } } } }`;
+		});
+		const p = query(`{ ${parts.join(' ')} }`).then((j) => {
+			const rating = new Map<string, string | null>();
+			const lists = list.map((_, i) => ((j.data?.[`a${i}`]?.edges ?? []) as unknown as { node: RankedNode }[]).map(({ node: { title } }) => {
+				const r = title.ratingsSummary?.aggregateRating;
+				rating.set(title.id, r ? r.toFixed(1) : null);
+				return { id: title.id, rank: title.meterRanking?.currentRank ?? null };
+			}));
+			return rankSimilar(lists, exclude, SIMILAR_MAX).map(({ id }) => ({ tt: id, rating: rating.get(id) ?? null }));
+		});
+		hit = { at: Date.now(), list: p };
+		capped(similars, key, hit, MAX_SIMILAR);
+		p.catch(() => similars.delete(key));
+	}
+	return hit.list;
+}

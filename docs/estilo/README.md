@@ -122,7 +122,7 @@ Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/compo
 - Input hundido con cruz redonda, segmentado de chips, filas tile con póster y chevron gris, desplegable que flota: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Search.svelte`.
 - Diálogo que flota, tiles con imagen + fade, fade lateral que tapa los pósters bajo el texto, ícono en pozo, "Todos" neu elevado (`.nu-lift`), volver y cerrar redondos (`.nu-round`): `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/GenrePicker.svelte`.
 - Panel de filtros que flota con pastillas `.nu-lift`: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Catalog.svelte` (`.filters-panel`) + `/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`.
-- Selector del desktop (`.pk*`: panel que flota, ‹ redondo, tarjeta recomendada con primario sólido ▶/›, pasos hundidos con barra azul de progreso): `/Users/monti/Documents/Dev/streamonte/ui/styles.css` + `/Users/monti/Documents/Dev/streamonte/ui/src/audio-picker.ts`.
+- Selector del desktop (`.pk*`: panel que flota, ‹ redondo, tarjeta recomendada con primario sólido ▶/›, pasos hundidos con barra ámbar fina, bloque hundido de qué se va a abrir): `/Users/monti/Documents/Dev/streamonte/ui/styles.css` + `/Users/monti/Documents/Dev/streamonte/ui/src/audio-picker.ts`.
 
 ## Do / Don't
 - Do: usar los tokens `--nu-*` y las clases `.nu-solid`, `.nu-lift`, `.nu-round`; si falta una sombra, agregarla a `tokens.css` con un comentario de cuándo usarla.

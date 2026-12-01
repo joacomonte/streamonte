@@ -104,6 +104,8 @@ export type CatalogOrigin = {
     episode: number | null;
     file_idx: number | null;
     addons: string[];
+    /** Nombre del archivo según la fuente (addon); falta si no lo dio. */
+    file_name?: string;
 };
 export type DurationInfo = {
     secs: number;
@@ -145,6 +147,17 @@ export type LibraryRow = {
     native_subs: NativeSpanish[] | null;
     downloaded_bytes: number | null;
     sort_key: [number, number, number, number];
+    /** Qué archivo se va a abrir (`library::play_file`); `null` = todavía no se sabe. */
+    play_file: PlayFile | null;
+};
+/** El archivo que se va a abrir y el SxxExx de su nombre. `measured`: de los metadatos (si no, según la fuente). */
+export type PlayFile = {
+    name: string;
+    season: number | null;
+    episode: number | null;
+    /** La marca SxxExx tal cual está en `name` (para resaltarla); `null` si no trae episodio. */
+    episode_token: string | null;
+    measured: boolean;
 };
 export type LibraryView = {
     pasted_now: LibraryRow[];

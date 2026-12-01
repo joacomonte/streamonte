@@ -432,17 +432,50 @@ impl Catalog {
         Some(found)
     }
 
-    /// Similares de TMDB (al abrirlos), con el puntaje de IMDb que usa el resto de la app (si no,
-    /// el de TMDB); mejor puntaje primero.
+    /// Similares (al abrirlos, 2026-12-01): los que comparten los subgéneros de IMDb que muestra la ficha (`interests`,
+    /// los elige la UI), más compartidos primero y después más populares; guardados una semana. Sin subgéneros, o si
+    /// IMDb falla o no trae nada, las recomendaciones de TMDB (necesitan la key) con el puntaje de IMDb que usa el resto
+    /// de la app (si no, el de TMDB), mejor puntaje primero.
     pub async fn similar(
         &self,
         kind: MediaKind,
         imdb_id: &str,
+        interests: &[String],
         titles: Lang,
         timeout: Duration,
     ) -> Vec<tmdb::Similar> {
         if !is_imdb_id(imdb_id) {
             return Vec::new();
+        }
+        let ids: Vec<String> = interests
+            .iter()
+            .filter(|i| interests::is_id(i))
+            .take(interests::SIMILAR_INTERESTS)
+            .cloned()
+            .collect();
+        if !ids.is_empty() {
+            const TTL: Duration = Duration::from_secs(7 * 24 * 3600);
+            let file = format!(
+                "imdb-similares-{}-{imdb_id}-{}-{}.json",
+                kind.as_str(),
+                ids.join("+"),
+                titles.tmdb()
+            );
+            if let Some((saved, _)) = self
+                .data
+                .get::<Vec<tmdb::Similar>>(&file)
+                .filter(|(_, age)| *age < TTL)
+            {
+                return saved;
+            }
+            match interests::similar(&self.http, kind, &ids, imdb_id, titles, timeout).await {
+                Ok(list) if !list.is_empty() => {
+                    self.data.put(&file, &list);
+                    return list;
+                }
+                Ok(_) => {}
+                Err(e) => tracing::debug!(imdb_id, "similares de IMDb: {e}"),
+            }
         }
         let mut list = tmdb::similar(&self.http, &self.data, kind, imdb_id, titles, timeout).await;
         let ratings = self.top.ratings_loaded();
@@ -973,6 +1006,7 @@ impl Catalog {
             episode: video.episode().map(|e| e.1),
             file_idx: c.file_idx,
             addons: c.addons.clone(),
+            file_name: c.file_name.clone(),
         };
         Ok(CatalogPick {
             magnet,

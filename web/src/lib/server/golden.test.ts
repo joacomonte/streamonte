@@ -17,7 +17,7 @@ const { detail, peopleOf, providersAr, showStatus } = await import('./tmdb.ts');
 const { parse, otherFilm, merge } = await import('./torrents.ts');
 const { isSpanishSub, spanishVariant: variantLabel } = await import('./torbox.ts');
 const { spanishVariant, trackVariant, audioOf } = await import('../../../../packages/ui/src/latino.ts');
-const { constraints: interestConstraints, smallPoster } = await import('./interests.ts');
+const { constraints: interestConstraints, smallPoster, rankSimilar } = await import('./interests.ts');
 const { results: osResults, seconds: osSeconds } = await import('./subs.ts');
 const { parseTracks } = await import('./mkv.ts');
 const { normalize: awardsOf } = await import('./awards.ts');
@@ -68,7 +68,7 @@ for (const [i, c] of load('spanish_variant').entries()) {
 	test(`${label} (etiqueta de TorBox)`, () => assert.equal(variantLabel(c.in, ''), LABEL[out]));
 }
 
-golden('other_film', ({ release, titles, year }) => otherFilm(release, { titles, year }));
+golden('other_film', ({ release, file, titles, year }) => otherFilm(release, { titles, year }, file ?? null));
 golden('merge', ({ items, want }) => {
 	const hashOf = (h: number) => h.toString(16).padStart(2, '0').repeat(20);
 	const lists = items.map((i: any) => [
@@ -82,6 +82,7 @@ golden('merge', ({ items, want }) => {
 golden('mkv', (hex: string) => parseTracks(Buffer.from(hex, 'hex')));
 
 // Sin espacios ni comas: GraphQL los ignora y cada lado arma la consulta con su formato.
+golden('similar_subgenres', ({ lists, exclude, max }) => rankSimilar(lists, exclude, max));
 golden('interests', ({ kind, from, to, votes, langs, interests }) =>
 	interestConstraints({ kind, sort: 'popular', from, to, votes, lang: langs.join(','), interests }).replace(/[\s,]+/g, '')
 );

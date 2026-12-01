@@ -9,7 +9,7 @@
 	import type { Episode, Kind, Person, SeasonRatings, SimilarItem, TitleAwards, TitleDetails } from '../types.ts';
 	import AwardsBadge from './AwardsBadge.svelte';
 	import { awardsView, cardAwards } from './awards.ts';
-	import { subgenreLabels } from '../catalog/subgenres.ts';
+	import { subgenreIds, subgenreLabels } from '../catalog/subgenres.ts';
 	import SeasonChart from './SeasonChart.svelte';
 	import { isSpoiler, lastSeenOf, type LastSeen } from './spoiler.ts';
 	import { posterTint, smallPoster } from './tint.ts';
@@ -37,9 +37,10 @@
 		options: Snippet;
 		/** Entre la cabecera y el cuerpo (el desktop pone ahí sus migas fijas). */
 		between?: Snippet;
-		/** Reemplaza a "Similares" (el desktop ofrece configurar la key de TMDB). */
+		/** Sin key de TMDB (desktop): ofrece configurarla, debajo de Sinopsis/Similares. */
 		teaser?: Snippet;
-		/** Pide y muestra "Similares" (un pedido a TMDB cada uno: la web no los tiene). */
+		/** "Similares" también sin subgéneros de IMDb (el desktop con key de TMDB cae a sus recomendaciones). Con subgéneros
+		 * se muestra siempre (desktop y web). */
 		similar?: boolean;
 		/** La cabecera y la ficha se pliegan (elegida una temporada en el desktop). */
 		collapsed?: boolean;
@@ -164,12 +165,24 @@
 		api.title.episodes(tvId, n).then((x) => alive && (episodes = x)).catch((e: unknown) => alive && (epError = fail(e)));
 		return () => (alive = false);
 	});
+	/** Sinopsis y Similares son un segmentado (2026-12-01, variante 2B): uno abierto a la vez; tocar el abierto lo cierra. */
+	function toggleAbout() {
+		more = !more;
+		if (more) similarOpen = false;
+	}
 	function toggleSimilar() {
 		similarOpen = !similarOpen;
-		if (!similarOpen || similarList !== undefined || !d) return;
-		similarList = null;
-		api.title.similar(d.kind, d.imdb ?? d.id).then((l) => (similarList = l)).catch(() => (similarList = []));
+		if (similarOpen) more = false;
 	}
+	/** Subgéneros con los que se buscan los Similares: los que muestra la ficha (hasta 3). */
+	const similarIds = $derived(awardsDone ? subgenreIds(awards?.interests ?? []).slice(0, 3) : []);
+	const showSimilar = $derived(similarIds.length > 0 || (similar && !teaser));
+	// Se piden al abrirlos, cuando ya llegaron los subgéneros (con los premios).
+	$effect(() => {
+		if (!similarOpen || !awardsDone || similarList !== undefined || !d) return;
+		similarList = null;
+		api.title.similar(d.kind, d.imdb ?? d.id, similarIds).then((l) => (similarList = l)).catch(() => (similarList = []));
+	});
 
 	const people = $derived(d ? pickPeople(d.people) : []);
 	// El director va arriba del título ("Una película de …"); los actores, como texto: "Con A, B, C y N más" (2026-11-23, variante 2D).
@@ -269,6 +282,9 @@
 								{@const dir = director}
 								<p class="by"><span class="by-pre">{t(d.kind === 'tv' ? 'Una serie de' : 'Una película de')}</span> <button id={ids.person(dir)} type="button" class="by-link" title={t('Ver lo que dirigió')} onclick={() => onPerson(dir)}>{dir.name}</button></p>
 							{/if}
+							<!-- Productoras debajo del director (2026-12-01, variante 1A): eyebrow gemelo, más chico y tenue, con prefijo en vez de
+							     guion y el texto alineado con el del director. -->
+							{#if d.companies.length}<p class="companies"><span class="co-pre">{t('Producida por')}</span> {d.companies.join(' · ')}</p>{/if}
 							<h1 class="name" bind:this={titleEl}>{d.title}</h1>
 							<p class="muted line">
 								<span>{heroLine}</span>
@@ -287,7 +303,8 @@
 									</button>
 								{/if}
 							</p>
-							{#if d.companies.length}<p class="companies">{d.companies.join(' · ')}</p>{/if}
+							<!-- Géneros al costado del póster, en texto con separador ámbar (2026-12-01, variante 1A). -->
+							{#if genres.length}<p class="genres"><Icon name="tag" size={13} /><span>{#each genres as g, i (g)}{#if i}<span class="g-sep">·</span>{/if}{g}{/each}</span></p>{/if}
 						</div>
 					</div>
 				</div>
@@ -321,11 +338,10 @@
 					</div>
 				{/if}
 
-				<!-- Debajo del póster, en texto tenue con un ícono chico por dato (2026-11-23, variante C): géneros, reparto
-				     (con mouse, la cara de cada uno aparece en un globito) y dónde verla. -->
-				{#if genres.length || cast.length || d.providers.length}
+				<!-- Debajo del póster, en texto tenue con un ícono chico por dato (2026-11-23, variante C): reparto (con mouse, la cara
+				     de cada uno aparece en un globito) y dónde verla. Los géneros subieron al costado del póster (2026-12-01). -->
+				{#if cast.length || d.providers.length}
 					<div class="inner meta">
-						{#if genres.length}<p class="meta-row"><Icon name="tag" size={14} /><span>{genres.join(', ')}</span></p>{/if}
 						{#if cast.length}
 							<p class="meta-row">
 								<Icon name="user" size={14} />
@@ -357,51 +373,54 @@
 
 				{#if d.networks.length}<div class="inner networks">{#each d.networks as n (n)}<span class="network">{n}</span>{/each}</div>{/if}
 
-				<!-- Sinopsis plegada: una fila con la primera línea; al tocarla se despliega. -->
-				{#if d.overview || d.languageName}
-					<section class="inner about" class:open={more}>
-						<button id={ids.about} type="button" class="about-head" aria-expanded={more} aria-controls={ids.aboutBody} onclick={() => (more = !more)}>
-							<span class="about-text">
-								<b>{aboutTitle}</b>
-								{#if d.overview}<span class="about-peek">{d.overview}</span>{/if}
-							</span>
-							<span class="about-chev" aria-hidden="true"><Icon name="chev" size={16} /></span>
-						</button>
-						<div id={ids.aboutBody} class="about-body" inert={!more}>
-							<div class="about-in">
-								{#if d.overview}<p class="ov-text">{d.overview}</p>{/if}
-								{#if d.languageName}<dl class="info"><dt>{t('Idioma original')}</dt><dd>{cap(d.languageName)}</dd></dl>{/if}
+				<!-- Sinopsis y Similares lado a lado (2026-12-01, variante 2B): un solo canal hundido con los dos segmentos arriba (el
+				     abierto sube) y, abierto, su contenido debajo dentro del mismo canal. Sin key de TMDB (desktop) va el `teaser`, debajo. -->
+				{#if d.overview || d.languageName || showSimilar}
+					<section class="inner duo">
+						<div class="well">
+							<div class="seg">
+								{#if d.overview || d.languageName}
+									<button id={ids.about} type="button" aria-expanded={more} aria-controls={ids.aboutBody} onclick={toggleAbout}>
+										<span class="seg-lead" aria-hidden="true"><Icon name="info" size={15} /></span>{aboutTitle}<span class="seg-chev" aria-hidden="true"><Icon name="chev" size={14} /></span>
+									</button>
+								{/if}
+								{#if showSimilar}
+									<button id={ids.similarToggle} type="button" aria-expanded={similarOpen} onclick={toggleSimilar}>
+										<span class="seg-lead" aria-hidden="true"><Icon name="film" size={15} /></span>{t('Similares')}<span class="seg-chev" aria-hidden="true"><Icon name="chev" size={14} /></span>
+									</button>
+								{/if}
 							</div>
+							{#if d.overview || d.languageName}
+								<div id={ids.aboutBody} class="about-body" class:open={more} inert={!more}>
+									<div class="about-in">
+										{#if d.overview}<p class="ov-text">{d.overview}</p>{/if}
+										{#if d.languageName}<dl class="info"><dt>{t('Idioma original')}</dt><dd>{cap(d.languageName)}</dd></dl>{/if}
+									</div>
+								</div>
+							{/if}
+							{#if showSimilar && similarOpen}
+								<div class="similar">
+									{#if similarList == null}
+										<div class="similar-grid" aria-busy="true">{#each Array(5) as _, i (i)}<span class="skel similar-skel"></span>{/each}</div>
+									{:else if !similarList.length}
+										<p class="muted small">{t('No encontramos títulos parecidos.')}</p>
+									{:else}
+										<div class="similar-grid">
+											{#each similarList as x (x.id)}
+												<button id={ids.similar(x.id)} type="button" class="similar-card" title={x.year ? `${x.title} (${x.year})` : x.title} onclick={() => onOpenTitle?.(d.kind, x.id, x.title)}>
+													{#if x.poster}<img src={x.poster} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={hide} />{/if}
+													<span class="similar-line"><span class="similar-name">{x.title}</span>{#if x.rating}<span class="similar-score"><Icon name="star" size={11} />{fmtScore(x.rating)}</span>{/if}</span>
+												</button>
+											{/each}
+										</div>
+									{/if}
+								</div>
+							{/if}
 						</div>
 					</section>
 				{/if}
 
-				{#if teaser}
-					<div class="inner">{@render teaser()}</div>
-				{:else if similar}
-					<div class="inner similar" class:open={similarOpen}>
-						<button id={ids.similarToggle} type="button" class="similar-head" aria-expanded={similarOpen} onclick={toggleSimilar}>
-							<span>{t('Similares')}</span><Icon name="chev" size={16} />
-						</button>
-						{#if similarOpen}
-							{#if similarList == null}
-								<div class="similar-grid" aria-busy="true">{#each Array(5) as _, i (i)}<span class="skel similar-skel"></span>{/each}</div>
-							{:else if !similarList.length}
-								<p class="muted small">{t('TMDB no tiene recomendaciones para este título.')}</p>
-							{:else}
-								<div class="similar-grid">
-									{#each similarList as x (x.id)}
-										<button id={ids.similar(x.id)} type="button" class="similar-card" title={x.year ? `${x.title} (${x.year})` : x.title} onclick={() => onOpenTitle?.(d.kind, x.id, x.title)}>
-											{#if x.poster}<img src={x.poster} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={hide} />{/if}
-											{#if x.rating}<span class="similar-score {x.rating >= 8.5 ? 'great' : x.rating >= 7.5 ? 'good' : x.rating >= 6.5 ? 'meh' : 'bad'}">★ {fmtScore(x.rating)}</span>{/if}
-											<span class="similar-name">{x.title}</span>
-										</button>
-									{/each}
-								</div>
-							{/if}
-						{/if}
-					</div>
-				{/if}
+				{#if teaser}<div class="inner">{@render teaser()}</div>{/if}
 			</div>
 		</div>
 
@@ -538,7 +557,14 @@
 		.who-face { display: block; position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 5; width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--raised, var(--surface-3)); object-fit: cover; box-shadow: 0 8px 20px var(--shadow-lg); opacity: 0; pointer-events: none; translate: -50% 4px; transition: opacity 0.15s, translate 0.2s var(--out); }
 		.who:hover .who-face, .who:focus-visible .who-face { opacity: 1; translate: -50% 0; }
 	}
-	.companies { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+	/* Productoras: gemelas del "UNA PELÍCULA DE" pero más chicas y tenues (pedido 2026-12-01: más sutil que el mockup 1A). */
+	/* Sin guion: el texto arranca donde el del director (guion 18 px + 8 px). Prefijo más tenue, nombres un poco más claros. */
+	.companies { margin: -2px 0 10px; padding-left: 26px; font-size: 9.5px; font-weight: 700; line-height: 1.35; letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in srgb, var(--muted) 85%, transparent); }
+	.co-pre { color: color-mix(in srgb, var(--dim, var(--muted)) 70%, transparent); }
+	/* Géneros en texto junto al póster, con separador ámbar. */
+	.genres { display: flex; align-items: flex-start; gap: 7px; margin: 8px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+	.genres > :global(svg) { flex: none; margin-top: 2px; color: color-mix(in srgb, var(--muted) 70%, transparent); }
+	.g-sep { margin: 0 6px; color: var(--amber, #f5b942); opacity: 0.8; }
 	/* Premios: el dorado se arma con el amarillo del tema. */
 	.title-view { --gold: color-mix(in srgb, var(--yellow) 65%, #e0a800); }
 	/* Premios compactos: como el puntaje, con la flecha que despliega la lista. Llegan después (otro pedido): entran suaves. */
@@ -581,41 +607,43 @@
 	/* Fila de plataformas. */
 	.networks { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; }
 	.network { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: var(--r-pill, 999px); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--surface-2); color: var(--accent-chip); font-size: 12.5px; font-weight: 600; }
-	/* Plegable: el cuerpo crece con grid-template-rows (0fr → 1fr). */
-	.about { margin-top: 12px; border-bottom: 1px solid var(--border); }
-	.about-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-	.about-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
-	.about-text b { font-size: 14.5px; font-weight: 650; }
-	.about-peek { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; color: var(--muted); }
-	.about.open .about-peek { display: none; }
-	.about-chev { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-pill, 999px); background: var(--surface-2); color: var(--muted); transition: transform 0.35s var(--out), background 0.2s var(--ease); }
-	.about.open .about-chev { transform: rotate(180deg); }
-	.about-head:active .about-chev { background: var(--surface-3, var(--border)); }
+	/* Sinopsis y Similares (2026-12-01, variante 2B): segmentado hundido de dos; el abierto sube (elevado chico). */
+	.duo { padding-top: 16px; }
+	/* El canal hundido envuelve los segmentos y el panel abierto; cerrado, solo se ve la barra. */
+	.well { padding: 4px; border-radius: calc(var(--nu-radius) + 4px); background: var(--nu-well); box-shadow: var(--nu-press-sm); }
+	.seg { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 4px; }
+	.seg button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 40px; padding: 0 10px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; transition: color 0.2s var(--ease), box-shadow 0.25s var(--out), background 0.25s; }
+	@media (hover: hover) { .seg button:hover { color: var(--text); } }
+	.seg button[aria-expanded='true'] { background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); color: #fff; }
+	.seg button:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+	.seg-lead, .seg-chev { display: inline-grid; place-items: center; }
+	.seg button[aria-expanded='true'] .seg-lead { color: var(--amber, #f5b942); }
+	.seg-chev { color: var(--muted); transition: transform 0.35s var(--out); }
+	.seg button[aria-expanded='true'] .seg-chev { transform: rotate(180deg); }
 	.about-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s var(--out); }
-	.about.open .about-body { grid-template-rows: 1fr; }
+	.about-body.open { grid-template-rows: 1fr; }
 	.about-in { min-height: 0; overflow: hidden; }
-	.ov-text { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 68ch; }
-	.info { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; padding-bottom: 14px; font-size: 14px; }
+	.about-in > :first-child { margin-top: 12px; }
+	.ov-text { margin: 0 10px 10px; font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 68ch; }
+	.info { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; padding: 0 10px 10px; font-size: 14px; }
 	.info dt { color: var(--muted); }
 	.info dd { margin: 0; }
-	/* Similares: plegado, se piden recién al abrirlo. */
-	.similar { margin-top: 2px; padding-top: 2px; padding-bottom: 4px; display: grid; gap: 10px; }
-	.similar.open { padding-bottom: 10px; }
-	.similar-head { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text); font: inherit; font-size: 14.5px; font-weight: 650; cursor: pointer; }
-	.similar-head :global(svg) { color: var(--muted); transform: rotate(-90deg); transition: transform 0.2s var(--out); }
-	.similar.open .similar-head :global(svg) { transform: none; }
+	/* Similares: se piden recién al abrirlo. */
+	/* Dentro del canal: el carrusel respeta el padding y se desvanece contra el borde derecho al scrollear. */
+	.similar { padding: 12px 8px 6px; }
+	.similar > .muted { margin: 0 2px 6px; }
 	.similar-skel { display: block; aspect-ratio: 2 / 3; border-radius: var(--r-sm, 8px); }
-	.similar-grid { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 30px) / 4.3); gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; }
-	.similar-card { position: relative; scroll-snap-align: start; display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+	.similar-grid { display: grid; grid-auto-flow: column; grid-auto-columns: min(calc((100% - 30px) / 4.3), 150px); gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+	.similar-card { scroll-snap-align: start; display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
 	.similar-card img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--r-sm, 8px); background: var(--surface-2); transition: transform 0.2s var(--out); }
 	.similar-card:not(:has(img))::before { content: ''; aspect-ratio: 2 / 3; border-radius: var(--r-sm, 8px); background: var(--surface-2); }
 	@media (hover: hover) { .similar-card:hover img { transform: scale(1.03); } }
-	.similar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.similar-score { position: absolute; top: 6px; left: 6px; padding: 2px 7px; border-radius: var(--r-pill, 999px); font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; background: rgb(0 0 0 / 0.72); backdrop-filter: blur(6px); color: #fff; }
-	.similar-score.great { color: #6ee7a0; }
-	.similar-score.good { color: #b6e86e; }
-	.similar-score.meh { color: #f1d36a; }
-	.similar-score.bad { color: #ff8a80; }
+	/* Título y puntaje en la misma línea, debajo del póster (2026-12-01; antes el puntaje iba como badge sobre el póster),
+	   con la estrella como los puntajes de temporadas y capítulos. */
+	.similar-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+	.similar-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.similar-score { flex: none; display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+	.similar-score :global(svg) { color: #e6b54a; fill: currentColor; }
 	.body { padding-top: 4px; padding-bottom: calc(32px + var(--safe-bottom, 0px)); }
 	h2 { margin: 18px 0 4px; font-size: 17px; }
 	.body > :global(.torrents) { margin-top: 18px; }
@@ -668,17 +696,18 @@
 	.ep-skel { height: 68px; border-radius: var(--r-sm, 8px); margin-top: 10px; }
 	/* Entrada: el fondo se enfoca desde un zoom y el texto sube en cascada. */
 	.hero::before { animation: backdrop-in 0.9s var(--out) backwards; will-change: transform; }
-	.name, .by, .line, .companies, .meta, .body { animation: rise 0.7s var(--out) backwards; }
+	.name, .by, .line, .companies, .genres, .meta, .body { animation: rise 0.7s var(--out) backwards; }
 	.by { animation-delay: 0.08s; }
 	.name { animation-delay: 0.14s; }
 	.line { animation-delay: 0.2s; }
-	.companies { animation-delay: 0.26s; }
+	.companies { animation-delay: 0.11s; }
+	.genres { animation-delay: 0.26s; }
 	.meta { animation-delay: 0.28s; }
 	.body { animation-delay: 0.36s; }
 	@keyframes backdrop-in { from { opacity: 0; transform: scale(1.18); } }
 	@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 	@media (prefers-reduced-motion: reduce) {
-		.hero::before, .name, .by, .line, .companies, .meta, .body, .aw-pill { animation: none; }
-		.ext, .who-face, .about-body, .about-chev, .intro, .aw-body, .aw-panel, .aw-chev { transition: none; }
+		.hero::before, .name, .by, .line, .companies, .genres, .meta, .body, .aw-pill { animation: none; }
+		.ext, .who-face, .about-body, .seg-chev, .intro, .aw-body, .aw-panel, .aw-chev { transition: none; }
 	}
 </style>

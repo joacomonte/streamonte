@@ -11,7 +11,8 @@
 	import CastVideo from './CastVideo.svelte';
 	import FlowChoice from '$ui/flow/FlowChoice.svelte';
 	import FlowChoices from '$ui/flow/FlowChoices.svelte';
-	import FlowCrumbs from '$ui/flow/FlowCrumbs.svelte';
+	import FlowBack from '$ui/flow/FlowBack.svelte';
+	import FlowNext from '$ui/flow/FlowNext.svelte';
 	import FlowRadar from '$ui/flow/FlowRadar.svelte';
 	import { stepIn } from '$ui/flow/step-in.ts';
 	import MoreRow from '$ui/flow/MoreRow.svelte';
@@ -183,7 +184,7 @@
 	const IDS: FlowIds = {
 		net: 'net-', latNo: 'audio-any', latYes: 'audio-lat', stop: 'search-stop',
 		latAll: 'see-all', noticeAll: 'see-all-fit', toTorrent: 'see-torrent', matchAll: 'see-all-rest',
-		spainOriginal: 'fallback-original-spain', spainAll: 'see-all-spain', lighter: 'lighter', crumb: 'crumb-'
+		spainOriginal: 'fallback-original-spain', spainAll: 'see-all-spain', next: 'next-best', crumb: 'crumb-'
 	};
 	/** Lo que mira el ranking compartido de una opción. */
 	const mbpsOf = (t: Torrent) => optionMbps(t, runtime);
@@ -231,9 +232,9 @@
 		allIgnoresLat: true,
 		track
 	});
-	/** La pantalla del paso (null: "Ver todas las opciones"), las migas y la fila "Seguir buscando" / Detener. */
+	/** La pantalla del paso (null: "Ver todas las opciones"), "Volver a …" y la fila "Seguir buscando" / Detener. */
 	const view = $derived(model.view());
-	const crumbs = $derived(model.crumbs());
+	const back = $derived(model.back());
 	const more = $derived(model.moreRow());
 	/** Tocar una conexión: se llena su ícono (≤220 ms) y recién ahí pasa al audio; si en el medio cambió el video o el paso, no se pisa. */
 	function tap(c: ChoiceView, step: FlowStep) {
@@ -332,8 +333,9 @@
 			heavy: t.sizeBytes && !fits(t) ? heavyText(mbpsOf(t), tr) : null,
 			failedBefore: null, torbox: null, audio, subs, nofit: null, mid: null,
 			quality: qualityOf(t.source, t.release, `qinfo-${t.hash}`, tr),
-			// Como ▶ del desktop: un botón redondo; lleno en los buenos matches.
-			action: { kind: 'play', id: `copy-${t.hash}`, tone: best ? 'accent' : 'ghost', state: c ?? 'idle', label, title: label, onclick: () => copyLink(t), bg: null, dock }
+			// Como ▶ del desktop en TorBox: el mismo botón verde neu en todas las filas (2026-12-01; antes azul en los buenos matches y
+			// gris en el resto).
+			action: { kind: 'play', id: `copy-${t.hash}`, tone: 'torbox', state: c ?? 'idle', label, title: label, onclick: () => copyLink(t), bg: null, dock }
 		};
 	}
 	/** Pide el link en el toque; si hay inglés y latino, pregunta antes de copiar. */
@@ -481,7 +483,7 @@
 
 <section class="torrents" aria-label={tr('Torrents en TorBox')} aria-busy={!load.options && !error}>
 	<!-- 2026-11-24: sin pantalla de "buscando torrents": los pasos se ven enseguida y la búsqueda sigue de fondo (el radar la muestra). -->
-	{#if crumbs}<FlowCrumbs aria={crumbs.aria} items={crumbs.items} />{/if}
+	{#if back}<FlowBack {back} />{/if}
 
 	{#key screen}
 		<div class="step" in:stepIn>
@@ -501,15 +503,13 @@
 				<p class="none" role="status">{view.text}</p>
 				{#if view.action || view.all}<div class="row-actions">{#if view.action}{@render rowBtn(view.action)}{/if}{#if view.all}{@render rowBtn(view.all)}{/if}</div>{/if}
 			{:else if view?.kind === 'match'}
-				<!-- El resultado: solo los buenos matches; sin ninguno, las 3 de mejor calidad con el aviso. -->
+				<!-- El resultado: la destacada (el buen match o la de mejor calidad, con las 2 que siguen hundidas), "Siguiente mejor
+				     opción" y "Ver toda la lista" (2026-12-01; "Seguir buscando" quedó en la lista entera). -->
 				{#if error}<p class="status error" role="alert">{error}</p>{/if}
 				{#if view.title}<h3 class="ask">{view.title}</h3>{/if}
 				{#if view.note}<p class="muted latsum" role="status">{view.note}</p>{/if}
-				<OptionsList rows={view.rows} />
-				<div class="row-actions">
-					{@render moreRow(view.more)}
-					{@render rowBtn(view.all)}
-				</div>
+				<OptionsList rows={view.rows} lead />
+				<FlowNext next={view.next} all={view.all} />
 			{:else if view?.kind === 'spain'}
 				<h3 class="ask">{view.title}</h3>
 				<p class="muted latsum">{view.note}</p>
@@ -537,7 +537,7 @@
 	{/key}
 </section>
 
-<!-- Al pie del resultado y de "todas": la búsqueda en curso (Detener), "Seguir buscando" o que no quedan más (si hubo match). -->
+<!-- Al pie de "todas": la búsqueda en curso (Detener), "Seguir buscando" o que no quedan más (si hubo match). -->
 {#snippet moreRow(m: MoreRowView | null)}
 	{#if m && m.kind !== 'done'}
 		<MoreRow more={m} look="row" />
@@ -550,7 +550,7 @@
 {#snippet choices(list: ChoiceView[], step: FlowStep)}
 	<FlowChoices even={list.length <= 3 && list.length > 1}>
 		{#each list as c (c.id)}
-			<FlowChoice id={c.id} title={c.title} sub={c.sub} tile={c.tile} tone={c.tone} i={c.i} badge={c.badge} note={c.note} chips={c.chips} primary={c.primary} picked={netPick === c.id} disabled={c.disabled} onclick={() => tap(c, step)} />
+			<FlowChoice id={c.id} title={c.title} sub={c.sub} tile={c.tile} tone={c.tone} i={c.i} badge={c.badge} note={c.note} chips={c.chips} primary={c.primary} recommended={c.recommended} picked={netPick === c.id} disabled={c.disabled} onclick={() => tap(c, step)} />
 		{/each}
 	</FlowChoices>
 {/snippet}

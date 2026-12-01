@@ -70,8 +70,8 @@ test('seasonRatings: status de la serie', () => {
 });
 
 test('similar', () => {
-	const s = adapt.similar(fixture<Raw.Similar[]>('catalog_similar__movie_tt0137523'));
-	assert.deepEqual(s[0], { id: 'tt0180093', title: 'Réquiem por un sueño', year: '2000', poster: 'https://image.tmdb.org/t/p/w500/tz2xgFG1peQGcUUCywVwFMFvSYd.jpg', rating: 8.3 });
+	const s = adapt.similar(fixture<Raw.Similar[]>('catalog_similar__movie_tt0137523_in0000035-in0000086-in0000182'));
+	assert.deepEqual(s[0], { id: 'tt6751668', title: 'Parásitos', year: '2019', poster: 'https://m.media-amazon.com/images/M/MV5BYjk1Y2U4MjQtY2ZiNS00OWQyLWI3MmYtZWUwNmRjYWRiNWNhXkEyXkFqcGc@._V1_QL75_UX342_.jpg', rating: 8.5 });
 });
 
 test('optionsUpdate: evento catalog-streams de película', () => {

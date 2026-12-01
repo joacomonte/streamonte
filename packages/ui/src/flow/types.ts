@@ -24,13 +24,13 @@ export type FlowChoiceProps = {
 	chips?: FlowChip[] | null;
 	/** Recomendada o preseleccionada: primario sólido ámbar (`.nu-solid`); el resto, elevado neutro (`.nu-lift`). */
 	primary?: boolean;
+	/** Badge ámbar "Recomendado" junto al título, en una tarjeta común (más sutil que `primary`). */
+	recommended?: boolean;
 	picked?: boolean;
 	disabled?: boolean;
 	onclick: () => void;
 };
 
-/** Migas: lo elegido hasta ahora; las que tienen `onclick` vuelven a ese paso. */
-export type FlowCrumb = { id: string | null; label: string; onclick: (() => void) | null; title?: string | null };
 
 /** Al pie de lo que se ve: búsqueda de pistas en curso (`small`: el avance "{a} de {n}"), ya no hay más, o "Seguir buscando". */
 export type MoreRowView =
@@ -38,8 +38,8 @@ export type MoreRowView =
 	| { kind: 'done'; found: boolean; text: string }
 	| { kind: 'more'; title: string; small: string | null; onclick: () => void };
 
-/** Migas con su etiqueta para lectores de pantalla. */
-export type CrumbsView = { aria: string; items: FlowCrumb[] };
+/** "Volver a <paso anterior>" (2026-12-01, reemplaza a las migas): `label` es el nombre del paso, ya traducido. */
+export type BackView = { id: string; label: string; onclick: () => void };
 
 /** Pasos: modo (TorBox / torrent, solo desktop), conexión, ¿latino?, calidad (solo por torrent) y el resultado / la lista. */
 export type FlowStep = 'mode' | 'net' | 'lat' | 'res' | 'list';
@@ -57,12 +57,13 @@ export type ChoiceView = {
 	chips: FlowChip[] | null;
 	disabled: boolean;
 	primary: boolean;
+	recommended: boolean;
 	onclick: () => void;
 };
 /** Botón ancho de los pasos: con `small`, título en negrita y aclaración debajo; `count`, el número al costado. */
-export type FlowButton = { id: string; icon: IconName; text: string; small: string | null; title: string | null; count: string | null; onclick: () => void };
+export type FlowButton = { id: string; icon: IconName; text: string; small: string | null; title: string | null; count: string | null; disabled?: boolean; onclick: () => void };
 
-type Screen = { crumbs: CrumbsView | null; title: string | null };
+type Screen = { back: BackView | null; title: string | null };
 /** Una pantalla de los pasos, con textos ya traducidos. `search` lo arma cada app (cómo carga sus fuentes es suyo). */
 export type FlowView =
 	| { kind: 'search'; title: string; sub: string; frac: number | null }
@@ -70,5 +71,6 @@ export type FlowView =
 	| (Screen & { kind: 'scan'; text: string; /** Avance 0..1. */ frac: number; count: string; stop: FlowButton })
 	/** TorBox sin nada para elegir (2026-11-24): el aviso, "Ver por torrent" (desktop) y "Ver todas" si hay lista. */
 	| (Screen & { kind: 'notice'; text: string; action: FlowButton | null; all: FlowButton | null })
-	| (Screen & { kind: 'match'; note: string | null; rows: OptionRowView[]; lighter: FlowButton | null; more: MoreRowView | null; all: FlowButton })
+	/** El resultado: `rows[0]` es la destacada (grande); `next` la reemplaza por la siguiente del ranking (deshabilitado al final). */
+	| (Screen & { kind: 'match'; note: string | null; rows: OptionRowView[]; next: FlowButton; all: FlowButton })
 	| (Screen & { kind: 'spain'; note: string; rows: OptionRowView[]; original: FlowButton; all: FlowButton });

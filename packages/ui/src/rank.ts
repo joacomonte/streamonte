@@ -10,7 +10,9 @@ const QUALITY: Record<string, [string, number]> = {
 	WEBRip: ['Streaming', 2],
 	WEB: ['Streaming', 2],
 	HDTV: ['TV', 1],
-	DVDRip: ['DVD', 1]
+	DVDRip: ['DVD', 1],
+	// DCPRip: re-encode temprano de la copia de cine; en la práctica suele verse pixelado y con subs quemados.
+	DCP: ['Copia de cine', 1]
 };
 /** Estrellas por fuente (QUALITY + la de cine, que el desktop muestra aparte). */
 export const QUALITY_STARS: Record<string, number> = { ...Object.fromEntries(Object.entries(QUALITY).map(([k, v]) => [k, v[1]])), CAM: 1 };

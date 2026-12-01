@@ -95,6 +95,12 @@ pub fn season_episodes(text: &str) -> impl Iterator<Item = (u16, Option<u16>)> +
         .filter_map(|t| parse_season_episode(&t.to_ascii_lowercase()))
 }
 
+/// La marca de `(temporada, episodio)` tal cual aparece en `name` (`S02E10`, `2x10`), para resaltarla en la UI.
+pub fn episode_token(name: &str, (season, episode): (u16, u16)) -> Option<&str> {
+    name.split(|c: char| !c.is_alphanumeric())
+        .find(|t| parse_season_episode(&t.to_ascii_lowercase()) == Some((season, Some(episode))))
+}
+
 pub(crate) fn strip_extension(file: &str) -> &str {
     let subtitle = std::path::Path::new(file)
         .extension()
@@ -155,6 +161,8 @@ fn source_of(token: &str) -> Option<&'static str> {
         "hdtv" => "HDTV",
         "dvdrip" | "dvd" => "DVDRip",
         "hdrip" => "HDRip",
+        // Rip del DCP (Digital Cinema Package, el máster digital que se manda a los cines): no es cámara.
+        "dcprip" | "dcp" => "DCP",
         "cam" | "hdcam" | "ts" | "telesync" => "CAM",
         _ => return None,
     })

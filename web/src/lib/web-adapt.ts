@@ -3,7 +3,7 @@
 import { blankOption } from '../../../packages/ui/src/blank-option.ts';
 import type {
 	CatalogItem, CatalogPage, Episode, Identified, MagnetStatus, MagnetView, OptionLink, OptionsUpdate, PersonHit, PremiumQuota,
-	SeasonRatings, SubtitleOption, TitleDetails, TorrentOption, TorrentTracks
+	SeasonRatings, SimilarItem, SubtitleOption, TitleDetails, TorrentOption, TorrentTracks
 } from '../../../packages/ui/src/types.ts';
 import type {
 	CatalogPageRaw, Episodes, Ident, LinkRaw, MagnetRaw, PeopleRaw, QuotaRaw, PremiumRaw, SeasonScore, Sub, Title, Torrent, TracksRaw
@@ -22,6 +22,9 @@ export const catalogItem = (c: CardRaw): CatalogItem => ({
 	// Respuestas guardadas antes de que existiera (`tests/fixtures/web-http`, cachés) no lo traen.
 	documentary: c.documentary ?? false
 });
+
+/** Tarjeta del catálogo → "Similares" (id de TMDB: la web abre fichas por ese id). */
+export const similarItem = (c: CatalogItem): SimilarItem => ({ id: c.id, title: c.title, year: c.year, poster: c.poster, rating: c.rating ? Number(c.rating) : null });
 
 export const catalogPage = (raw: Pick<CatalogPageRaw, 'items' | 'page' | 'pages'>): CatalogPage => ({ items: raw.items.map(catalogItem), hasMore: raw.page < raw.pages });
 

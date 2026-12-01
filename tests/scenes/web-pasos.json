@@ -23,10 +23,6 @@
  ],
  "must": [
   {
-   "sel": "#crumb-net",
-   "text": "Conexión alta"
-  },
-  {
    "sel": "#crumb-lat",
    "text": "Audio original"
   },

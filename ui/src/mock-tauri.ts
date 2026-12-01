@@ -173,11 +173,12 @@ if (scenario) {
 // `?torbox`: key de TorBox cargada y la ficha de Fight Club abierta en "¿Cómo lo querés ver?" (TorBox tiene la mitad de los
 // torrents); `?torbox=none`: TorBox no tiene ninguno (la tarjeta de streaming queda deshabilitada). Con `&flow=` avanza el
 // flujo: `net` (conexión), `net-picked` (conexión con Alta ya elegida), `lat` (TorBox › Conexión alta › ¿latino?),
-// `lat-torrent` (por torrent, con chips) o `res` (por torrent › latino › calidad).
+// `lat-torrent` (por torrent, con chips), `res` (por torrent › latino › calidad) o `match` (TorBox › alta › audio original:
+// el resultado con la destacada, "Siguiente mejor opción" y "Ver toda la lista").
 const flowMock = new URLSearchParams(location.search).get('flow');
 const flowTaps: Record<string, string[]> = {
   net: ['cat-flow-torbox'], 'net-picked': ['cat-flow-torbox', 'cat-flow-net-high', 'cat-crumb-net'], lat: ['cat-flow-torbox', 'cat-flow-net-high'],
-  'lat-torrent': ['cat-flow-torrent'], res: ['cat-flow-torrent', 'cat-flow-lat-yes'],
+  'lat-torrent': ['cat-flow-torrent'], res: ['cat-flow-torrent', 'cat-flow-lat-yes'], match: ['cat-flow-torbox', 'cat-flow-net-high', 'cat-flow-lat-no'],
 };
 if (torboxMock !== null) setTimeout(async () => {
   const { openSide } = await import('./catalog-side.ts');
@@ -189,7 +190,7 @@ if (torboxMock !== null) setTimeout(async () => {
   }
   setTimeout(() => document.getElementById('cat-flow')?.scrollIntoView({ block: flowMock ? 'end' : 'center' }), 1200);
 }, 1500);
-// `?pk=bluray|one|none`: abre el panel de Reproducir (reproductor → subtítulos) sin catálogo, con un Blu-ray de varias pistas
+// `?pk=bluray|one|none` (+ `&what=ep|bad`): abre el panel de Reproducir (reproductor → subtítulos) sin catálogo, con un Blu-ray de varias pistas
 // incrustadas (latino completo marcado default, latino para sordos, castellano, latino forzados), una sola o ninguna.
 // El paso 2: `node scripts/shot.mjs '<url>?pk=bluray' --click '#pk-o-player-0'`.
 const pkMock = new URLSearchParams(location.search).get('pk');
@@ -200,7 +201,16 @@ if (pkMock) setTimeout(async () => {
     ({ key: `embedded:${sid}`, id: `cat-sub-native-${sid}`, sub: { lang: 'spa', title, codec, forced: !!flags.forced, sdh: !!flags.sdh, default: !!flags.default } });
   const natives = pkMock === 'none' ? [] : pkMock === 'one' ? [raw(3, 'Castellano', 'subrip')]
     : [raw(3, 'Español Latino', pgs, { default: true }), raw(4, 'Español Latino SDH', pgs, { sdh: true }), raw(6, 'Castellano', pgs), raw(5, 'Latino Forzados', pgs, { forced: true })];
-  const entry = { key: 'mock:0', name: 'Dune.Part.Two.2024.2160p.BluRay.REMUX', audio_options: [], release: { title: 'Dune: Parte Dos', year: 2024, season: null, episode: null, quality: ['2160p', 'Blu-ray', 'Remux'] } };
+  // `&what=ep`: episodio de serie (T2·E2) cuyo archivo coincide; `&what=bad`: el archivo es el T2·E10 (aviso en el bloque).
+  const what = new URLSearchParams(location.search).get('what');
+  const film = { key: 'mock:0', name: 'Dune.Part.Two.2024.2160p.BluRay.REMUX', audio_options: [], release: { title: 'Dune: Parte Dos', year: 2024, season: null, episode: null, quality: ['4K', 'Blu-ray', 'Remux'] },
+    origin: { video_id: 'tt15239678', imdb_id: 'tt15239678', title: 'Dune: Parte Dos', year: '2024', season: null, episode: null, file_idx: 0, addons: [] },
+    play_file: { name: 'Dune.Part.Two.2024.2160p.BluRay.REMUX.HEVC.DTS-HD.MA.TrueHD.7.1.Atmos-FGT.mkv', season: null, episode: null, episode_token: null, measured: true } };
+  const fileEp = what === 'bad' ? 10 : 2;
+  const series = { key: 'mock:0', name: 'Severance.S02.1080p.WEB-DL', audio_options: [], release: { title: 'Severance', year: null, season: 2, episode: null, quality: ['1080p', 'WEB-DL'] },
+    origin: { video_id: 'tt11280740:2:2', imdb_id: 'tt11280740', title: 'Severance', year: '2022', season: 2, episode: 2, file_idx: 3, addons: [] },
+    play_file: { name: `Severance.S02E${String(fileEp).padStart(2, '0')}.1080p.WEB-DL.mkv`, season: 2, episode: fileEp, episode_token: `S02E${String(fileEp).padStart(2, '0')}`, measured: false } };
+  const entry = what ? series : film;
   let host: HTMLElement | null = null;
   void play('mock:0', null, entry as never, null, (next) => {
     if (host) return host;
@@ -208,5 +218,5 @@ if (pkMock) setTimeout(async () => {
     mountSubsStep(host, { hash: '40712b59caaee09d17a4337c7f357bb2a57a48d6', ref: { kind: 'movie', videoId: 'tt0137523' }, playing: true, read: () => ({ reading: 'done', torbox: false, natives }),
       onNoWait: () => {}, onSkip: () => next(true), onUseNative: async () => {}, onUse: async () => {}, onSave: () => {}, onSettings: () => {} });
     return host;
-  }, () => true);
+  }, () => true, null, what ? (s, e) => ({ '2:2': 'Goodbye, Mrs. Selvig', '2:10': 'Cold Harbor' } as Record<string, string>)[`${s}:${e}`] ?? null : null);
 }, 1500);

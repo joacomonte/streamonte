@@ -3,7 +3,7 @@
 //! vive en la web: `web/src/lib/server/interests.ts`. No necesita la key de TMDB: IMDb da título (en el idioma pedido),
 //! puntaje, póster y fecha.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use chrono::NaiveDate;
@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use super::cinemeta::{BrowseSort, MetaPreview};
 use super::http::Http;
+use super::tmdb::Similar;
 use super::MediaKind;
 use crate::config::Lang;
 use crate::Result;
@@ -66,6 +67,13 @@ struct Title {
     ratings_summary: Option<Ratings>,
     primary_image: Option<Image>,
     title_genres: Option<Genres>,
+    meter_ranking: Option<Meter>,
+}
+/// Puesto en el ranking de popularidad de IMDb (1 = el más popular).
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Meter {
+    current_rank: Option<u32>,
 }
 #[derive(Deserialize)]
 struct Text {
@@ -114,13 +122,16 @@ fn small_poster(url: &str, width: u32) -> String {
     }
 }
 
+/// Id de subgénero de IMDb (`in` + 7 dígitos).
+pub fn is_id(id: &str) -> bool {
+    id.len() == 9 && id.starts_with("in") && id[2..].bytes().all(|b| b.is_ascii_digit())
+}
+
 /// Lista de ids para GraphQL (`["in0000001"]`): solo ids válidos, nunca texto libre.
 fn id_list(ids: &[String]) -> String {
     let ok: Vec<String> = ids
         .iter()
-        .filter(|id| {
-            id.len() == 9 && id.starts_with("in") && id[2..].bytes().all(|b| b.is_ascii_digit())
-        })
+        .filter(|id| is_id(id))
         .map(|id| format!("\"{id}\""))
         .collect();
     format!("[{}]", ok.join(","))
@@ -245,6 +256,157 @@ pub async fn list(http: &Http, q: &InterestQuery, timeout: Duration) -> Result<V
         .collect())
 }
 
+/// "Similares" de la ficha (2026-12-01): títulos que comparten subgéneros con el de la ficha, no historia (eso eran las
+/// recomendaciones de TMDB, que quedan de respaldo). Se buscan los subgéneros que muestra la ficha (hasta 3).
+pub const SIMILAR_INTERESTS: usize = 3;
+/// Cuántos se muestran (el carrusel de la ficha).
+pub const SIMILAR_MAX: usize = 12;
+
+/// Votos mínimos de "Similares": el orden es por popularidad del momento, que sube estrenos y anuncios con pocos votos
+/// (rarezas). La mitad de lo que piden los ejemplos de las tarjetas de géneros (50k/20k, solo muy conocidos): deja
+/// entrar clásicos chicos y de culto sin colar lo que casi nadie vio. Las series juntan menos votos.
+const fn similar_votes(kind: MediaKind) -> u32 {
+    match kind {
+        MediaKind::Movie => 25_000,
+        MediaKind::Series => 10_000,
+    }
+}
+
+/// Un resultado de una búsqueda de "Similares": id y puesto de popularidad en IMDb (menor = más popular).
+#[derive(Debug, Clone, Deserialize)]
+pub struct Ranked {
+    pub id: String,
+    pub rank: Option<u32>,
+}
+
+/// Une las búsquedas (una por subgénero), saca el propio título y ordena: más subgéneros compartidos primero y, entre
+/// los que comparten los mismos, el más popular (sin puesto, al final; empate, el orden en que aparecieron). Vector
+/// compartido con la web: `/packages/golden/similar_subgenres.json`.
+pub fn rank_similar(lists: &[Vec<Ranked>], exclude: &str, max: usize) -> Vec<(String, usize)> {
+    let mut order: Vec<(String, usize, Option<u32>)> = Vec::new();
+    let mut at: HashMap<String, usize> = HashMap::new();
+    for list in lists {
+        let mut seen = HashSet::new();
+        for r in list {
+            if r.id == exclude || !seen.insert(r.id.as_str()) {
+                continue;
+            }
+            match at.get(&r.id) {
+                Some(&i) => {
+                    let x = &mut order[i];
+                    x.1 += 1;
+                    x.2 = match (x.2, r.rank) {
+                        (Some(a), Some(b)) => Some(a.min(b)),
+                        (a, b) => a.or(b),
+                    };
+                }
+                None => {
+                    at.insert(r.id.clone(), order.len());
+                    order.push((r.id.clone(), 1, r.rank));
+                }
+            }
+        }
+    }
+    order.sort_by(|a, b| {
+        b.1.cmp(&a.1)
+            .then(a.2.unwrap_or(u32::MAX).cmp(&b.2.unwrap_or(u32::MAX)))
+    });
+    order
+        .into_iter()
+        .take(max)
+        .map(|(id, n, _)| (id, n))
+        .collect()
+}
+
+/// "Similares" por subgéneros: una búsqueda por subgénero (la de Explorar, por popularidad, de 1900 a hoy, mismo tipo),
+/// todas en un solo pedido (un alias por id), unidas con [`rank_similar`]. Puntaje de IMDb en `rating`.
+pub async fn similar(
+    http: &Http,
+    kind: MediaKind,
+    interests: &[String],
+    exclude: &str,
+    titles: Lang,
+    timeout: Duration,
+) -> Result<Vec<Similar>> {
+    let ids: Vec<&String> = interests
+        .iter()
+        .filter(|i| is_id(i))
+        .take(SIMILAR_INTERESTS)
+        .collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let today = chrono::Local::now().date_naive();
+    let parts: Vec<String> = ids
+        .iter()
+        .enumerate()
+        .map(|(i, id)| {
+            let q = InterestQuery {
+                kind,
+                sort: BrowseSort::Popular,
+                from: NaiveDate::from_ymd_opt(1900, 1, 1).unwrap_or(today),
+                to: today,
+                min_votes: similar_votes(kind),
+                languages: Vec::new(),
+                interests: vec![(*id).clone()],
+                titles,
+            };
+            format!(
+                "a{i}: advancedTitleSearch(first: {MAX}, constraints: {{ {} }}, sort: {{ sortBy: POPULARITY, sortOrder: ASC }}) {{ edges {{ node {{ title {{ id titleText {{ text }} releaseYear {{ year }} ratingsSummary {{ aggregateRating }} primaryImage {{ url }} meterRanking {{ currentRank }} }} }} }} }}",
+                constraints(&q)
+            )
+        })
+        .collect();
+    let mut data = query(
+        http,
+        format!("{{ {} }}", parts.join(" ")),
+        titles.tmdb(),
+        timeout,
+    )
+    .await?
+    .data
+    .unwrap_or_default();
+    let mut found: HashMap<String, Title> = HashMap::new();
+    let lists: Vec<Vec<Ranked>> = (0..ids.len())
+        .map(|i| {
+            let edges = data
+                .remove(&format!("a{i}"))
+                .flatten()
+                .map(|s| s.edges)
+                .unwrap_or_default();
+            edges
+                .into_iter()
+                .map(|e| {
+                    let t = e.node.title;
+                    let r = Ranked {
+                        id: t.id.clone(),
+                        rank: t.meter_ranking.as_ref().and_then(|m| m.current_rank),
+                    };
+                    found.entry(t.id.clone()).or_insert(t);
+                    r
+                })
+                .collect()
+        })
+        .collect();
+    Ok(rank_similar(&lists, exclude, SIMILAR_MAX)
+        .into_iter()
+        .filter_map(|(id, _)| {
+            let t = found.remove(&id)?;
+            Some(Similar {
+                id,
+                name: t.title_text?.text,
+                year: t.release_year.and_then(|y| y.year).map(|y| y.to_string()),
+                poster: t.primary_image.map(|i| small_poster(&i.url, 342)),
+                rating: t
+                    .ratings_summary
+                    .and_then(|r| r.aggregate_rating)
+                    .filter(|r| *r > 0.0),
+                tmdb_rating: None,
+            })
+        })
+        .collect())
+}
+
 /// Ejemplos populares de cada subgénero, en un solo pedido (un alias por id). Títulos como los da IMDb (en inglés).
 pub async fn examples(
     http: &Http,
@@ -350,6 +512,27 @@ mod tests {
                 .chars()
                 .filter(|c| !c.is_whitespace() && *c != ',')
                 .collect();
+            assert_eq!(serde_json::json!(out), case["out"], "{case}");
+        }
+    }
+
+    #[test]
+    fn golden_similar_subgenres() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+            "../../../../packages/golden/similar_subgenres.json"
+        ))
+        .unwrap();
+        for case in cases {
+            let i = &case["in"];
+            let lists: Vec<Vec<Ranked>> = serde_json::from_value(i["lists"].clone()).unwrap();
+            let out: Vec<serde_json::Value> = rank_similar(
+                &lists,
+                i["exclude"].as_str().unwrap(),
+                i["max"].as_u64().unwrap() as usize,
+            )
+            .into_iter()
+            .map(|(id, shared)| serde_json::json!({ "id": id, "shared": shared }))
+            .collect();
             assert_eq!(serde_json::json!(out), case["out"], "{case}");
         }
     }

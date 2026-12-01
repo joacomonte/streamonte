@@ -125,7 +125,7 @@ export const torboxMagnet = (hash: InfoHash, name: string, who: boolean) => invo
 export const torboxMagnetDownload = (hash: InfoHash, name: string) => invoke<MagnetStatus>('torbox_magnet_download', { hash, name });
 /** Ficha de TMDB (sinopsis, reparto, plataformas…). */
 export const catalogDetails = (kind: MediaKind, imdbId: string) => once<DetailsView>('catalog_details', { kind, imdbId });
-export const catalogSimilar = (kind: MediaKind, imdbId: string) => invoke<Similar[]>('catalog_similar', { kind, imdbId });
+export const catalogSimilar = (kind: MediaKind, imdbId: string, interests: string[]) => invoke<Similar[]>('catalog_similar', { kind, imdbId, interests });
 /** Puntaje promedio por temporada y estado de la serie. quick: no espera al índice de IMDb si se está armando (solo el estado). */
 export const catalogSeasonRatings = (imdbId: string, quick = false) => invoke<SeasonRatings>('catalog_season_ratings', { imdbId, quick });
 /** Bytes de un póster (ArrayBuffer): la UI lee su color. */

@@ -219,7 +219,7 @@ async fn main() {
         save(
             "catalog_similar",
             &[k, id],
-            Ok::<_, ()>(core.catalog_similar(kind, id).await),
+            Ok::<_, ()>(core.catalog_similar(kind, id, &[]).await),
         );
         save("catalog_awards", &[id], core.catalog_awards(id).await);
     }

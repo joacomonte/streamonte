@@ -120,6 +120,10 @@ pub struct CatalogOrigin {
     /// Archivo del torrent (`fileIdx` del addon); `None` = resolver por SxxExx o el más grande.
     pub file_idx: Option<usize>,
     pub addons: Vec<String>,
+    /// Nombre del archivo según la fuente (`behaviorHints.filename` del addon), para mostrar qué
+    /// se va a abrir antes de bajar la metadata. Puede faltar (addon sin el dato, filas viejas).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_name: Option<String>,
 }
 
 /// Lo que la UI recibe de una fila (`library()` y el evento `LibraryEntryUpdated`): la entrada
@@ -145,6 +149,54 @@ pub struct LibraryRowView {
     pub downloaded_bytes: Option<u64>,
     /// Orden dentro de su grupo (`group`): ascendente, después por `key` como texto.
     pub sort_key: SortKey,
+    /// Qué archivo se va a abrir (modal "¿Con qué lo abrimos?", 2026-12-01); ver [`play_file`].
+    pub play_file: Option<PlayFile>,
+}
+
+/// El archivo que se va a abrir y el SxxExx que trae su nombre (para avisar si no es el episodio pedido).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PlayFile {
+    pub name: String,
+    pub season: Option<u16>,
+    pub episode: Option<u16>,
+    /// La marca SxxExx tal cual aparece en `name` (p.ej. `S02E10`), para resaltarla si no es el episodio pedido.
+    pub episode_token: Option<String>,
+    /// `true` = el archivo medido (metadatos del torrent); `false` = el nombre que dio la fuente.
+    pub measured: bool,
+}
+
+/// El archivo de esta fila: el medido si es el de ESTA fila (la medición es por torrent y en un pack
+/// puede ser el de otro episodio: vale si la fila no pide episodio, si su `file_idx` es el medido o si el
+/// medido nombra su episodio); si no, el que nombró la fuente al agregarla. `None` = todavía no se sabe (magnet sin medir).
+pub fn play_file(e: &LibraryEntry) -> Option<PlayFile> {
+    let origin = e.origin.as_ref();
+    let own_live = e.live.as_ref().filter(|l| {
+        origin.map_or(true, |o| match o.season.zip(o.episode) {
+            None => true,
+            Some((s, ep)) => {
+                o.file_idx == Some(l.file_index)
+                    || crate::engine::names_episode(&l.file_name, s, ep)
+            }
+        })
+    });
+    let (name, measured) = match (own_live, origin.and_then(|o| o.file_name.as_deref())) {
+        (Some(l), _) => (l.file_name.as_str(), true),
+        (None, Some(f)) => (f, false),
+        (None, None) => return None,
+    };
+    let parsed = crate::release::parse_release_name(name);
+    let episode_token = parsed
+        .season
+        .zip(parsed.episode)
+        .and_then(|se| crate::release::episode_token(&parsed.file_name, se))
+        .map(String::from);
+    Some(PlayFile {
+        name: parsed.file_name,
+        season: parsed.season,
+        episode: parsed.episode,
+        episode_token,
+        measured,
+    })
 }
 
 impl LibraryEntry {
@@ -299,6 +351,7 @@ impl Library {
                 .as_deref()
                 .and_then(|d| downloaded_bytes(e, d)),
             sort_key: crate::ranking::sort_key(&input, &score),
+            play_file: play_file(e),
             entry: e.clone(),
         }
     }
@@ -802,7 +855,49 @@ mod tests {
             episode: Some(episode),
             file_idx,
             addons: vec!["torrentio".into()],
+            file_name: None,
         }
+    }
+
+    /// Qué archivo se va a abrir (modal, 2026-12-01): el medido si es el de esta fila; si no, el de la fuente.
+    #[test]
+    fn play_file_medido_o_de_la_fuente() {
+        let (_dir, path) = temp_path("play-file");
+        let mut lib = Library::load(path).unwrap();
+        let pack = magnet(5, "The.Bear.S03.1080p");
+        let mut o = origin(3, 2, None);
+        o.file_name = Some("The.Bear.S03E10.1080p.mkv".into());
+        let key = lib.add_from_catalog(&pack, "m", o, None);
+        let f = lib.view(lib.get(&key).unwrap()).play_file.unwrap();
+        assert_eq!(
+            (f.season, f.episode, f.measured),
+            (Some(3), Some(10), false)
+        );
+        assert_eq!(f.episode_token.as_deref(), Some("S03E10"));
+
+        // Medido el E01 del pack (por torrent): no es el de esta fila, sigue el de la fuente.
+        let mut m = measured(3e6, 1);
+        m.file_name = "Pack/The.Bear.S03E01.1080p.mkv".into();
+        lib.update_torrent(&pack.info_hash, |e| e.live = Some(m.clone()));
+        let f = lib.view(lib.get(&key).unwrap()).play_file.unwrap();
+        assert_eq!((f.episode, f.measured), (Some(10), false));
+
+        // Medido el que nombra su episodio: ese, sin la carpeta.
+        m.file_name = "Pack/The.Bear.S03E02.1080p.mkv".into();
+        lib.update_torrent(&pack.info_hash, |e| e.live = Some(m.clone()));
+        let f = lib.view(lib.get(&key).unwrap()).play_file.unwrap();
+        assert_eq!(
+            (f.name.as_str(), f.episode, f.measured),
+            ("The.Bear.S03E02.1080p.mkv", Some(2), true)
+        );
+
+        // Magnet pegado sin medir: no se sabe.
+        let k = magnet(6, "Dune.2021.1080p");
+        lib.add_or_touch(&k, "m");
+        assert!(lib
+            .view(lib.any_of(&k.info_hash).unwrap())
+            .play_file
+            .is_none());
     }
 
     /// El bug del pack: S3E1 y S3E2 del mismo torrent son dos filas; ninguna pisa a la otra. El

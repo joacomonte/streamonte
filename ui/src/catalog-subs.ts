@@ -10,7 +10,7 @@ import { openSettings } from './dialog-flows.ts';
 import { el, setStatus, type ElChild } from './dom.ts';
 import { t as tr } from './i18n.ts';
 import { closeWizard, openWizard, wizardCtx } from './audio-picker.ts';
-import { rowsOf } from './catalog-options.ts';
+import { episodeTitle, rowsOf } from './catalog-options.ts';
 import { quickAnalyze, side, sideOf } from './catalog-tests.ts';
 import { showError } from './catalog-state.ts';
 import { mountSubsStep } from './mount-shared.ts';
@@ -212,5 +212,5 @@ export function subsStep(hash: string, torbox: boolean, live: number | null = nu
 export function openSubs(hash: string, torbox: boolean, anchor: HTMLElement, live: number | null = null): void {
   const s = subsStep(hash, torbox, live);
   const row = rowsOf(hash).at(0);
-  openWizard(anchor, [{ id: 'subs', title: live ? tr('Cambiar subtítulo') : tr('Subtítulos'), render: () => s(null) }], row ? wizardCtx(row) : null).then(() => { active = null; });
+  openWizard(anchor, [{ id: 'subs', title: live ? tr('Cambiar subtítulo') : tr('Subtítulos'), render: () => s(null) }], row ? wizardCtx(row, episodeTitle) : null).then(() => { active = null; });
 }

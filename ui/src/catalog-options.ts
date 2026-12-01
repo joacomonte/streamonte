@@ -18,7 +18,7 @@ import {
 	quickPending, quickRunning, reanalyze, runCensus, runDeep, side, sideOf, skipped, startAnalysis, stopTests, testedAt, toggleBest, TOP, unlikely,
 	type Count, type Deep, type Run,
 } from './catalog-tests.ts';
-import { crumbs, fitsNet, flowFilter, flowStep, hasResStep, isMatch, moreRow, newFlow } from './catalog-flow.ts';
+import { back, fitsNet, flowFilter, flowStep, hasResStep, isMatch, moreRow, newFlow } from './catalog-flow.ts';
 import { healthOf, type HealthEvidence } from '$ui/options/health.ts';
 import { RECENT_CHANGED } from '$ui/catalog/recent.ts';
 import { bestText, hdrText, heavyText, langTags as langTagsOf, noMatches as noMatchesOf, qualityOf, readButton, QUALITY_TEXT, RES_ORDER as RES, resKey as resKeyOf, resLabel as resLabelOf, TipBook } from '$ui/options/row.ts';
@@ -91,24 +91,24 @@ function langTags(c: Candidate, best: boolean): Pick<OptionRowView, 'audio' | 's
 		tr,
 	);
 }
-/** Lo que falta saber del idioma, como botones de la cápsula del ▶: "¿Trae subs?" y, pidiendo latino, "¿Audio latino?"; "Elegir
- *  subs" si se sabe que no trae. */
+/** El archivo dice lo mismo que el release (solo cambia el grupo, la extensión o algún tag): no se repite en el globito.
+ *  Toda palabra con números del archivo (año, resolución, S01E10…) tiene que estar en el release, y al menos 70% de las demás. */
+function sameAsRelease(file: string, release: string): boolean {
+	const words = (x: string) => x.toLowerCase().replace(/\.[a-z0-9]{2,4}$/, '').split(/[^a-z0-9]+/).filter(Boolean);
+	const rel = new Set(words(release));
+	const fw = words(file);
+	if (!fw.length) return true;
+	if (fw.some((w) => /\d/.test(w) && !rel.has(w))) return false;
+	return fw.filter((w) => rel.has(w)).length / fw.length >= 0.7;
+}
+/** Lo que falta saber del idioma, como botones de la cápsula del ▶: "¿Trae subs?" y, pidiendo latino, "¿Audio latino?". Elegir
+ *  subs de afuera va en los pasos después del ▶. */
 function langActions(c: Candidate): DockButton[] {
 	const hash = c.info_hash;
 	const subs = hasSpanishSubs(hash);
 	const out: DockButton[] = [];
 	if (subs == null && !wantsLatino()) out.push(checkButton(hash, 'subs'));
 	if (wantsLatino() && latToCheck(c) && !rowsOf(hash).some((e) => e.live?.audio?.length)) out.push(checkButton(hash, 'lat'));
-	if (subs === false) {
-		out.push({
-			id: `cat-subfind-${hash}`, icon: 'search', text: tr('Elegir subs'), busy: null, cancel: '', aria: tr('Elegir subs'),
-			title: tr('No trae subtítulos en español: elegí de afuera (muestra cuáles calzan con este archivo)'),
-			onclick: (e) => {
-				e.stopPropagation();
-				openSubs(hash, !!view.torboxKey && inTorbox.has(hash), e.currentTarget);
-			},
-		});
-	}
 	return out;
 }
 /** Leer las pistas (TorBox: un pedido, segundos; torrent: la prueba rápida, necesita seeds). Leyendo, el mismo botón queda
@@ -680,14 +680,17 @@ export function rowView(c: Candidate, best = false): OptionRowView {
 	const bg = bgText(c);
 	// Al dar ▶, los estados de la reproducción. La de "bajar de fondo" la cuenta `bgText`.
 	const pb = playbackOf(hash);
-	const pbStatus = starting.has(hash) && !pb ? tr('cargando…') : pb && !(pb.state.kind === 'background' && bgLoads.has(hash)) ? playbackText(pb) : null;
+	// Cargando tras ▶ (sin fila de reproducción todavía, o buscando metadatos): sin spinner ni "Cargando…" en la fila
+	// (2026-12-01); solo "Cerrar" a la derecha. Los demás estados (preparando, viendo, pausado…) se ven como antes.
+	const loadingOnly = !pb || (pb.state.kind === 'fetching-metadata' && !bgLoads.has(hash));
+	const pbStatus = loadingOnly ? null : pb && !(pb.state.kind === 'background' && bgLoads.has(hash)) ? playbackText(pb) : null;
 	const live = rowsOf(hash).find((e) => e.live)?.live ?? null;
 	const scraped = counted.get(hash);
 	const busy = counting.has(hash);
 	const qName = c.source ? QUALITY_TEXT[c.source]?.[0] : undefined;
 	const tip = [
 		`${c.release_name}: ${[c.resolution, qName && tr(qName)].filter(Boolean).join(' · ')}`,
-		c.file_name && tr('Archivo: {file_name}', { file_name: c.file_name }),
+		c.file_name && !sameAsRelease(c.file_name, c.release_name) && tr('Archivo: {file_name}', { file_name: c.file_name }),
 		c.is_pack && tr('Pack: varios episodios en un torrent'),
 		tr('Fuentes: {a}{b}', { a: c.addons.join(' + '), b: c.sites.length ? ` (${c.sites.join(', ')})` : '' }),
 	].filter(Boolean).join('\n');
@@ -767,10 +770,10 @@ export function rowView(c: Candidate, best = false): OptionRowView {
 export function playButtons(c: Candidate, acts: DockButton[] = []): Action {
 	const hash = c.info_hash, loading = bgLoads.has(hash), busy = starting.has(hash);
 	const pb = playbackOf(hash);
-	// Cargando (pasos de Reproducir, metadatos o precarga): Cancelar. Lo bajado queda guardado en Mis magnets.
+	// Cargando (pasos de Reproducir, metadatos o precarga): Cerrar (2026-12-01, antes "■ Cancelar"). Lo bajado queda guardado en Mis magnets.
 	if ((busy && (!pb || !PB_LIVE.has(pb.state.kind))) || (pb && PB_STARTING.has(pb.state.kind) && !loading)) {
 		return {
-			kind: 'cancel', id: `cat-cancel-${hash}`, text: tr('Cancelar'), title: tr('Cancelar: no se reproduce; lo que ya bajó queda guardado'),
+			kind: 'cancel', id: `cat-cancel-${hash}`, text: tr('Cerrar'), title: tr('Cerrar: no se reproduce; lo que ya bajó queda guardado'),
 			onclick: (ev) => { ev.currentTarget.disabled = true; cancelPlay(hash, pb); },
 		};
 	}
@@ -959,7 +962,7 @@ function streamsView(): StreamsView | null {
 	// Mientras corre el análisis profundo, el borde de la lista gira.
 	const analyzing = side().deep?.status === 'run';
 	const base: ListView = {
-		kind: 'list', crumbs: crumbs(), auto: autoBar(),
+		kind: 'list', back: back(), auto: autoBar(),
 		group: { id: `cat-group-${flat ? 'all' : r}`, analyzing, phase: analyzing ? `--group-phase:-${Date.now() % 4000}ms` : null, headId: `cat-res-${r}`, name: flat ? tr('Todas las calidades') : resLabel(r), count: `${n} ${n === 1 ? tr('opción') : tr('opciones')}` },
 		latOff: f.latOff ? tr('Sin filtro de latino: se muestran todas.') : null,
 		panel: flat ? null : groupPanel(r), panelOnly: false,
@@ -1042,6 +1045,12 @@ function markSeen(): void {
 	}).then(() => void document.dispatchEvent(new CustomEvent(RECENT_CHANGED))).catch(() => {});
 }
 
+/** Título del episodio elegido en la ficha (para "qué se va a abrir" del panel de Reproducir); `null` en películas o si
+ *  la ficha no lo trae. */
+export function episodeTitle(season: number, episode: number): string | null {
+	return side().meta?.episodes.find((e) => e.season === season && e.episode === episode)?.title || null;
+}
+
 /** Reproducir: lo agrega a la biblioteca y lo prepara con el flujo de siempre (audio → subtítulos → reproductor). Se queda en el
  *  catálogo. `torbox`: se abre con el link de TorBox en vez del motor. */
 export async function playOption(hash: string, btn: HTMLButtonElement, torbox = false): Promise<void> {
@@ -1074,7 +1083,7 @@ export async function playOption(hash: string, btn: HTMLButtonElement, torbox = 
 				// El audio ya se eligió en los pasos del video: original o latino (si está confirmado en las pistas).
 				const lat = side().flow?.lat;
 				started = await play(row.key, btn, fresh, originalAudio(side().meta?.country, side().details?.details?.original_language), subsStep(hash, torbox), start,
-					lat === true ? 'lat' : lat === false ? 'original' : null);
+					lat === true ? 'lat' : lat === false ? 'original' : null, episodeTitle);
 			}
 		}
 	} catch (e) {

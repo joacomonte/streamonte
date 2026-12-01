@@ -2,15 +2,16 @@
 // estado (`FlowState`, que la web guarda en `$state` y el desktop en `side().flow`), cómo leer pistas (`read`) y cómo dibujar
 // una fila; sale la pantalla (`FlowView`) con sus acciones. Pasos (2026-11-18, mem #69): [modo] → conexión → ¿latino? →
 // [calidad] → resultado. Por TorBox se busca el PRIMER BUEN MATCH (`isMatch`) leyendo pistas de a una, de mejor a peor calidad, y
-// se muestra solo ese, con "Seguir buscando" y "Ver todas las opciones". Por torrent (solo desktop, `torrent`) hay paso de calidad
-// y el latino se confirma de a `parallel` mientras se ve la lista. Migas vuelven a un paso; volver o cambiar de video corta la
+// se muestra ese destacado, con "Siguiente mejor opción" y "Ver toda la lista". Por torrent (solo desktop, `torrent`) hay paso de calidad
+// y el latino se confirma de a `parallel` mientras se ve la lista. "Volver a …" vuelve al paso anterior; volver o cambiar de video corta la
 // lectura (la búsqueda en curso mira si su `FlowState` y su `Scan` siguen siendo los actuales).
+import { humanBytes } from '../format.ts';
 import { t } from '../i18n/runtime.ts';
 import { RES_ORDER, resLabel, type OptionRowView } from '../options/row.ts';
 import { latChips } from './lat-chips.ts';
 import { isMatch as matchRule, latFirst as latFirstRule, latPotential, needsReading, type MatchFacts } from './match-rules.ts';
 import { fitsNet, NET, type NetChoice } from './net.ts';
-import type { ChoiceView, CrumbsView, FlowButton, FlowStep, FlowView, MoreRowView, TileSpec } from './types.ts';
+import type { BackView, ChoiceView, FlowButton, FlowStep, FlowView, MoreRowView, TileSpec } from './types.ts';
 
 /** Leer las pistas de un torrent por TorBox tarda ~8 s. */
 export const TORBOX_SECS = 8;
@@ -43,7 +44,7 @@ export type FlowList = { kind: 'loading'; done: number; total: number; checking:
 export type Scan = { total: number; batch: string[]; done: number; running: boolean; stopped: boolean };
 /** `lat`: null = no se preguntó; `latOff`: sacó el filtro de latino; `scanned`: hashes cuyas pistas ya se intentaron leer;
  *  `found`: los buenos matches mostrados (en orden); `all`: pidió "Ver todas las opciones"; `spain`: vio las de España;
- *  `noLat`: buscó latino y no había (TorBox). */
+ *  `noLat`: buscó latino y no había (TorBox); `pos`: cuántas veces tocó "Siguiente mejor opción" (la destacada es `ranking()[pos]`). */
 export type FlowState = {
 	step: FlowStep;
 	mode: 'torbox' | 'torrent' | null;
@@ -56,13 +57,14 @@ export type FlowState = {
 	all: boolean;
 	spain: boolean;
 	noLat: boolean;
+	pos: number;
 };
 /** Estado nuevo (uno por video). La web arranca en la conexión por TorBox; el desktop pregunta el modo. */
 export const newFlowState = (step: FlowStep = 'mode', mode: FlowState['mode'] = null): FlowState => ({
-	step, mode, net: null, lat: null, latOff: false, scan: null, scanned: [], found: [], all: false, spain: false, noLat: false,
+	step, mode, net: null, lat: null, latOff: false, scan: null, scanned: [], found: [], all: false, spain: false, noLat: false, pos: 0,
 });
 
-/** Ids de cada app (los usan sus escenas y scripts). `net` y `crumb` son prefijos (+ clave del nivel / del paso). */
+/** Ids de cada app (los usan sus escenas y scripts). `net` y `crumb` son prefijos (+ clave del nivel / del paso al que vuelve). */
 export type FlowIds = {
 	net: string;
 	latNo: string;
@@ -76,7 +78,8 @@ export type FlowIds = {
 	matchAll: string;
 	spainOriginal: string;
 	spainAll: string;
-	lighter: string;
+	/** "Siguiente mejor opción" del resultado. */
+	next: string;
 	crumb: string;
 };
 
@@ -130,7 +133,7 @@ const GREEN = 'var(--green)';
 const MUTED = 'var(--muted)';
 const WAVE: TileSpec = { kind: 'wave' };
 const choice = (id: string, tile: TileSpec, tone: string, i: number, title: string, sub: string, onclick: () => void, more: Partial<ChoiceView> = {}): ChoiceView => ({
-	id, tile, tone, i, title, sub, onclick, note: null, badge: null, chips: null, disabled: false, primary: false, ...more,
+	id, tile, tone, i, title, sub, onclick, note: null, badge: null, chips: null, disabled: false, primary: false, recommended: false, ...more,
 });
 const button = (id: string, icon: FlowButton['icon'], text: string, onclick: () => void, more: Partial<FlowButton> = {}): FlowButton => ({
 	id, icon, text, onclick, small: null, title: null, count: null, ...more,
@@ -279,7 +282,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		const f = now();
 		cancelWork();
 		if (step === 'mode') Object.assign(f, { mode: null, lat: null });
-		if (step === 'mode' || step === 'lat' || step === 'net') Object.assign(f, { lat: null, scan: null, found: [], all: false });
+		if (step === 'mode' || step === 'lat' || step === 'net') Object.assign(f, { lat: null, scan: null, found: [], all: false, pos: 0 });
 		if (step === 'mode' || step === 'net') f.noLat = false;
 		f.latOff = false;
 		f.spain = false;
@@ -288,7 +291,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		changed();
 	}
 	function setNet(n: NetChoice): void {
-		Object.assign(now(), { net: n, found: [], all: false, scanned: [], noLat: false });
+		Object.assign(now(), { net: n, found: [], all: false, scanned: [], noLat: false, pos: 0 });
 	}
 	function pickNet(n: NetChoice): void {
 		deps.track?.('conexión', n.label);
@@ -316,7 +319,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		const f = now();
 		deps.track?.('audio', 'Cualquiera');
 		cancelWork();
-		Object.assign(f, { lat: false, found: [], all: false, spain: false, scan: null });
+		Object.assign(f, { lat: false, found: [], all: false, spain: false, scan: null, pos: 0 });
 		void runScan();
 	}
 	/** "Ver todas las opciones"; `clearLat`: sin el filtro de latino (si la app lo aplica a la lista). */
@@ -328,7 +331,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 	/** TorBox no tiene ninguno o no respondió (solo desktop): sigue por torrent desde el audio. */
 	function toTorrentMode(): void {
 		cancelWork();
-		Object.assign(now(), { mode: 'torrent', step: 'lat', lat: null, latOff: false, scan: null, scanned: [], found: [], all: false, spain: false, noLat: false });
+		Object.assign(now(), { mode: 'torrent', step: 'lat', lat: null, latOff: false, scan: null, scanned: [], found: [], all: false, spain: false, noLat: false, pos: 0 });
 		torrent?.setOpenRes('');
 		changed();
 	}
@@ -338,8 +341,8 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 	}
 
 	// ---------- vista ----------
-	/** Migas: lo elegido hasta ahora; tocar una vuelve a ese paso. */
-	function crumbs(): CrumbsView | null {
+	/** "Volver a <paso anterior>" (2026-12-01, reemplaza a las migas): el último paso elegido antes del actual. */
+	function back(): BackView | null {
 		const f = flow();
 		if (!f?.mode) return null;
 		const n = f.net;
@@ -348,13 +351,12 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		if (f.mode === 'torbox' && n && f.step !== 'net') items.push(['net', t('Conexión {a}', { a: netLabel(n).toLowerCase() })]);
 		if (f.lat != null) items.push(['lat', f.lat ? t('Audio latino') : t('Audio original')]);
 		if (f.step === 'list' && openRes()) items.push(['res', resLabel(openRes(), t('Otras'))]);
-		if (!items.length) return null;
-		return {
-			aria: t('Pasos elegidos'),
-			items: items.map(([step, label]) => (step && step !== f.step ? { id: `${ids.crumb}${step}`, label, title: t('Volver a este paso'), onclick: () => goTo(step) } : { id: null, label, onclick: null })),
-		};
+		const prev = items.filter((x): x is [FlowStep, string] => !!x[0] && x[0] !== f.step).at(-1);
+		if (!prev) return null;
+		const [step, label] = prev;
+		return { id: `${ids.crumb}${step}`, label, onclick: () => goTo(step) };
 	}
-	const screenOf = (title: string | null): { crumbs: CrumbsView | null; title: string | null } => ({ crumbs: crumbs(), title });
+	const screenOf = (title: string | null): { back: BackView | null; title: string | null } => ({ back: back(), title });
 
 	/** El paso actual, o null en la lista (la arma cada app). La pantalla de "buscando torrents" también es de cada app. */
 	function view(): FlowView | null {
@@ -417,22 +419,39 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		return null;
 	}
 
-	/** TorBox, el resultado: solo los buenos matches encontrados. Sin ninguno, las 3 de mejor calidad con el aviso. (Sin latino y
-	 *  sin conexión que alcance ya no llegan acá: `settleLat` y `noticeScreen`, 2026-11-24.) */
+	/** TorBox: el orden del resultado. Primero los buenos matches encontrados; después el resto, de mejor a peor. */
+	function ranking(): FlowCand<T>[] {
+		const list = ranked();
+		const found = now().found.map((h) => list.find((c) => c.hash === h)).filter((c): c is FlowCand<T> => !!c);
+		return [...found, ...list.filter((c) => !found.includes(c))];
+	}
+	/** TorBox, el resultado (2026-12-01): una destacada (`ranking()[pos]`, el buen match si hubo); sin buen match, debajo las 2
+	 *  que le siguen. "Siguiente mejor opción" la reemplaza por la siguiente del ranking; en la última queda deshabilitado.
+	 *  (Sin latino y sin conexión que alcance ya no llegan acá: `settleLat` y `noticeScreen`, 2026-11-24.) */
 	function matchScreen(): FlowView {
 		const f = now();
-		const list = ranked();
-		const found = f.found.map((h) => list.find((c) => c.hash === h)).filter((c): c is FlowCand<T> => !!c);
+		const list = ranking();
+		const found = f.found.filter((h) => list.some((c) => c.hash === h));
+		const pos = Math.min(f.pos, Math.max(0, list.length - 1));
+		const shown = list.slice(pos, found.length ? pos + 1 : pos + 3);
 		const searched = !toConfirm(pool()).length;
-		const title = found.length || f.lat ? null : t('Sin subtítulos en español adentro');
+		const all = allButton(ids.matchAll, false);
+		// Sin buen match y buscado todo, sin encabezado ni aviso (2026-12-01: era ruido); cortada a mano, el aviso queda.
 		return {
-			kind: 'match', ...screenOf(title),
-			note: found.length ? null : searched ? t('Ninguna trae sub ES nativo: los subs se buscan afuera') : t('Búsqueda detenida: estas son las de mejor calidad'),
-			rows: (found.length ? found : list.slice(0, 3)).map((c) => deps.row(c, !!found.length)),
-			lighter: lighterButton(),
-			more: moreRow(),
-			all: allButton(ids.matchAll, false),
+			kind: 'match', ...screenOf(null),
+			note: found.length || searched ? null : t('Búsqueda detenida: estas son las de mejor calidad'),
+			rows: shown.map((c, i) => deps.row(c, i === 0 && found.includes(c.hash))),
+			next: nextButton(list[pos + 1] ?? null),
+			all: { ...all, text: t('Ver toda la lista') },
 		};
+	}
+	/** "Siguiente mejor opción": qué trae la siguiente (peso · calidad · idioma); sin siguiente, deshabilitado. */
+	function nextButton(c: FlowCand<T> | null): FlowButton {
+		const go = (): void => { now().pos += 1; changed(); };
+		if (!c) return button(ids.next, 'skip-next', t('Siguiente mejor opción'), () => {}, { small: t('No hay más opciones'), disabled: true });
+		const lang = c.facts.latState === 'lat' ? 'LAT' : c.facts.subsEs ? t('subs ES') : null;
+		const small = [c.bytes ? humanBytes(c.bytes) : null, resLabel(c.res, t('Otras')), lang].filter((x): x is string => !!x).join(' · ');
+		return button(ids.next, 'skip-next', t('Siguiente mejor opción'), go, { small });
 	}
 	/** Sin latino: las que traen español que no es latino (casi seguro de España), de mejor a peor. */
 	function spainScreen(): FlowView {
@@ -444,17 +463,6 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 			all: allButton(ids.spainAll, true),
 		};
 	}
-	/** "¿Se cortó?": baja un nivel de conexión y busca de nuevo con el tope nuevo (en la más baja no aparece). */
-	function lighterButton(): FlowButton | null {
-		const n = flow()?.net;
-		const i = n ? NET.findIndex((x) => x.key === n.key) : -1;
-		if (i <= 0) return null;
-		const lower = NET[i - 1] as NetChoice;
-		return button(ids.lighter, 'gauge', t('¿Se cortó? Una más liviana'), () => { cancelWork(); setNet(lower); void runScan(); }, {
-			title: t('Paso a conexión {a} ({range}) y busco de nuevo', { a: netLabel(lower).toLowerCase(), range: t(lower.range) }),
-		});
-	}
-
 	/** TorBox: cómo es la conexión donde se va a ver (cada vez; se cambia desde la miga). La más rápida arriba. */
 	function netScreen(): FlowView {
 		const cur = flow()?.net;
@@ -479,7 +487,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		return {
 			kind: 'choices', step: 'mode', ...screenOf(t('¿Cómo lo querés ver?')), note: null, all: null,
 			choices: [
-				choice('cat-flow-torbox', { kind: 'icon', icon: 'play' }, INK, 0, t('Streaming instantáneo'), tbSub, go('torbox'), { disabled: !tb, primary: !!tb }),
+				choice('cat-flow-torbox', { kind: 'icon', icon: 'play' }, INK, 0, t('Streaming instantáneo'), tbSub, go('torbox'), { disabled: !tb, recommended: !!tb }),
 				choice('cat-flow-torrent', { kind: 'icon', icon: 'peers' }, MUTED, 1, t('Por torrent'), allSub, go('torrent')),
 			],
 		};
@@ -580,5 +588,5 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 		return { kind: 'choices', step: 'res', ...screenOf(t('Elegí la calidad')), note: null, all: null, choices };
 	}
 
-	return { view, crumbs, moreRow, isMatch, flowFilter, fits, hasResStep, cancelWork, runScan, nextMatch, toConfirm };
+	return { view, back, moreRow, isMatch, flowFilter, fits, hasResStep, cancelWork, runScan, nextMatch, toConfirm };
 }

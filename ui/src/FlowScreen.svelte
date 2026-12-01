@@ -1,17 +1,17 @@
 <!-- Pasos antes de la lista de opciones (`$ui/flow/flow-model.ts` vía `catalog-flow.ts`): buscando, torrent/TorBox, conexión, ¿latino?, calidad, y los
-     resultados de TorBox. Buscando, tarjetas, radar y migas son las piezas de la web (`$ui/flow/`); cada pantalla entra con `stepIn`
+     resultados de TorBox. Buscando, tarjetas, radar, "Volver a …" y las acciones del resultado son las piezas de la web (`$ui/flow/`); cada pantalla entra con `stepIn`
      (solo al cambiar de pantalla: redibujar la misma no repite la entrada). -->
 <script lang="ts">
 	import Icon from '$ui/components/Icon.svelte';
 	import type { IconName } from '$ui/components/icons.ts';
 	import FlowChoice from '$ui/flow/FlowChoice.svelte';
 	import FlowChoices from '$ui/flow/FlowChoices.svelte';
-	import FlowCrumbs from '$ui/flow/FlowCrumbs.svelte';
+	import FlowBack from '$ui/flow/FlowBack.svelte';
+	import FlowNext from '$ui/flow/FlowNext.svelte';
 	import FlowRadar from '$ui/flow/FlowRadar.svelte';
 	import FlowSearching from '$ui/flow/FlowSearching.svelte';
 	import { stepIn } from '$ui/flow/step-in.ts';
 	import OptionsList from '$ui/options/OptionsList.svelte';
-	import MoreRow from '$ui/flow/MoreRow.svelte';
 	import type { ChoiceView, FlowButton, FlowView } from '$ui/flow/types.ts';
 
 	let { flow }: { flow: FlowView } = $props();
@@ -23,7 +23,7 @@
 {#snippet choices(list: ChoiceView[])}
 	<FlowChoices even={list.length <= 3 && list.length > 1}>
 		{#each list as c (c.id)}
-			<FlowChoice id={c.id} title={c.title} sub={c.sub} tile={c.tile} tone={c.tone} i={c.i} badge={c.badge} note={c.note} chips={c.chips} primary={c.primary} disabled={c.disabled} onclick={c.onclick} />
+			<FlowChoice id={c.id} title={c.title} sub={c.sub} tile={c.tile} tone={c.tone} i={c.i} badge={c.badge} note={c.note} chips={c.chips} primary={c.primary} recommended={c.recommended} disabled={c.disabled} onclick={c.onclick} />
 		{/each}
 	</FlowChoices>
 {/snippet}
@@ -39,7 +39,7 @@
 		{#if flow.kind === 'search'}
 			<FlowSearching title={flow.title} sub={flow.sub} frac={flow.frac} />
 		{:else}
-			{#if flow.crumbs}<FlowCrumbs aria={flow.crumbs.aria} items={flow.crumbs.items} />{/if}
+			{#if flow.back}<FlowBack back={flow.back} />{/if}
 			{#if flow.title}<h3 class="ask">{flow.title}</h3>{/if}
 			{#if flow.kind === 'choices'}
 				{#if flow.note}<p class="none" role="status">{flow.note}</p>{/if}
@@ -52,12 +52,8 @@
 				{#if flow.action || flow.all}<div class="cat-flow-actions rows">{#if flow.action}{@render flowBtn(flow.action)}{/if}{#if flow.all}{@render flowBtn(flow.all)}{/if}</div>{/if}
 			{:else if flow.kind === 'match'}
 				{#if flow.note}<p class="cat-flow-note" role="status">{flow.note}</p>{/if}
-				<OptionsList rows={flow.rows} />
-				<div class="cat-flow-actions rows">
-					{#if flow.lighter}{@render flowBtn(flow.lighter)}{/if}
-					{#if flow.more}<MoreRow more={flow.more} look="cat" />{/if}
-					{@render flowBtn(flow.all)}
-				</div>
+				<OptionsList rows={flow.rows} lead />
+				<FlowNext next={flow.next} all={flow.all} />
 			{:else if flow.kind === 'spain'}
 				<p class="cat-flow-note">{flow.note}</p>
 				<OptionsList rows={flow.rows} />

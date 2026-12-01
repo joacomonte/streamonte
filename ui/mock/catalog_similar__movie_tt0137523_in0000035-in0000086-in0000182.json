@@ -1,0 +1,98 @@
+[
+  {
+    "id": "tt6751668",
+    "name": "Parásitos",
+    "year": "2019",
+    "poster": "https://m.media-amazon.com/images/M/MV5BYjk1Y2U4MjQtY2ZiNS00OWQyLWI3MmYtZWUwNmRjYWRiNWNhXkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 8.5,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt9362736",
+    "name": "Die My Love",
+    "year": "2025",
+    "poster": "https://m.media-amazon.com/images/M/MV5BYjc5OWZlZmYtMTg3Yy00YzFmLTg0YTgtNjVjN2M2ZWJjOWM1XkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 6,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt4357198",
+    "name": "How to Make a Killing",
+    "year": "2026",
+    "poster": "https://m.media-amazon.com/images/M/MV5BOTkwY2JjMWYtOGU4YS00ZTg0LWIzYzUtZDkxNDE5NWNkNWM1XkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 6.4,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt0780536",
+    "name": "En Brujas",
+    "year": "2008",
+    "poster": "https://m.media-amazon.com/images/M/MV5BNjliZjBlNDItOWUyZC00ZTExLTg5NmUtNzE5ZmQyZWVmZmE5XkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 7.9,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt8772262",
+    "name": "Midsommar. El terror no espera la noche",
+    "year": "2019",
+    "poster": "https://m.media-amazon.com/images/M/MV5BMzQxNzQzOTQwM15BMl5BanBnXkFtZTgwMDQ2NTcwODM@._V1_QL75_UX342_.jpg",
+    "rating": 7.1,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt0246578",
+    "name": "Donnie Darko",
+    "year": "2001",
+    "poster": "https://m.media-amazon.com/images/M/MV5BMWE3NTYzZmEtM2U5MS00MDZhLTk2ZTQtZTgzNjg0ZGQ5ZjM0XkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 8,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt0353969",
+    "name": "Salinui chueok",
+    "year": "2003",
+    "poster": "https://m.media-amazon.com/images/M/MV5BYmRjOWE5NmMtYTdkYS00ODFlLWJiMTMtYzE2NDZlZjlkZDQ0XkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 8.1,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt2872718",
+    "name": "Primicia mortal",
+    "year": "2014",
+    "poster": "https://m.media-amazon.com/images/M/MV5BYjMwMmI5MWQtOTU4OS00OTAyLTg0OTYtNmQ5YzExZTQ3ZWJhXkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 7.8,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt0119174",
+    "name": "El juego",
+    "year": "1997",
+    "poster": "https://m.media-amazon.com/images/M/MV5BNGUzNzQwNmMtNzI3Mi00ZDIwLWJlM2ItMTA5N2Q2ZDMxMjJiXkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 7.7,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt17351924",
+    "name": "Saltburn",
+    "year": "2023",
+    "poster": "https://m.media-amazon.com/images/M/MV5BZjk4NGE3MWItMDRhMy00YzhiLTk0MGUtZDlkNmQxYWIxYzc2XkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 7,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt5727208",
+    "name": "Diamantes en bruto",
+    "year": "2019",
+    "poster": "https://m.media-amazon.com/images/M/MV5BNmI0YjA5NjItYzExYi00NzkxLTkxNDctNGJjYTZhM2M0NDQ0XkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 7.4,
+    "tmdb_rating": null
+  },
+  {
+    "id": "tt1493274",
+    "name": "Caught Stealing",
+    "year": "2025",
+    "poster": "https://m.media-amazon.com/images/M/MV5BYTk0YTIyYmMtMTJjOC00NmNiLTkxMTktYTU0ZDFhNjJlMTJiXkEyXkFqcGc@._V1_QL75_UX342_.jpg",
+    "rating": 6.8,
+    "tmdb_rating": null
+  }
+]

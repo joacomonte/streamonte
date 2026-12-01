@@ -1,7 +1,7 @@
 // Modelo de vista del panel de opciones del desktop (`#cat-streams`): lo arman `catalog-options.ts` (lista, análisis, filtros)
 // y `catalog-flow.ts` (pasos, modelo en `$ui/flow/flow-model.ts`); lo dibujan `StreamsPanel.svelte`, `FlowScreen.svelte` y sus partes. Textos ya traducidos.
 import type { IconName } from '$ui/components/icons.ts';
-import type { CrumbsView, FlowView, MoreRowView } from '$ui/flow/types.ts';
+import type { BackView, FlowView, MoreRowView } from '$ui/flow/types.ts';
 
 export type { MoreRowView };
 import type { OptionRowView } from '$ui/options/row.ts';
@@ -34,7 +34,7 @@ export type SortView = {
 
 export type ListView = {
 	kind: 'list';
-	crumbs: CrumbsView | null;
+	back: BackView | null;
 	auto: { step: 'done' | 'none'; lead: string; text: string; close: string; onclose: () => void } | null;
 	group: { id: string; analyzing: boolean; phase: string | null; headId: string; name: string; count: string };
 	latOff: string | null;

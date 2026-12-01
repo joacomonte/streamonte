@@ -73,6 +73,7 @@
 	episodeHref={(ep) => `/t/tv/${t.id}/${ep.season}/${ep.number}`}
 	onEpisode={(ep) => goto(`/t/tv/${t.id}/${ep.season}/${ep.number}`)}
 	onPerson={openPerson}
+	onOpenTitle={(kind, id) => goto(`/t/${kind}/${id}`)}
 	topInset={barH}
 	bind:titleEl={heroTitle}
 	locale={loc()}

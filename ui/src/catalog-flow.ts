@@ -12,7 +12,7 @@ import { quickAnalyze, side, sideOf, startAnalysis, stopTests, unlikely } from '
 import { scanSecs, SWARM_PARALLEL, SWARM_SECS } from './options-logic.ts';
 import { fitsNet as fitsNetLevel, type NetChoice } from '$ui/flow/net.ts';
 import { createFlow, newFlowState, type FlowCand, type FlowIds, type FlowList, type FlowState } from '$ui/flow/flow-model.ts';
-import type { CrumbsView, FlowView, MoreRowView } from '$ui/flow/types.ts';
+import type { BackView, FlowView, MoreRowView } from '$ui/flow/types.ts';
 import type { StreamCandidate as Candidate } from './types.ts';
 
 export type { NetChoice };
@@ -23,7 +23,7 @@ const flow = (): Flow | undefined => sideOf()?.flow;
 const IDS: FlowIds = {
 	net: 'cat-flow-net-', latNo: 'cat-flow-lat-no', latYes: 'cat-flow-lat-yes', stop: 'cat-flow-stop',
 	latAll: 'cat-lat-all', noticeAll: 'cat-notice-all', toTorrent: 'cat-to-torrent', matchAll: 'cat-match-all',
-	spainOriginal: 'cat-spain-original', spainAll: 'cat-spain-all', lighter: 'cat-lighter', crumb: 'cat-crumb-',
+	spainOriginal: 'cat-spain-original', spainAll: 'cat-spain-all', next: 'cat-next-best', crumb: 'cat-crumb-',
 };
 
 /** Una candidata en la forma del modelo. Por TorBox se leen todas; por torrent, con seeds y no muerta. */
@@ -111,7 +111,7 @@ export const hasResStep = (): boolean => model.hasResStep();
 export const isMatch = (c: Candidate): boolean => model.isMatch(toCand(c));
 /** Filtro de la lista por el flujo (lo usa `passesFilters`): modo y, si pidió latino, solo las con potencial. */
 export const flowFilter = (c: Candidate): boolean => model.flowFilter(toCand(c));
-export const crumbs = (): CrumbsView | null => model.crumbs();
+export const back = (): BackView | null => model.back();
 export const moreRow = (): MoreRowView | null => model.moreRow();
 /** Al volver a un paso o dejar el video: corta todo lo que esté analizando. */
 export const cancelFlowWork = (): void => model.cancelWork();

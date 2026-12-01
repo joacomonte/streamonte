@@ -133,5 +133,57 @@
   },
   "out": false,
   "nota": "conectores 'the' no cuentan"
+ },
+ {
+  "in": {
+   "release": "Жатва / The Reaping",
+   "file": "The.Reaping.2007.Warner.Bros.BDRemux.1080p.mkv",
+   "titles": [
+    "The Hunger Games: Sunrise on the Reaping",
+    "Los Juegos del Hambre: Amanecer en la cosecha"
+   ],
+   "year": 2026
+  },
+  "out": true,
+  "nota": "el release no trae año; el año del archivo contradice"
+ },
+ {
+  "in": {
+   "release": "THE HUNGER GAMES SUNRISE ON THE REAPING (2026) 1080p HC DCPRip AAC5 1 [Ukr Dub]",
+   "file": "The Hunger Games Sunrise on the Reaping 1080.mkv",
+   "titles": [
+    "The Hunger Games: Sunrise on the Reaping",
+    "Los Juegos del Hambre: Amanecer en la cosecha"
+   ],
+   "year": 2026
+  },
+  "out": false,
+  "nota": "'1080' no es año"
+ },
+ {
+  "in": {
+   "release": "Жатва / The Reaping",
+   "file": "The.Hunger.Games.Sunrise.on.the.Reaping.2026.1080p.mkv",
+   "titles": [
+    "The Hunger Games: Sunrise on the Reaping",
+    "Los Juegos del Hambre: Amanecer en la cosecha"
+   ],
+   "year": 2026
+  },
+  "out": false,
+  "nota": "alcanza con que el archivo tenga el título"
+ },
+ {
+  "in": {
+   "release": "The Hunger Games Sunrise on the Reaping 1080p",
+   "file": "The.Reaping.2007.1080p.mkv",
+   "titles": [
+    "The Hunger Games: Sunrise on the Reaping",
+    "Los Juegos del Hambre: Amanecer en la cosecha"
+   ],
+   "year": 2026
+  },
+  "out": true,
+  "nota": "el año del archivo descarta aunque el release coincida"
  }
 ]

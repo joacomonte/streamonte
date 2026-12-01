@@ -51,7 +51,7 @@ export function parse(s: Stream, addon: string) {
 	const cam = has(['cam', 'camrip', 'hdcam', 'ts', 'telesync', 'hdts', 'tsrip', 'tc', 'hdtc', 'telecine', 'scr', 'screener', 'dvdscr', 'hdscr', 'hdtscr']) || /\bhd[ ._-]?pre\b/.test(lower);
 	// Fuente del release, como `source_of` del desktop (streamonte/crates/core/src/release.rs).
 	const source = cam ? 'CAM' : has(['remux', 'bdremux']) ? 'REMUX' : /web-?dl/.test(lower) ? 'WEB-DL' : /web-?rip/.test(lower) ? 'WEBRip'
-		: has(['bluray', 'bdrip', 'brrip']) || lower.includes('blu-ray') ? 'BluRay' : has(['hdtv']) ? 'HDTV' : has(['dvdrip', 'dvd']) ? 'DVDRip' : has(['web']) ? 'WEB' : null;
+		: has(['dcprip', 'dcp']) ? 'DCP' : has(['bluray', 'bdrip', 'brrip']) || lower.includes('blu-ray') ? 'BluRay' : has(['hdtv']) ? 'HDTV' : has(['dvdrip', 'dvd']) ? 'DVDRip' : has(['web']) ? 'WEB' : null;
 	const seeds = Number(after(body, '👤')?.split(/\s/)[0]) || 0;
 	return {
 		hash,
@@ -87,16 +87,23 @@ export type Torrent = NonNullable<ReturnType<typeof parse>>;
 const STOP = new Set(['the', 'and', 'los', 'las', 'del', 'una', 'uno', 'con', 'por', 'para']);
 /** Palabras de 3+ letras sin tildes ni conectores. */
 export const words = (s: string): string[] => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !STOP.has(w));
-/** Torrent de otra película con nombre parecido (algunas fuentes buscan por nombre, no por IMDb id): trae un año que
- * no es el de la película (±1), o no tiene al menos la mitad de las palabras de alguno de sus títulos (original,
- * inglés o español). Sin año en el nombre y con el mismo título no se distingue (p. ej. una homónima vieja). */
-export function otherFilm(release: string, want: { titles: string[]; year: number | null }): boolean {
-	const years = [...release.matchAll(/\b(19\d{2}|20\d{2})\b/g)].map((m) => Number(m[1]));
+/** Torrent de otra película con nombre parecido (algunas fuentes buscan por nombre, no por IMDb id), mirando el nombre
+ * del release y el del archivo (`file`, si se sabe): alguno de los dos trae un año que no es el de la película (±1), o
+ * ninguno tiene al menos la mitad de las palabras de alguno de sus títulos (original, inglés o español). Sin año en el
+ * nombre y con el mismo título no se distingue (p. ej. una homónima vieja). */
+export function otherFilm(release: string, want: { titles: string[]; year: number | null }, file: string | null = null): boolean {
+	const names = file == null ? [release] : [release, file];
 	const year = want.year;
-	if (year && years.length && !years.some((y) => Math.abs(y - year) <= 1)) return true;
-	const rel = new Set(words(release));
+	const wrongYear = (name: string) => {
+		const years = words(name).filter((w) => /^(19|20)\d{2}$/.test(w)).map(Number);
+		return !!year && years.length > 0 && !years.some((y) => Math.abs(y - year) <= 1);
+	};
+	if (names.some(wrongYear)) return true;
 	const titles = want.titles.map(words).filter((w) => w.length);
-	return titles.length > 0 && !titles.some((w) => w.filter((x) => rel.has(x)).length >= Math.ceil(w.length / 2));
+	return titles.length > 0 && !names.some((name) => {
+		const rel = new Set(words(name));
+		return titles.some((w) => w.filter((x) => rel.has(x)).length >= Math.ceil(w.length / 2));
+	});
 }
 
 /** Un archivo de video de un torrent pegado ("Pegar magnet", 2026-11-18) como una opción más: el nombre del archivo
@@ -114,7 +121,7 @@ export function merge(lists: (Torrent | null)[][], names: { titles: string[]; ye
 	const byHash = new Map<string, Torrent>();
 	for (const l of lists) {
 		for (const t of l) {
-			if (!t || t.cam || (names && otherFilm(t.release, names))) continue;
+			if (!t || t.cam || (names && otherFilm(t.release, names, t.file))) continue;
 			const old = byHash.get(t.hash);
 			if (!old) byHash.set(t.hash, t);
 			else {
@@ -132,6 +139,26 @@ export function merge(lists: (Torrent | null)[][], names: { titles: string[]; ye
 
 export type Progress = { stage: 'sources'; done: number; total: number } | { stage: 'torbox' };
 
+/** Plazo por intento (hay 1 reintento) para los títulos de TMDB, como `NAMES_TIMEOUT` del desktop. */
+const NAMES_MS = 8_000;
+/** Títulos y año de la película para descartar las de otra; sin ellos (TMDB falla o tarda) no se filtra y se avisa en el log. */
+async function wantedNames(imdb: string) {
+	for (let i = 0; i < 2; i++) {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), NAMES_MS)));
+		try {
+			const n = await Promise.race([namesOf(imdb), late]);
+			if (n) return n;
+		} catch {
+			// Reintento: si falló, `namesOf` no lo guardó en caché.
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+	console.warn(`torrents: sin títulos de TMDB para ${imdb}: no se filtran torrents de otra película`);
+	return null;
+}
+
 /** Torrents de todas las fuentes que TorBox tiene en caché. `onProgress` avisa cada fuente que termina y el chequeo
  * de TorBox (para el "Buscando torrents… 2 de 4 fuentes" de la web). */
 export async function torrents(imdb: string, s: string | null, e: string | null, onProgress: (p: Progress) => void = () => {}) {
@@ -142,7 +169,7 @@ export async function torrents(imdb: string, s: string | null, e: string | null,
 	const total = ADDONS.length + (s ? 0 : 1);
 	onProgress({ stage: 'sources', done, total });
 	// Películas: sus títulos y año, para descartar las de otra con nombre parecido (en series el id ya trae el episodio).
-	const want = s ? null : namesOf(imdb).catch(() => null);
+	const want = s ? Promise.resolve(null) : wantedNames(imdb);
 	const step = <T>(p: Promise<T>) => p.finally(() => onProgress({ stage: 'sources', done: ++done, total }));
 	const addons = ADDONS.map(([name, base]) =>
 		step(
@@ -154,7 +181,7 @@ export async function torrents(imdb: string, s: string | null, e: string | null,
 	);
 	const hack = s
 		? []
-		: [step(namesOf(imdb).then((n) => (n ? hacktorrent({ titles: [...new Set([n.es, ...n.titles].filter((x): x is string => !!x))], tmdb: n.tmdb, year: n.year }) : [])))];
+		: [step(want.then((n) => (n ? hacktorrent({ titles: [...new Set([n.es, ...n.titles].filter((x): x is string => !!x))], tmdb: n.tmdb, year: n.year }) : [])))];
 	const lists = await Promise.allSettled([...addons, ...hack]);
 	const names = await want;
 	const byHash = merge(

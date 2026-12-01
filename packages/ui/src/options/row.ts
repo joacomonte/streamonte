@@ -93,6 +93,7 @@ export const QUALITY_TEXT: Record<string, [string, string]> = {
 	'WEB-DL': ['Streaming', 'WEB-DL: bajada de una plataforma de streaming. La calidad que verías ahí.'],
 	WEBRip: ['Streaming', 'WEBRip: grabada desde una plataforma de streaming. Casi como WEB-DL.'],
 	WEB: ['Streaming', 'WEB-DL: bajada de una plataforma de streaming. La calidad que verías ahí.'],
+	DCP: ['Copia de cine', 'Copia de cine: suele verse pixelada y a veces con subtítulos quemados. Mejor esperar un Blu-ray o WEB-DL.'],
 	HDTV: ['TV', 'HDTV: grabada de la tele.'],
 	DVDRip: ['DVD', 'Sacada de un DVD: definición baja.'],
 	CAM: ['Cine (cámara)', 'CAM / TS: alguien la grabó con una cámara en la sala. Se ve movida y el sonido es malo.']

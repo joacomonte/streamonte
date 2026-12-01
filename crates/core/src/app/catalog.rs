@@ -262,15 +262,19 @@ impl AppCore {
         self.catalog.details(kind, imdb_id, langs, timeout).await
     }
 
-    /// Similares de TMDB del título, al abrir "Similares" en el panel (2026-11-17).
+    /// Similares del título, al abrir "Similares" en el panel: por los subgéneros de IMDb que muestra la ficha
+    /// (`interests`, 2026-12-01); sin ellos, las recomendaciones de TMDB.
     pub async fn catalog_similar(
         &self,
         kind: MediaKind,
         imdb_id: &str,
+        interests: &[String],
     ) -> Vec<crate::catalog::tmdb::Similar> {
         let timeout = self.catalog_timeout().await;
         let titles = self.languages().await.titles;
-        self.catalog.similar(kind, imdb_id, titles, timeout).await
+        self.catalog
+            .similar(kind, imdb_id, interests, titles, timeout)
+            .await
     }
 
     /// FR-38/39: ficha de película o serie (con episodios).

@@ -43,8 +43,11 @@ export function createWebApi(doFetch: Fetch = fetch): Api {
 		},
 		title: {
 			details: async (kind, id) => adapt.titleDetails(await json<Title>(`/api/title/${kind}/${id}`)),
-			// La web no tiene "similares".
-			similar: async () => [],
+			// Por subgéneros de IMDb (`/api/similar`); sin ellos, vacío (la web no cae a las recomendaciones de TMDB).
+			similar: async (kind, imdb, interests) =>
+				interests.length
+					? adapt.catalogPage(await json<CatalogPageRaw>(`/api/similar/${kind}/${imdb}?${new URLSearchParams({ ids: interests.join(',') })}`)).items.map(adapt.similarItem)
+					: [],
 			episodes: async (id, season) => adapt.episodes(await json<Episodes>(`/api/season/${id}/${season}`), season),
 			seasonRatings: async (imdb) => adapt.seasonRatings(await json<SeasonScore[]>(`/api/scores/${imdb}`)),
 			episodeRatings: async (imdb, season) => await json<EpisodeScore[]>(`/api/epscores/${imdb}/${season}`),
@@ -123,7 +126,7 @@ export function createWebApi(doFetch: Fetch = fetch): Api {
 }
 
 /** GET que el CDN de Vercel cachea por idioma: llevan `l=<títulos>.<app>` (ver web/src/lib/server/lang.ts). */
-const PER_LANG = /^\/api\/(catalog|people|title|season)[/?]/;
+const PER_LANG = /^\/api\/(catalog|people|title|season|similar)[/?]/;
 
 /** Catálogo y ejemplos de subgéneros quedan guardados un día: al volver a entrar se ve al instante. */
 const cachedFetch: Fetch = async (input, init) => {

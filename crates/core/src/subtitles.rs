@@ -753,6 +753,7 @@ mod tests {
             episode: e,
             file_idx,
             addons: Vec::new(),
+            file_name: None,
         };
         let mut x = x;
         x.apply_catalog(&[origin(Some(3), Some(1), None)], 0);

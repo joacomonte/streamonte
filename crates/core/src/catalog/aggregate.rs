@@ -17,8 +17,9 @@ use crate::magnet::InfoHash;
 use crate::trackers::ScrapeResult;
 
 const FLUSH_EVERY: Duration = Duration::from_millis(250);
-/// Plazo para traer de TMDB los títulos de la película (corre mientras los addons responden).
-const NAMES_TIMEOUT: Duration = Duration::from_secs(4);
+/// Plazo por intento (hay 1 reintento) para traer de TMDB los títulos de la película (corre mientras
+/// los addons responden). Hasta que llegan no se muestran candidatos de películas.
+const NAMES_TIMEOUT: Duration = Duration::from_secs(8);
 
 /// Títulos (original, inglés, español) y año de la película pedida, para descartar torrents de
 /// otra película con nombre parecido: algunos addons buscan por nombre, no por IMDb id (2026-11-20:
@@ -69,6 +70,8 @@ pub struct Merged {
     audio_order: Vec<String>,
     exclude_cam: bool,
     want: Option<Want>,
+    /// Fuentes que buscan por nombre: sin títulos de TMDB no hay cómo descartar los de otra película.
+    drop_addons: Vec<String>,
 }
 
 impl Merged {
@@ -78,12 +81,18 @@ impl Merged {
             audio_order,
             exclude_cam,
             want: None,
+            drop_addons: Vec::new(),
         }
     }
 
     /// Película pedida: a partir de acá, `sorted` deja afuera los torrents de otra.
     pub fn set_want(&mut self, want: Option<Want>) {
         self.want = want;
+    }
+
+    /// Deja afuera los candidatos que solo trajeron estas fuentes (las que buscan por nombre).
+    pub fn drop_addons(&mut self, names: Vec<String>) {
+        self.drop_addons = names;
     }
 
     /// FR-44: mismo hash (sin importar mayúsculas: ya viene normalizado) = una sola fila.
@@ -127,8 +136,9 @@ impl Merged {
                 !self
                     .want
                     .as_ref()
-                    .is_some_and(|w| other_film(&c.release_name, w))
+                    .is_some_and(|w| other_film(&c.release_name, c.file_name.as_deref(), w))
             })
+            .filter(|c| !c.addons.iter().all(|a| self.drop_addons.contains(a)))
             .cloned()
             .map(|mut c| {
                 c.lang_group = lang_group(&c.audio, &self.audio_order);
@@ -178,18 +188,22 @@ fn words(s: &str) -> Vec<String> {
         .collect()
 }
 
-/// Torrent de otra película: trae un año que no es el de la pedida (±1), o no tiene al menos la
-/// mitad de las palabras de alguno de sus títulos. Sin año y con el mismo título no se distingue.
-fn other_film(release: &str, want: &Want) -> bool {
-    let rel = words(release);
-    let years: Vec<u16> = rel
-        .iter()
-        .filter(|w| w.len() == 4)
-        .filter_map(|w| w.parse().ok())
-        .filter(|y| (1900..=2099).contains(y))
-        .collect();
+/// Torrent de otra película, mirando el nombre del release y el del archivo (si se sabe): alguno
+/// de los dos trae un año que no es el de la pedida (±1), o ninguno tiene al menos la mitad de las
+/// palabras de alguno de sus títulos. Sin año y con el mismo título no se distingue.
+fn other_film(release: &str, file: Option<&str>, want: &Want) -> bool {
+    let names: Vec<Vec<String>> = std::iter::once(release).chain(file).map(words).collect();
     if let Some(year) = want.year {
-        if !years.is_empty() && !years.iter().any(|y| y.abs_diff(year) <= 1) {
+        let wrong_year = |name: &Vec<String>| {
+            let years: Vec<u16> = name
+                .iter()
+                .filter(|w| w.len() == 4)
+                .filter_map(|w| w.parse().ok())
+                .filter(|y| (1900..=2099).contains(y))
+                .collect();
+            !years.is_empty() && !years.iter().any(|y| y.abs_diff(year) <= 1)
+        };
+        if names.iter().any(wrong_year) {
             return true;
         }
     }
@@ -200,9 +214,11 @@ fn other_film(release: &str, want: &Want) -> bool {
         .filter(|w| !w.is_empty())
         .collect();
     !titles.is_empty()
-        && !titles
-            .iter()
-            .any(|w| w.iter().filter(|x| rel.contains(x)).count() >= w.len().div_ceil(2))
+        && !names.iter().any(|name| {
+            titles
+                .iter()
+                .any(|w| w.iter().filter(|x| name.contains(x)).count() >= w.len().div_ceil(2))
+        })
 }
 
 /// `b` gana si viene del addon de mayor prioridad (menor `addon_rank`); si no, solo completa.
@@ -390,14 +406,20 @@ async fn run_inner(ctx: RunCtx, emit: impl Fn(StreamsUpdate) + Send + Sync, fetc
         addon_of.insert(handle.id(), idx);
     }
 
-    // Películas: títulos y año de TMDB en paralelo con los addons (no demora los primeros
-    // resultados); cuando llegan, la lista se rearma sin los de otra película.
+    // Películas: títulos y año de TMDB en paralelo con los addons. Hasta que llegan (o vencen) no se
+    // muestran candidatos: si no, se colaban un rato los de otra película con nombre parecido.
+    let mut names_task: Option<tokio::task::Id> = None;
     if let VideoId::Movie(imdb) = &ctx.video {
         if fetch_names && imdb.starts_with("tt") {
             let (http, imdb) = (ctx.http.clone(), imdb.clone());
-            tasks.spawn(async move {
-                Msg::Names(super::tmdb::names(&http, &imdb, NAMES_TIMEOUT).await)
+            let handle = tasks.spawn(async move {
+                let first = super::tmdb::names(&http, &imdb, NAMES_TIMEOUT).await;
+                Msg::Names(match first {
+                    Some(w) => Some(w),
+                    None => super::tmdb::names(&http, &imdb, NAMES_TIMEOUT).await,
+                })
             });
+            names_task = Some(handle.id());
         }
     }
 
@@ -405,8 +427,8 @@ async fn run_inner(ctx: RunCtx, emit: impl Fn(StreamsUpdate) + Send + Sync, fetc
     let mut scraped: HashSet<InfoHash> = HashSet::new();
     let mut dirty = true;
     let mut tick = tokio::time::interval(FLUSH_EVERY);
-    let flush = |merged: &Merged, statuses: &[AddonStatus], done: bool| {
-        let candidates = merged.sorted();
+    let flush = |merged: &Merged, statuses: &[AddonStatus], done: bool, hide: bool| {
+        let candidates = if hide { Vec::new() } else { merged.sorted() };
         let mut latest = ctx.latest.lock().expect("latest");
         // Una corrida vieja que llega tarde no pisa la lista de otro video (`start_streams`).
         if latest.video.as_ref().is_some_and(|v| v != &ctx.video) {
@@ -436,8 +458,12 @@ async fn run_inner(ctx: RunCtx, emit: impl Fn(StreamsUpdate) + Send + Sync, fetc
                             outcome: AddonOutcome::Failed("falló internamente".into()),
                             ms: 0,
                         },
+                        None if names_task == Some(e.id()) => {
+                            tracing::warn!("títulos de TMDB: {e}");
+                            Msg::Names(None)
+                        }
                         None => {
-                            tracing::warn!("scrape de seeders o títulos de TMDB: {e}");
+                            tracing::warn!("scrape de seeders: {e}");
                             continue;
                         }
                     },
@@ -471,7 +497,31 @@ async fn run_inner(ctx: RunCtx, emit: impl Fn(StreamsUpdate) + Send + Sync, fetc
                             merged.set_scrape(h, s);
                         }
                     }
-                    Msg::Names(want) => merged.set_want(want),
+                    Msg::Names(want) => {
+                        names_task = None;
+                        if want.is_none() {
+                            // Sin títulos no se filtra otra película: quedan los addons que buscan por
+                            // IMDb id y se descartan las fuentes que buscan por nombre.
+                            let by_name: Vec<String> = ctx
+                                .addons
+                                .iter()
+                                .filter(|a| {
+                                    matches!(
+                                        a.entry.kind,
+                                        crate::config::SourceKind::Hacktorrent
+                                            | crate::config::SourceKind::EliteTorrent
+                                    )
+                                })
+                                .map(|a| a.entry.name.clone())
+                                .collect();
+                            tracing::warn!(
+                                video = %ctx.video,
+                                "sin títulos de TMDB: no se filtran torrents de otra película; se descartan {by_name:?}"
+                            );
+                            merged.drop_addons(by_name);
+                        }
+                        merged.set_want(want);
+                    }
                 }
                 // Sin tareas pendientes no se espera al próximo tick: antes de terminar se lanza el
                 // scrape de los hashes que llegaron después del último (si no, nunca se scrapean).
@@ -483,7 +533,7 @@ async fn run_inner(ctx: RunCtx, emit: impl Fn(StreamsUpdate) + Send + Sync, fetc
                 if dirty {
                     // Scrape de los hashes nuevos, en tandas a medida que llegan (FR-48: los 40 con seeders).
                     spawn_fresh_scrape(&mut tasks, &merged, &mut scraped, &ctx);
-                    flush(&merged, &statuses, false);
+                    flush(&merged, &statuses, false, names_task.is_some());
                     dirty = false;
                 } else if tasks.is_empty() {
                     break;
@@ -491,7 +541,7 @@ async fn run_inner(ctx: RunCtx, emit: impl Fn(StreamsUpdate) + Send + Sync, fetc
             }
         }
     }
-    flush(&merged, &statuses, true);
+    flush(&merged, &statuses, true, false);
 }
 
 #[cfg(test)]
@@ -509,25 +559,33 @@ mod tests {
         };
         assert!(other_film(
             "The.Hunger.Games.Mockingjay.Part.2.2015.1080p.BluRay",
+            None,
             &hunger
         ));
-        assert!(other_film("Жатва / The Reaping REMUX", &hunger));
+        assert!(other_film("Жатва / The Reaping REMUX", None, &hunger));
         assert!(!other_film(
             "The Hunger Games Sunrise on the Reaping 2026 1080p WEB-DL",
+            None,
             &hunger
         ));
         assert!(!other_film(
             "Los Juegos del Hambre Amanecer en la cosecha (2026) Latino",
+            None,
             &hunger
         ));
         let bank = Want {
             titles: vec!["How to Rob a Bank".into(), "Cómo robar un banco".into()],
             year: Some(2026),
         };
-        assert!(other_film("How.to.Rob.a.Bank.2007.720p.BluRay", &bank));
-        assert!(!other_film("Como Robar Un Banco 1080p WEB-DL", &bank));
+        assert!(other_film(
+            "How.to.Rob.a.Bank.2007.720p.BluRay",
+            None,
+            &bank
+        ));
+        assert!(!other_film("Como Robar Un Banco 1080p WEB-DL", None, &bank));
         assert!(!other_film(
             "F1.2025.2160p.WEB-DL",
+            None,
             &Want {
                 titles: vec!["F1".into()],
                 year: Some(2025)
@@ -551,7 +609,11 @@ mod tests {
                     .collect(),
                 year: case["in"]["year"].as_u64().map(|y| y as u16),
             };
-            let got = other_film(case["in"]["release"].as_str().unwrap(), &want);
+            let got = other_film(
+                case["in"]["release"].as_str().unwrap(),
+                case["in"]["file"].as_str(),
+                &want,
+            );
             assert_eq!(serde_json::json!(got), case["out"], "{case}");
         }
     }

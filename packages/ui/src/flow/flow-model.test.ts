@@ -7,7 +7,7 @@ import type { ChoiceView, FlowView } from './types.ts';
 
 const IDS: FlowIds = {
 	net: 'net-', latNo: 'lat-no', latYes: 'lat-yes', stop: 'stop', latAll: 'lat-all', noticeAll: 'notice-all',
-	toTorrent: 'to-torrent', matchAll: 'match-all', spainOriginal: 'spain-original', spainAll: 'spain-all', lighter: 'lighter', crumb: 'crumb-',
+	toTorrent: 'to-torrent', matchAll: 'match-all', spainOriginal: 'spain-original', spainAll: 'spain-all', next: 'next', crumb: 'crumb-',
 };
 const GB = 1024 ** 3;
 /** Una opción de prueba: `q` = calidad (más alto, mejor); lo que se "lee" al probarla, en `reads`. */
@@ -63,7 +63,7 @@ test('TorBox, audio original: lee de a una de mejor a peor hasta el primer sub E
 	assert.deepEqual(state().found, ['b']);
 	const v = model.view();
 	assert.equal(v?.kind, 'match');
-	assert.ok(v?.kind === 'match' && v.rows.length === 1 && v.title === null && v.all.count === '3');
+	assert.ok(v?.kind === 'match' && v.rows.length === 1 && v.title === null && v.all.count === '3' && v.next.small === '2,0 GB · 1080p');
 	const more = model.moreRow();
 	assert.equal(more?.kind, 'more');
 	if (more?.kind === 'more') more.onclick();
@@ -132,15 +132,42 @@ test('ninguna entra en la conexión elegida: aviso con "Ver todas"', async () =>
 	assert.equal(model.view(), null);
 });
 
-test('migas: vuelven al paso y limpian lo elegido después', async () => {
-	const { model, state } = setup([opt('a', 1, { reads: { subsEs: true } })]);
-	assert.equal(model.crumbs(), null);
-	click(model.view(), 'net-normal');
+test('"Siguiente mejor opción": reemplaza la destacada por la siguiente del ranking; en la última, deshabilitado', async () => {
+	const opts = [opt('a', 3), opt('b', 2, { reads: { subsEs: true } }), opt('c', 1)];
+	const { model, state } = setup(opts);
+	click(model.view(), 'net-high');
 	click(model.view(), 'lat-no');
 	await flush();
-	const c = model.crumbs();
-	assert.deepEqual(c?.items.map((i) => [i.id, i.label]), [['crumb-net', 'Conexión normal'], ['crumb-lat', 'Audio original']]);
-	c?.items[1]?.onclick?.();
+	const hashes = (): string[] => {
+		const v = model.view();
+		return v?.kind === 'match' ? v.rows.map((r) => r.hash) : [];
+	};
+	const next = () => {
+		const v = model.view();
+		if (v?.kind !== 'match') throw new Error(`pantalla ${v?.kind}`);
+		return v.next;
+	};
+	// Primero el buen match (b), después el resto de mejor a peor (a, c).
+	assert.deepEqual(hashes(), ['b']);
+	next().onclick();
+	assert.equal(state().pos, 1);
+	assert.deepEqual(hashes(), ['a']);
+	next().onclick();
+	assert.deepEqual(hashes(), ['c']);
+	assert.equal(next().disabled, true);
+	assert.equal(next().small, 'No hay más opciones');
+});
+
+test('"Volver a": vuelve al paso anterior y limpia lo elegido después', async () => {
+	const { model, state } = setup([opt('a', 1, { reads: { subsEs: true } })]);
+	assert.equal(model.back(), null);
+	click(model.view(), 'net-normal');
+	assert.deepEqual([model.back()?.id, model.back()?.label], ['crumb-net', 'Conexión normal']);
+	click(model.view(), 'lat-no');
+	await flush();
+	const b = model.back();
+	assert.deepEqual([b?.id, b?.label], ['crumb-lat', 'Audio original']);
+	b?.onclick();
 	assert.equal(state().step, 'lat');
 	assert.equal(state().lat, null);
 	assert.deepEqual(state().found, []);
@@ -175,7 +202,7 @@ test('por torrent (desktop): sin TorBox salta el modo; con latino, calidad y bú
 	assert.deepEqual(opened, ['1080p']);
 	assert.deepEqual(reads, ['a', 'b']);
 	assert.equal(model.view(), null);
-	assert.deepEqual(model.crumbs()?.items.map((i) => i.label), ['Torrent', 'Audio latino', '1080p']);
+	assert.deepEqual(model.back()?.label, '1080p');
 });
 
 test('latino: leídas todas y ninguna latina ni de España → vuelve al audio con el aviso y "Ver todas" (#82)', async () => {

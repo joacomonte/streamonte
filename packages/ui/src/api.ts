@@ -32,7 +32,9 @@ export interface Api {
 	};
 	title: {
 		details(kind: Kind, id: string): Promise<TitleDetails>;
-		similar(kind: Kind, imdb: string): Promise<SimilarItem[]>;
+		/** Los que comparten los subgéneros de IMDb (`interests`, los que muestra la ficha): más compartidos primero, después
+		 * más populares. Sin subgéneros: el desktop cae a las recomendaciones de TMDB; la web devuelve vacío. */
+		similar(kind: Kind, imdb: string, interests: string[]): Promise<SimilarItem[]>;
 		episodes(id: string, season: number): Promise<Episode[]>;
 		/** `quick`: sin ir a IMDb (rápido; para los detalles de la tarjeta). La web lo ignora. */
 		seasonRatings(imdb: string, quick?: boolean): Promise<SeasonRatings>;
