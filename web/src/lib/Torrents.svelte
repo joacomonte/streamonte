@@ -32,6 +32,7 @@
 	import { getApi } from '$ui/context.ts';
 	import OptionsList from '$ui/options/OptionsList.svelte';
 	import { emptyLoad, loadOptions, type OptionsLoad } from '$ui/options/options-load.ts';
+	import { optionInfo } from '$ui/options/info.ts';
 	import { bestText, hdrText, heavyText, langTags, noMatches, qualityOf, readButton, resKey, resLabel, TipBook, type DockButton, type OptionRowView } from '$ui/options/row.ts';
 	import NativeSubs from '$ui/subs/NativeSubs.svelte';
 	import type { NativeTrack } from '$ui/subs/native-view.ts';
@@ -335,7 +336,10 @@
 			quality: qualityOf(t.source, t.release, `qinfo-${t.hash}`, tr),
 			// Como ▶ del desktop en TorBox: el mismo botón verde neu en todas las filas (2026-12-01; antes azul en los buenos matches y
 			// gris en el resto).
-			action: { kind: 'play', id: `copy-${t.hash}`, tone: 'torbox', state: c ?? 'idle', label, title: label, onclick: () => copyLink(t), bg: null, dock }
+			action: { kind: 'play', id: `copy-${t.hash}`, tone: 'torbox', state: c ?? 'idle', label, title: label, onclick: () => copyLink(t), bg: null, dock },
+			// Todas están en la caché de TorBox; las pistas, si ya se leyeron.
+			info: () => optionInfo(t, { audios: k?.audios ?? null, subsInside: k ? k.subs : null,
+				rows: { network: [{ label: 'TorBox', value: tr('En caché: se ve al instante desde sus servidores') }] } }, tr)
 		};
 	}
 	/** Pide el link en el toque; si hay inglés y latino, pregunta antes de copiar. */

@@ -5,12 +5,15 @@
 	import Icon from '../components/Icon.svelte';
 	import type { IconName } from '../components/icons.ts';
 	import { t } from '../i18n/runtime.ts';
+	import OptionInfo from './OptionInfo.svelte';
 	import { since } from './since.ts';
 	import type { OptionRowView, Tip, Verdict } from './row.ts';
 
 	let { row }: { row: OptionRowView } = $props();
 	const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const a = $derived(row.action);
+	/** Hoja con los datos del torrent (el "?"); se monta solo abierta. */
+	let infoOpen = $state(false);
 </script>
 
 {#snippet ic(name: IconName, size: number)}<span class="ico" aria-hidden="true"><Icon {name} {size} /></span>{/snippet}
@@ -58,6 +61,8 @@
 			{:else}
 				<button id={row.quality.id} type="button" class="cat-quality-unknown" title={row.quality.tip}>{@render ic('info', 13)}{t('Calidad sin dato')}</button>
 			{/if}
+			<button id="opt-info-{row.hash}" type="button" class="cat-info-q" aria-label={t('Ver todos los datos del torrent')} title={t('Datos del torrent')} aria-haspopup="dialog"
+				onclick={(e) => { e.stopPropagation(); infoOpen = true; }}>?</button>
 		</span>
 		{#if row.nofit}<span class="cat-nofit" title={row.nofit.title}>{@render ic('ban', 12)}{row.nofit.text}</span>{/if}
 	</span>
@@ -138,4 +143,5 @@
 			</span>
 		{/if}
 	</span>
+	{#if infoOpen}<OptionInfo id="opt-info-dlg-{row.hash}" info={row.info()} open onclose={() => (infoOpen = false)} />{/if}
 </li>

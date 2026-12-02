@@ -28,7 +28,7 @@
 .cat-size-cell { display: grid; gap: 2px; min-width: 0; }
 /* La destacada del resultado (`OptionsList lead`, la de "Siguiente mejor opción") es más grande pero hundida como las demás
    (2026-12-01); si es buen match, con el eyebrow "— Mejor opción" adentro. En "Ver toda la lista" todas van iguales: ahí la
-   etiqueta no se muestra. El ▶ verde sigue elevado encima. */
+   etiqueta no se muestra. El ▶ dorado sigue elevado encima. */
 .cat-opt.best { position: relative; }
 .cat-options:not(.lead) .cat-best-tags { display: none; }
 .cat-options.lead > .cat-opt:first-child {
@@ -38,17 +38,18 @@
 .cat-options.lead > .cat-opt:first-child .cat-size { font-size: 22px; }
 .cat-options.lead > .cat-opt:not(:first-child) .cat-size { color: rgb(255 255 255 / 0.88); }
 .cat-best-tags { position: absolute; top: 16px; left: 18px; z-index: 1; display: flex; align-items: center; gap: 6px; }
-.cat-best-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--green); }
-.cat-best-tag::before { content: ''; width: 14px; height: 2px; border-radius: 2px; background: var(--green); }
+.cat-best-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--nu-solid); }
+.cat-best-tag::before { content: ''; width: 14px; height: 2px; border-radius: 2px; background: var(--nu-solid); }
 /* Fila de opción (2026-11-16): etiquetas chicas junto al peso, "Analizar" recomendado y ▶ con menú. */
 .cat-size-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cat-tag { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border-radius: 5px; font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
   color: var(--muted); border: 1px solid var(--border-strong); cursor: help; }
 .cat-tag.cat-res { color: var(--muted); border-color: var(--border-strong); }
 .cat-tag.cat-hdr { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); }
-/* Idioma ya sabido junto a TORBOX (2026-11-18, design/opciones-acciones/variantes-v6.html): verde trae, gris no. */
+/* Idioma ya sabido junto a TORBOX (2026-11-18, design/opciones-acciones/variantes-v6.html): dorado trae (2026-12-02, antes
+   verde), gris no. */
 .cat-tag.cat-lang { gap: 3px; }
-.cat-tag.cat-lang.ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, transparent); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.cat-tag.cat-lang.ok { color: var(--nu-solid); border-color: color-mix(in srgb, var(--nu-solid) 55%, transparent); background: color-mix(in srgb, var(--nu-solid) 10%, transparent); }
 .cat-tag.cat-lang.no { color: var(--dim); border-color: var(--border-strong); }
 
 /* Lo que falta saber del idioma: cápsula con 1 o 2 botones junto al ▶. */
@@ -132,21 +133,22 @@
 .cat-tag.cat-failed-before { color: var(--red, #e5484d); border-color: color-mix(in srgb, var(--red, #e5484d) 45%, transparent); }
 /* TORBOX: dato fijo en blanco y negro, igual que HDR (2026-11-18). */
 .cat-tag.cat-torbox { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); background: none; }
-/* ▶ de una opción en TorBox (2026-12-01): disco verde neumórfico que flota sobre la card, sin pulso ni halo verde. Degradé
-   diagonal (claro arriba-izquierda → oscuro abajo-derecha), filo fino más claro del mismo verde, bisel interno (brillo arriba,
-   sombra abajo), sombra oscura grande y difusa abajo-derecha y luz tenue arriba-izquierda sobre el carbón. Ícono oscuro (más
-   contraste que el blanco sobre este verde). Al tocar, se hunde. Igual en todas las filas. */
+/* ▶ de una opción en TorBox (2026-12-01; dorado 2026-12-02, antes verde): disco neumórfico del ámbar del primario
+   (`--nu-solid`) que flota sobre la card, sin pulso ni halo. Degradé diagonal (claro arriba-izquierda → oscuro abajo-derecha),
+   filo fino más claro, bisel interno (brillo arriba, sombra abajo), sombra oscura grande y difusa abajo-derecha y luz tenue
+   arriba-izquierda sobre el carbón. Ícono oscuro (`--nu-solid-fg`, como `.nu-solid`). Al tocar, se hunde. Igual en todas las filas. */
 .cat-play.torbox {
-  background: linear-gradient(145deg, #86f3b2 0%, var(--green) 42%, #1f9e52 100%);
-  color: #0b2414;
-  box-shadow: inset 0 0 0 1.5px rgb(190 255 215 / 0.55), inset 0 2px 3px rgb(255 255 255 / 0.4), inset -2px -4px 7px rgb(0 0 0 / 0.26),
+  --play-edge: color-mix(in srgb, var(--nu-solid-hover) 60%, white);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--nu-solid) 55%, white) 0%, var(--nu-solid) 42%, color-mix(in srgb, var(--nu-solid) 70%, black) 100%);
+  color: var(--nu-solid-fg);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--play-edge) 55%, transparent), inset 0 2px 3px rgb(255 255 255 / 0.4), inset -2px -4px 7px rgb(0 0 0 / 0.26),
     12px 16px 30px rgb(0 0 0 / 0.72), 4px 6px 10px rgb(0 0 0 / 0.5), -9px -9px 22px rgb(255 255 255 / 0.075);
 }
 .cat-play.torbox:hover:not(:disabled) { transform: translateY(-1px);
-  box-shadow: inset 0 0 0 1.5px rgb(190 255 215 / 0.6), inset 0 2px 3px rgb(255 255 255 / 0.45), inset -2px -4px 7px rgb(0 0 0 / 0.26),
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--play-edge) 60%, transparent), inset 0 2px 3px rgb(255 255 255 / 0.45), inset -2px -4px 7px rgb(0 0 0 / 0.26),
     15px 20px 36px rgb(0 0 0 / 0.76), 5px 7px 12px rgb(0 0 0 / 0.5), -10px -10px 24px rgb(255 255 255 / 0.085); }
 .cat-play.torbox:active:not(:disabled) { transform: scale(0.96);
-  box-shadow: inset 0 0 0 1.5px rgb(190 255 215 / 0.35), inset 4px 5px 10px rgb(0 0 0 / 0.45), inset -2px -2px 5px rgb(255 255 255 / 0.2), 1px 2px 4px rgb(0 0 0 / 0.45); }
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--play-edge) 35%, transparent), inset 4px 5px 10px rgb(0 0 0 / 0.45), inset -2px -2px 5px rgb(255 255 255 / 0.2), 1px 2px 4px rgb(0 0 0 / 0.45); }
 /* TorBox (2026-11-18): opción que pide más Mbps que la conexión elegida. */
 .cat-tag.cat-heavy { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
 /* ---------- Opciones: badges de idioma con todos sus estados y globitos (2026-11-20) ---------- */
@@ -160,3 +162,40 @@
 .cat-tip::after { content: ''; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--tip-bg); }
 @keyframes tip { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 12% { opacity: 1; transform: translateY(-2px) scale(1.06); } 20% { transform: none; } 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .cat-tip { display: none; } }
+
+/* "?" de la fila (datos del torrent, `OptionInfo.svelte`): disco chico hundido con el grano del panel; se toca en 40 px. */
+.cat-info-q { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 2px; padding: 0; border: 0; border-radius: 50%; background: var(--nu-grain-img) 0 0 / 80px 80px, var(--nu-well); box-shadow: var(--nu-press-sm); color: rgb(255 255 255 / 0.5); font: 800 11px/1 var(--display); cursor: pointer; transition: color 0.2s, box-shadow 0.2s var(--out), transform 0.2s var(--out); }
+.cat-info-q::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+@media (hover: hover) { .cat-info-q:hover { color: var(--amber); } }
+.cat-info-q:active { box-shadow: var(--nu-press); transform: scale(0.92); }
+.cat-info-q:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+
+/* Hoja de datos del torrent: carbón que flota con grano; cada sección es un pozo hundido. */
+.sheet.oi-sheet { background: var(--nu-grain-img) 0 0 / 160px 160px, var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-float); }
+@media (min-width: 720px) { .sheet.oi-sheet { border-radius: calc(var(--nu-radius) + 14px); } }
+.oi-sheet header { border-bottom: 0; }
+.oi-sheet .body { padding-top: 4px; }
+.oi-sheet h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; }
+.oi-sec + .oi-sec { margin-top: 14px; }
+.oi-sec h3 { margin: 0 4px 6px; font-size: 11px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }
+.oi-well { display: grid; gap: 2px; margin: 0; padding: 6px; border-radius: calc(var(--nu-radius) + 6px); background: var(--nu-well); box-shadow: var(--nu-press); }
+.oi-row { display: grid; grid-template-columns: minmax(96px, 34%) 1fr auto; align-items: start; gap: 4px 12px; padding: 7px 8px; }
+.oi-row.cont { padding-top: 0; }
+.oi-row dt { color: var(--muted); font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+.oi-row dd { min-width: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 600; line-height: 1.45; color: rgb(255 255 255 / 0.9); font-variant-numeric: tabular-nums; }
+.oi-val { overflow-wrap: anywhere; white-space: pre-line; }
+.oi-row.cont .oi-val { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.oi-row dd.mono .oi-val { font: 500 11.5px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; color: rgb(255 255 255 / 0.78); max-height: 9em; overflow: auto; overscroll-behavior: contain; }
+.oi-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.oi-chip { padding: 2px 8px; border-radius: var(--r-xs); background: rgb(0 0 0 / 0.3); box-shadow: var(--nu-press-sm); color: rgb(255 255 255 / 0.82); font-size: 11.5px; font-weight: 700; }
+.oi-copy { position: relative; display: grid; place-items: center; width: 28px; height: 28px; margin: -3px 0; padding: 0; border: 0; border-radius: 50%; background: var(--nu-disc-face), var(--nu-bg); box-shadow: var(--nu-disc); color: var(--nu-disc-fg); cursor: pointer; transition: box-shadow 0.25s var(--out), transform 0.25s var(--out), color 0.2s; }
+.oi-copy::after { content: ''; position: absolute; inset: -6px; }
+@media (hover: hover) { .oi-copy:hover { box-shadow: var(--nu-disc-hover); color: var(--text); transform: translateY(-1px); } }
+.oi-copy:active { box-shadow: var(--nu-disc-press); transform: scale(0.94); }
+.oi-copy.ok { color: var(--amber); }
+.oi-copy:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .oi-row { grid-template-columns: 1fr auto; }
+  .oi-row dt { grid-column: 1 / -1; }
+  .oi-row.cont dt { display: none; }
+}

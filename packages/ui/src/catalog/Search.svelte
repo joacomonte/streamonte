@@ -98,12 +98,9 @@
 		open = false;
 		only = 'all';
 		onclear();
-		// Celu: suelta el foco y el buscador vuelve a la lupa; en pantallas anchas queda listo para escribir otra cosa.
-		if (matchMedia(NARROW).matches) input?.blur();
-		else input?.focus();
+		// Suelta el foco y el buscador vuelve a la lupa.
+		input?.blur();
 	}
-	/** El ancho en que se pliega en la lupa (el mismo corte que el panel de filtros). */
-	const NARROW = '(max-width: 720px)';
 	/** Lupa: abre el buscador y enfoca el input en el mismo toque (`flushSync`: el input tiene que estar a la vista para
 	 *  recibir el foco, y en iOS el teclado solo sale si el foco llega dentro del gesto). */
 	let grow = $state(false);
@@ -137,7 +134,7 @@
 	<button id="cat-search-open" type="button" class="lupa" aria-label={t('Buscar')} onclick={unfold}><Icon name="search" size={18} /></button>
 	<label class="search" class:grow onanimationend={() => (grow = false)}>
 		<span class="lead" aria-hidden="true">{#if busy}<span class="spin"></span>{:else}<Icon name="search" size={18} />{/if}</span>
-		<input bind:this={input} id="cat-q" type="search" placeholder={t('Título, actor/actriz o director')} autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded={show} aria-controls="cat-q-results" aria-autocomplete="list" value={st.q} {oninput} onfocus={() => ((focused = true), typed && (open = true))} onblur={() => (focused = false)} onkeydown={key} />
+		<input bind:this={input} id="cat-q" tabindex={folded ? -1 : 0} type="search" placeholder={t('Título, actor/actriz o director')} autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded={show} aria-controls="cat-q-results" aria-autocomplete="list" value={st.q} {oninput} onfocus={() => ((focused = true), typed && (open = true))} onblur={() => (focused = false)} onkeydown={key} />
 		{#if st.q || st.person}
 			<button id="cat-q-clear" type="button" class="clear-q nu-round" aria-label={t('Limpiar búsqueda')} onpointerdown={(e) => e.preventDefault()} onclick={clear}><Icon name="close" size={13} /></button>
 		{/if}
@@ -239,16 +236,15 @@
 	.search input::placeholder { color: var(--dim); }
 	/* Sin la cruz nativa: va la propia, igual en todos los navegadores. */
 	.search input::-webkit-search-cancel-button { display: none; }
-	/* Lupa: el buscador plegado (solo en celu), un cuadrado hundido del alto del input. */
+	/* Lupa: el buscador plegado, un cuadrado hundido del alto del input. Plegado, el input sigue enfocable a mano (Ctrl+F del
+	   desktop, `fill` de las escenas) pero invisible y fuera del Tab: al recibir el foco el panel lo despliega. */
 	.lupa { display: none; }
-	@media (max-width: 720px) {
-		.folded .search { display: none; }
-		.folded .lupa { display: grid; place-items: center; width: 100%; height: var(--search-h, 48px); padding: 0; border: 0; border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press); color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-		.lupa:active { color: var(--text); }
-		.lupa:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
-		/* Al abrirse desde la lupa, se despliega desde su cuadrado hacia la derecha. */
-		.search.grow { animation: grow 0.32s var(--out); }
-	}
+	.folded .search { position: absolute; top: 0; left: 0; width: 240px; opacity: 0; pointer-events: none; clip-path: inset(50%); }
+	.folded .lupa { display: grid; place-items: center; width: 100%; height: var(--search-h, 48px); padding: 0; border: 0; border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press); color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+	.lupa:active { color: var(--text); }
+	.lupa:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+	/* Al abrirse desde la lupa, se despliega desde su cuadrado hacia la derecha. */
+	.search.grow { animation: grow 0.32s var(--out); }
 	/* Cruz: botón redondo neu (`.nu-round`) chico. */
 	.clear-q { position: relative; width: 24px; height: 24px; margin-right: -3px; animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 	/* Se ve de 24px, se toca en 44px. */

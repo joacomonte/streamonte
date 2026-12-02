@@ -4,6 +4,7 @@
 import { LAT_BADGE } from '../audio.ts';
 import { QUALITY_STARS } from '../rank.ts';
 import type { LatState } from '../types.ts';
+import type { OptionInfo } from './info.ts';
 
 type Click = (ev: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
 
@@ -45,7 +46,7 @@ export type Action =
 	| {
 			kind: 'play';
 			id: string;
-			/** `torbox`: verde que late (desktop) · `ghost`: sin relleno (web, no es buen match). */
+			/** `torbox`: disco dorado (desktop y web) · `ghost`: sin relleno (web, no es buen match). */
 			tone: 'accent' | 'torbox' | 'ghost';
 			state: 'idle' | 'busy' | 'ok' | 'err';
 			label: string;
@@ -76,6 +77,8 @@ export type OptionRowView = {
 	nofit: { text: string; title: string } | null;
 	mid: { main: Mid | null; people: People | null } | null;
 	action: Action;
+	/** Datos del torrent para el "?" de la fila (`info.ts`); se arma recién al abrirlo. */
+	info: () => OptionInfo;
 };
 
 // ---------- resoluciones ----------
@@ -184,15 +187,15 @@ export type LangInput = {
 	best: boolean;
 	/** Recién leído en esta pantalla (sus globitos salen ya). */
 	fresh?: boolean;
-	/** Título del ES verde si se sabe de dónde salen (desktop: pistas leídas). */
+	/** Título del ES dorado si se sabe de dónde salen (desktop: pistas leídas). */
 	subsTitle?: string;
 	audioId: string;
 	onTap?: Click;
 };
-/** Idioma ya sabido, como badges junto al peso (única regla web ↔ desktop). Audio, pidiendo latino: LAT verde (confirmado o
+/** Idioma ya sabido, como badges junto al peso (única regla web ↔ desktop). Audio, pidiendo latino: LAT dorado (confirmado o
  * dicho en el nombre), LAT tachado (leído, sin latino), LAT? punteado (web latina) o "Probar manualmente". Con audio original,
  * LAT solo si está; y "Gallego" si es español de España en una película hablada en español. Subtítulos (no pidiendo latino):
- * ES verde (trae), ES gris (se leyó y no trae: se bajan aparte) o ES? punteado (sin leer). La mejor opción explica los suyos. */
+ * ES dorado (trae), ES gris (se leyó y no trae: se bajan aparte) o ES? punteado (sin leer). La mejor opción explica los suyos. */
 export function langTags(p: LangInput, tips: TipBook, tr: (s: string) => string): { audio: AudioTag | null; subs: SubsTag | null } {
 	const { hash, lat, want, best } = p;
 	const b = LAT_BADGE[lat];

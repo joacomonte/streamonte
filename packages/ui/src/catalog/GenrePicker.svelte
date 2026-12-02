@@ -255,11 +255,9 @@
 	/* Sacar el género: botón redondo neu (`.nu-round`). */
 	.clear { width: 32px; height: 32px; }
 	.trigger:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
-	/* Celu: el botón ocupa todo lo que le deja la fila (comparte con orden y votos), con el chevron al borde derecho. */
-	@media (max-width: 720px) {
-		.trigger { flex: 1; }
-		.trigger .lbl { flex: 1; }
-	}
+	/* El botón ocupa todo lo que le deja la fila (comparte con orden y votos), con el chevron al borde derecho. */
+	.trigger { flex: 1; }
+	.trigger .lbl { flex: 1; }
 
 	/* ── Capa: velo + hoja (celu) o desplegable (PC); mismo contenido ── */
 	.layer { position: fixed; inset: 0; z-index: 60; }

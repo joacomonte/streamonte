@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Panel de filtros del catálogo (2026-11-30, sacado de `Catalog.svelte`): buscador · cinta de estrenos · tipo con orden y
 	// votos a la derecha · géneros. Buscando queda solo el buscador; sin key de TMDB (`!st.filtered`) solo "En tendencia ahora".
-	// Celu (≤ 720 px, 2026-11-30, variante M "B a 40 px" de `/dev/filtros`): el buscador se pliega en una lupa al lado del
-	// tipo y se abre a todo el ancho al tocarla; géneros comparte fila con orden y votos; todo a 40 px.
+	// En todas las medidas (2026-12-02; antes solo celu, variante M "B a 40 px" de `/dev/filtros`): el buscador se pliega en
+	// una lupa al lado del tipo y se abre a todo el ancho al tocarla; géneros comparte fila con orden y votos (con lugar, ellos
+	// con rótulo); todo a 40 px.
 	// Neumórfico con grano y relieve grabado. No scrollea ni registra nada: cada cambio sale por un callback y `Catalog` decide
 	// qué hacer (volver arriba, registrar). Los datos y el estado viven en `store`.
 	import Icon from '../components/Icon.svelte';
@@ -66,27 +67,25 @@
 <!-- Sin "Limpiar": el género se saca en su selector y los votos se cambian en su menú. -->
 <div class="filters-panel nu-grain" class:q-open={qOpen} class:searching class:trending-only={trendingOnly}>
 	<Search {store} {onclear} {onquery} {onpick} {onopen} {href} bind:open={searchOpen} bind:focused={searchFocused} folded={!qOpen} />
-	{#if !searching && !trendingOnly}<Since {store} onset={onfilters} />{/if}
 	{#if !searching}
-		<div class="kind-row">
-			<div class="ks">
-				<Segmented id="cat-kind" label={t('Tipo')} items={KINDS} value={st.f.kind} {popped} onpick={(v) => ((popped = v), onfilters({ kind: v }))} />
-			</div>
-			{#if !trendingOnly}
-				<div class="kind-pills">
-					<PillMenu id="cat-sort" label={t('Orden')} items={SORT_VALUES} value={st.f.sort} onpick={(v) => onfilters({ sort: v })}>
-						{#snippet face()}<Icon name={sortOf(st.f.sort).icon} size={17} /><span class="lbl">{t(sortOf(st.f.sort).label)}</span><span class="cap" aria-hidden="true">{t(sortOf(st.f.sort).short)}</span>{/snippet}
-						{#snippet option(v)}<Icon name={sortOf(v).icon} size={16} />{t(sortOf(v).label)}{/snippet}
-					</PillMenu>
-					<PillMenu id="cat-votes" label={t('Votos')} items={VOTE_VALUES} value={VOTE_LEVELS[level].v} split onpick={(v) => onfilters({ votes: v })}>
-						{#snippet face()}{@render crowd(level)}<span id="votes-value" class="lbl ac-face ac-part">{t(VOTE_LEVELS[level].label)}</span><span class="cap" aria-hidden="true">{t(VOTE_LEVELS[level].short)}</span>{/snippet}
-						{#snippet option(v)}{@const i = VOTE_VALUES.indexOf(v)}{@render crowd(i)}<span class="opt-txt ac-face ac-part">{t(VOTE_LEVELS[i].label)}<small>{votesLabel(v)}</small></span>{/snippet}
-					</PillMenu>
-				</div>
-			{/if}
+		<div class="ks">
+			<Segmented id="cat-kind" label={t('Tipo')} items={KINDS} value={st.f.kind} {popped} onpick={(v) => ((popped = v), onfilters({ kind: v }))} />
 		</div>
 	{/if}
-	{#if !searching && !trendingOnly}<GenrePicker {store} onpick={ongenre} />{/if}
+	{#if !searching && !trendingOnly}
+		<Since {store} onset={onfilters} />
+		<div class="pick-bar">
+			<GenrePicker {store} onpick={ongenre} />
+			<PillMenu id="cat-sort" label={t('Orden')} tip={t(sortOf(st.f.sort).label)} items={SORT_VALUES} value={st.f.sort} onpick={(v) => onfilters({ sort: v })}>
+				{#snippet face()}<Icon name={sortOf(st.f.sort).icon} size={17} /><span class="lbl">{t(sortOf(st.f.sort).label)}</span>{/snippet}
+				{#snippet option(v)}<Icon name={sortOf(v).icon} size={16} />{t(sortOf(v).label)}{/snippet}
+			</PillMenu>
+			<PillMenu id="cat-votes" label={t('Votos')} tip={t(VOTE_LEVELS[level].label)} items={VOTE_VALUES} value={VOTE_LEVELS[level].v} split onpick={(v) => onfilters({ votes: v })}>
+				{#snippet face()}{@render crowd(level)}<span id="votes-value" class="lbl ac-face ac-part">{t(VOTE_LEVELS[level].label)}</span>{/snippet}
+				{#snippet option(v)}{@const i = VOTE_VALUES.indexOf(v)}{@render crowd(i)}<span class="opt-txt ac-face ac-part">{t(VOTE_LEVELS[i].label)}<small>{votesLabel(v)}</small></span>{/snippet}
+			</PillMenu>
+		</div>
+	{/if}
 	{#if !searching && trendingOnly}
 		<span id="cat-trending" class="trending">{t('En tendencia ahora')}</span>
 		{#if onneedskey}
@@ -110,64 +109,52 @@
 		--chip-raise: inset 0 1px 0 rgb(255 255 255 / 0.06), 3px 4px 8px rgb(0 0 0 / 0.45), 1px 1px 2px rgb(0 0 0 / 0.4), -2px -2px 6px rgb(255 255 255 / 0.025);
 		--chip-raise-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 4px 6px 11px rgb(0 0 0 / 0.5), 1px 2px 3px rgb(0 0 0 / 0.4), -3px -3px 8px rgb(255 255 255 / 0.03);
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
+		gap: 8px;
 		margin: 6px 0 22px;
-		padding: 14px;
-		border-radius: calc(var(--nu-radius) + 14px);
+		padding: 10px;
+		border-radius: calc(var(--nu-radius) + 10px);
 		background: var(--nu-tile), var(--nu-bg);
 		box-shadow: var(--nu-float);
 	}
-	/* Canal hundido del tipo; la pastilla elevada se desliza adentro (`Segmented`). Canal = radio del hijo + su padding. */
-	.ks { display: flex; padding: 5px; border-radius: calc(var(--nu-radius) + 5px); background: var(--nu-well); box-shadow: var(--nu-press); }
-	/* Tipo + orden y votos: los botones del alto del canal (58 + 2×5 = 68 px); el tipo se achica para dejarles lugar. */
-	.kind-row { display: flex; align-items: center; gap: 10px; min-width: 0; container-type: inline-size; }
-	.kind-row > .ks { flex: 1 1 auto; min-width: 0; }
-	.kind-pills { display: flex; flex: none; gap: 10px; }
-	.kind-pills :global(.trig) { justify-content: center; width: 68px; height: 68px; padding: 0; gap: 0; border-radius: calc(var(--nu-radius) + 5px); color: var(--muted); }
-	.kind-pills :global(.trig .chev) { display: none; }
-	.kind-pills :global(#cat-votes .crowd svg) { width: 11px; height: 11px; }
-	/* Rótulo de orden y votos: solo para lectores salvo que la fila tenga lugar (≥ 760 px = tipo cómodo + los dos con
-	   rótulo); antes de cortarse pasa a solo ícono. `font-size: 0`: el degradé recortado de la cara igual lo pintaba. */
-	.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-size: 0; }
-	/* Solo ícono: ícono arriba y rótulo corto abajo (`.cap`, solo visual; el nombre accesible sigue en `.lbl`). Color
-	   opaco: tapa el degradé recortado de la cara. */
-	.kind-pills :global(.trig .face) { flex-direction: column; gap: 5px; max-width: 100%; }
-	.cap { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; padding: 1px 2px; box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; font-size: 10.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-align: center; color: var(--muted); }
-	@container (min-width: 760px) {
-		.kind-pills :global(.trig) { width: auto; gap: 9px; padding: 0 18px; font-size: 14px; color: var(--text); }
-		.kind-pills :global(.trig .face) { flex-direction: row; gap: inherit; }
-		.lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: inherit; }
-		.cap { display: none; }
+	/* Textura de los botones del panel (tipo, orden, votos, géneros): el mismo grano del panel (`.nu-grain`), como capa de
+	   fondo sobre la cara del elevado. */
+	.filters-panel :global(:is(.seg-thumb, .trig, .trigger).nu-lift) {
+		background: var(--nu-grain-img) 0 0 / 160px 160px, var(--nu-tile), var(--nu-bg);
 	}
-	/* Celu: una grilla de 4 columnas, todo a 40 px. Lupa + tipo · cinta · géneros + orden + votos; con el buscador abierto
-	   (`.q-open`) la lupa se estira a toda la fila y el tipo baja a la suya. Buscando, solo el buscador. Orden y votos son
-	   cuadraditos solo ícono y el tipo va sin íconos, así "Películas"/"Series" entran sin cortarse. */
-	@media (max-width: 720px) {
-		.filters-panel {
-			--search-h: 40px;
-			grid-template-columns: 40px minmax(0, 1fr) 40px 40px;
-			grid-template-areas: 'q ks ks ks' 'since since since since' 'genre genre sort votes';
-			gap: 8px;
-			padding: 10px;
-			border-radius: calc(var(--nu-radius) + 10px);
-		}
-		.filters-panel.q-open { grid-template-areas: 'q q q q' 'ks ks ks ks' 'since since since since' 'genre genre sort votes'; }
-		.filters-panel.trending-only { grid-template-areas: 'q ks ks ks'; }
-		.filters-panel.trending-only.q-open { grid-template-areas: 'q q q q' 'ks ks ks ks'; }
-		.filters-panel.searching { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'q'; }
-		.kind-row, .kind-pills { display: contents; }
-		.filters-panel :global(.finder) { grid-area: q; }
-		.filters-panel :global(.since) { grid-area: since; }
-		.ks { grid-area: ks; padding: 4px; border-radius: calc(var(--nu-radius) + 4px); }
-		.kind-pills :global(#cat-sort) { grid-area: sort; }
-		.kind-pills :global(#cat-votes) { grid-area: votes; }
-		.filters-panel :global(.pick-row) { grid-area: genre; }
-		.trending, .tmdb-cta { grid-column: 1 / -1; }
-		.kind-pills :global(.trig) { width: 40px; height: 40px; }
-		.cap { display: none; }
-		.kind-row :global(.seg-in svg) { display: none; }
-		.kind-row :global(.seg button) { min-height: 32px; padding: 0 4px; font-size: 14px; }
+	/* Una sola grilla de 4 columnas en todas las medidas, todo a 40 px: lupa + tipo · cinta · géneros + orden + votos. Con el
+	   buscador abierto (`.q-open`) la lupa se estira a toda la fila y el tipo baja a la suya. Buscando, solo el buscador. */
+	.filters-panel {
+		--search-h: 40px;
+		grid-template-columns: 40px minmax(0, 1fr) 40px 40px;
+		grid-template-areas: 'q ks ks ks' 'since since since since' 'bar bar bar bar';
+	}
+	.filters-panel.q-open { grid-template-areas: 'q q q q' 'ks ks ks ks' 'since since since since' 'bar bar bar bar'; }
+	.filters-panel.trending-only { grid-template-areas: 'q ks ks ks'; }
+	.filters-panel.trending-only.q-open { grid-template-areas: 'q q q q' 'ks ks ks ks'; }
+	.filters-panel.searching { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'q'; }
+	.filters-panel :global(.finder) { grid-area: q; }
+	.filters-panel :global(.since) { grid-area: since; }
+	/* Géneros + orden + votos. Angosta: géneros llena la fila y orden y votos son cuadraditos solo ícono. Con lugar (container
+	   query sobre la fila, no el viewport: el panel no puede ser el contenedor porque contendría el fondo `fixed` del buscador):
+	   géneros a su ancho a la izquierda y orden y votos con ícono + rótulo a la derecha. */
+	.pick-bar { grid-area: bar; display: flex; align-items: center; gap: 8px; min-width: 0; container-type: inline-size; }
+	.pick-bar :global(.pick-row) { flex: 1 1 0; }
+	.trending, .tmdb-cta { grid-column: 1 / -1; }
+	/* Canal hundido del tipo; la pastilla elevada se desliza adentro (`Segmented`). Canal = radio del hijo + su padding.
+	   Sin íconos, así "Películas"/"Series" entran sin cortarse. */
+	.ks { grid-area: ks; display: flex; padding: 4px; border-radius: calc(var(--nu-radius) + 4px); background: var(--nu-well); box-shadow: var(--nu-press); }
+	.ks :global(.seg-in svg) { display: none; }
+	.ks :global(.seg button) { min-height: 32px; padding: 0 4px; font-size: 14px; }
+	/* Orden y votos: cuadraditos solo ícono; el nombre accesible va en `.lbl` y el tooltip en el `title` del botón. */
+	.pick-bar :global(:is(#cat-sort, #cat-votes)) { justify-content: center; width: 40px; height: 40px; padding: 0; gap: 0; border-radius: calc(var(--nu-radius) + 5px); color: var(--muted); }
+	.pick-bar :global(:is(#cat-sort, #cat-votes) .chev) { display: none; }
+	.pick-bar :global(#cat-votes .crowd svg) { width: 11px; height: 11px; }
+	/* Rótulo: solo para lectores en la fila angosta. `font-size: 0`: el degradé recortado de la cara igual lo pintaba. */
+	.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-size: 0; }
+	@container (min-width: 520px) {
+		.pick-bar :global(.pick-row) { flex: 0 1 auto; margin-right: auto; }
+		.pick-bar :global(:is(#cat-sort, #cat-votes)) { width: auto; gap: 8px; padding: 0 14px 0 12px; color: var(--text); }
+		.lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: inherit; }
 	}
 	.crowd { display: inline-flex; gap: 1px; color: var(--amber); }
 	.crowd > span { display: flex; }

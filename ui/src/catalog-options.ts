@@ -6,7 +6,9 @@ import * as core from './core.ts';
 import { closeWizard, originalAudio, play } from './audio-picker.ts';
 import { setStatus } from './dom.ts';
 import { t as tr } from './i18n.ts';
-import { ago, humanBytes, mbps, nf, nf1 } from '$ui/format.ts';
+import { ago, clock, humanBytes, mbps, nf, nf1 } from '$ui/format.ts';
+import { infoDate, optionInfo, type InfoRow, type OptionInfo } from '$ui/options/info.ts';
+import { option as optionOf } from './tauri-adapt.ts';
 import { playbackText } from './format.ts';
 import { healthCalibration, notePrediction, speedOf, TRACKER_MIN, trackPlayback } from './health-store.ts';
 import { live } from './live.svelte.ts';
@@ -762,7 +764,45 @@ export function rowView(c: Candidate, best = false): OptionRowView {
 		// En TorBox se ve desde sus servidores: salud, seeds y bajar de fondo no aplican. Viéndose por TorBox: solo su estado.
 		mid: tbIdle ? null : { main, people: inTorbox.has(hash) && !(pbStatus && !pb?.stream && pb) ? null : people },
 		action: playButtons(c, acts),
+		info: () => infoOf(c),
 	};
+}
+
+/** Datos del torrent para el "?" de la fila: lo del nombre y la fuente (`optionInfo`) más lo que se midió en esta compu. */
+function infoOf(c: Candidate): OptionInfo {
+	const hash = c.info_hash;
+	const libs = rowsOf(hash);
+	const lib = libs.find((e) => e.live) ?? libs[0];
+	const m = lib?.live ?? null;
+	const sc = lib?.scrape ?? null;
+	const deep = counted.get(hash);
+	const q = quick.get(hash);
+	const swarm = (x: { seeds: number; peers: number }): string => tr('{seeds} seeds de {peers} conectados', { seeds: x.seeds, peers: x.peers });
+	const rows = (...r: (InfoRow | false | null | undefined)[]): InfoRow[] => r.filter((x): x is InfoRow => !!x);
+	return optionInfo(optionOf(c, torboxSpanishSubs), {
+		audios: m?.audio?.map((a) => ({ language: a.lang ?? '?', title: a.title ?? '', detail: [a.codec, a.channels ? tr('{n} canales', { n: a.channels }) : null, a.default ? tr('por defecto') : null].filter(Boolean).join(' · ') })) ?? null,
+		subsInside: lib?.native_subs ? lib.native_subs.length : null,
+		trackers: c.trackers,
+		magnet: lib?.magnet ?? null,
+		rows: {
+			video: rows(m?.duration_secs != null && { label: tr('Duración'), value: clock(m.duration_secs) }, m?.fps != null && { label: tr('Cuadros por segundo'), value: nf(m.fps) }),
+			network: rows(
+				c.seeders_declared != null && c.seeders != null && { label: tr('Seeders según la fuente'), value: nf(c.seeders_declared) },
+				sc && { label: tr('Trackers'), value: tr('{a} seeders · {b} leechers · {c} completas ({n} trackers respondieron)', { a: sc.seeders, b: sc.leechers, c: sc.completed, n: sc.trackers_ok }) },
+				q && { label: tr('Prueba rápida'), value: q.reached ? swarm(q) : tr('Nadie respondió') },
+				deep && { label: tr('Test a fondo'), value: deep.reached ? swarm(deep) : tr('Nadie respondió') },
+				m && { label: tr('Velocidad medida'), value: tr('{a} promedio · {b} máxima, en {s} s', { a: mbps(m.avg_speed_bps), b: mbps(m.max_speed_bps), s: Math.round(m.measured_secs) }) },
+				m && { label: tr('Al medir'), value: swarm(m) },
+				inTorbox.has(hash) && { label: 'TorBox', value: tr('En caché: se ve al instante desde sus servidores') },
+			),
+			dates: rows(
+				lib && { label: tr('Agregado a la biblioteca'), value: infoDate(lib.added_at) },
+				m && { label: tr('Medido'), value: infoDate(m.measured_at) },
+				sc && { label: tr('Trackers consultados'), value: infoDate(sc.scraped_at) },
+				testedAt.has(hash) && { label: tr('Test a fondo'), value: infoDate(testedAt.get(hash) ?? '') },
+			),
+		},
+	}, tr);
 }
 
 /** Bajar de fondo (círculo chico) y ▶. Con `acts` (lo que falta saber del idioma), van en una cápsula junto al ▶.

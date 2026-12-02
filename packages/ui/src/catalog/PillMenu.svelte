@@ -11,6 +11,8 @@
 		id: string;
 		/** Nombre accesible del menú (y de la pastilla, si su cara no alcanza). */
 		label: string;
+		/** Tooltip de la pastilla (p. ej. el valor elegido cuando la cara es solo un ícono). */
+		tip?: string;
 		items: V[];
 		value: V;
 		onpick: (v: V) => void;
@@ -22,7 +24,7 @@
 		 *  parpadean cada una con su retraso `--d`). Los textos de las partes ponen su `.ac-face`. */
 		split?: boolean;
 	}
-	let { id, label, items, value, onpick, face, option, split = false }: Props = $props();
+	let { id, label, tip, items, value, onpick, face, option, split = false }: Props = $props();
 
 	let open = $state(false);
 	let btn = $state<HTMLButtonElement>();
@@ -82,7 +84,7 @@
 
 <svelte:window onpointerdown={outside} onkeydown={onwinkey} onresize={() => open && place()} onscrollcapture={() => open && place()} />
 
-<button bind:this={btn} {id} type="button" class="trig nu-lift" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? `${id}-menu` : undefined} onclick={() => (open ? close() : show())}>
+<button bind:this={btn} {id} type="button" class="trig nu-lift" title={tip} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? `${id}-menu` : undefined} onclick={() => (open ? close() : show())}>
 	<span class="face" class:ac-face={!split} class:split>{@render face()}</span>
 	<span class="chev" class:up={open}><Icon name="chev" size={16} /></span>
 </button>

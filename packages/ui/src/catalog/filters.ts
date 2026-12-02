@@ -13,18 +13,17 @@ export const KINDS: { v: Kind; label: string; icon: IconName }[] = [
 	{ v: 'movie', label: 'Películas', icon: 'film' },
 	{ v: 'tv', label: 'Series', icon: 'tv' }
 ];
-/** `short`: rótulo corto bajo el ícono cuando la pastilla queda solo ícono (catálogo angosto). */
-export const SORTS: { v: Sort; label: string; short: string; icon: IconName }[] = [
-	{ v: 'rating', label: 'Mejor puntaje', short: 'Puntaje', icon: 'star' },
-	{ v: 'popular', label: 'Más populares', short: 'Populares', icon: 'flame' }
+export const SORTS: { v: Sort; label: string; icon: IconName }[] = [
+	{ v: 'rating', label: 'Mejor puntaje', icon: 'star' },
+	{ v: 'popular', label: 'Más populares', icon: 'flame' }
 ];
 /** Idioma original del catálogo: fijo en inglés o español (2026-11-23, al sacar la hoja de filtros avanzados). */
 export const LANGUAGES = ['en', 'es'];
-/** Votos de IMDb: los 3 niveles (pastilla de votos del catálogo); `short` como en `SORTS`. */
-export const VOTE_LEVELS: { v: number; label: string; short: string }[] = [
-	{ v: 1000, label: 'De nicho', short: 'De nicho' },
-	{ v: 10000, label: 'Conocidas', short: 'Conocidas' },
-	{ v: 100000, label: 'Muy populares', short: 'Populares' }
+/** Votos de IMDb: los 3 niveles (pastilla de votos del catálogo). */
+export const VOTE_LEVELS: { v: number; label: string }[] = [
+	{ v: 1000, label: 'De nicho' },
+	{ v: 10000, label: 'Conocidas' },
+	{ v: 100000, label: 'Muy populares' }
 ];
 /** Nivel más cercano (en escala logarítmica) a una cantidad de votos: lo guardado con valores viejos (0, 5k, 25k…) cae en uno. */
 export const nearestLevel = (votes: number): number => {

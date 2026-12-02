@@ -56,8 +56,4 @@
 	.seg-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.seg-in.pop { animation: seg-pop 0.45s var(--ease), ac-struggle 0.7s linear backwards; }
 	@keyframes seg-pop { 30% { transform: scale(1.14, 0.86); } 55% { transform: scale(0.94, 1.08); } 80% { transform: scale(1.03, 0.98); } }
-	@media (max-width: 720px) {
-		button { font-size: 16px; }
-		.seg-in { gap: 8px; }
-	}
 </style>

@@ -573,6 +573,8 @@
 	.railwrap { position: relative; margin: -16px -16px -36px; }
 	.rail { display: flex; align-items: flex-start; gap: 28px; padding: 18px 16px 42px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; }
 	.rail::-webkit-scrollbar { display: none; }
+	/* Touch: scroll libre con la inercia y el rebote nativos (iOS rebota, Android estira), sin imán de a una carta. */
+	@media (hover: none) and (pointer: coarse) { .rail { scroll-snap-type: none; } }
 	button { font: inherit; cursor: pointer; }
 	/* Foco ámbar (le gana al azul global de `.nu-solid` / `.nu-round`). */
 	.recent :focus-visible, .toast :focus-visible { outline: 2px solid var(--nu-solid); outline-offset: 3px; }
