@@ -78,6 +78,19 @@
     return () => node.remove();
   }
 
+  /** Lo que baja de fondo va antes de la píldora de la barra (`#top-bg-host`), no adentro con el botón. */
+  function toBgHost(node: HTMLElement): () => void {
+    document.getElementById('top-bg-host')?.after(node);
+    return () => node.remove();
+  }
+  /** El botón es solo ícono y contador (2026-12-09): lo bajado, la caché y la velocidad van en el tooltip. */
+  const btnTitle = $derived([
+    tr('Lo descargado, lo que se reproduce o baja de fondo, y limpieza'),
+    downloaded >= MB ? tr('· {a} bajados', { a: humanBytes(downloaded) }) : '',
+    cache && cache.bytes >= MB ? tr('· {a} de caché', { a: humanBytes(cache.bytes) }) : '',
+    transfer.length ? `· ↓ ${mbps(transferBps)}` : ''
+  ].filter(Boolean).join(' '));
+
   onMount(() => {
     void refreshCache();
     const timer = setInterval(refreshCache, 30_000);
@@ -108,7 +121,7 @@
 {/snippet}
 
 {#if bg}
-  <span id="top-bg" class="top-bg">
+  <span id="top-bg" class="top-bg" {@attach toBgHost}>
     <span class="top-bg-info" title={tr('Bajando de fondo: {a} · {pct} %{b}', { a: title(bg.key), pct: bgPct, b: bg.speed_bps > 0 ? ` · ${mbps(bg.speed_bps)}` : '' })}>
       {@html icon('download', 14).outerHTML}<span class="top-bg-name">{title(bg.key)}</span><b>{bgPct} %</b>
       {#if background.length > 1}<span class="top-bg-more">+{background.length - 1}</span>{/if}
@@ -119,11 +132,8 @@
   </span>
 {/if}
 
-<button id="btn-downloads" class="top-btn" class:active={open} bind:this={btn} aria-haspopup="dialog" aria-expanded={open}
-  title={tr('Lo descargado, lo que se reproduce o baja de fondo, y limpieza')} onclick={toggle}>{tr('Descargas')}<span
-    id="downloads-size" class="top-size" hidden={downloaded < MB}>{tr('· {a} bajados', { a: humanBytes(downloaded) })}</span><span
-    id="downloads-cache" class="top-size" hidden={!cache || cache.bytes < MB}>{cache ? tr('· {a} de caché', { a: humanBytes(cache.bytes) }) : ''}</span><span
-    id="downloads-speed" class="top-speed" hidden={!transfer.length}>↓ {mbps(transferBps)}</span><span
+<button id="btn-downloads" class="dseg" class:active={open} bind:this={btn} aria-haspopup="dialog" aria-expanded={open}
+  aria-label={tr('Descargas')} title={btnTitle} onclick={toggle}>{@html icon('download', 15).outerHTML}<span
     id="downloads-badge" class="top-badge" hidden={!running.length}>{running.length}</span></button>
 
 <div id="top-dl" class="top-dl" class:waiting={transferPct === 0} role="progressbar" aria-label={tr('Descargando')} aria-valuenow={transferPct}

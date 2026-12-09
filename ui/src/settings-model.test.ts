@@ -54,13 +54,11 @@ test('cada guardado llama a su comando', async () => {
 test('loadSettings arma el estado desde config, keys, addons y reproductores', async () => {
 	const s = await loadSettings({
 		apiKeys: () => Promise.resolve([{ service: 'tmdb', configured: true }]),
-		config: () => Promise.resolve({ engine: { incoming: true, upnp: false, announce_early: true }, player: { equalizer: 'flat', equalizer_intensity: 80 } } as Raw.Config),
+		config: () => Promise.resolve({ engine: { incoming: true, upnp: false, announce_early: true } } as Raw.Config),
 		catalogAddons: () => Promise.resolve([{ id: 'latteam', enabled: true }, { id: 'x', enabled: false }] as Raw.AddonView[]),
 		playersStatus: () => Promise.resolve({ mpv: null, vlc: true, can_install_mpv: true })
 	});
 	assert.deepEqual(s.net, { incoming: true, upnp: false, announce: true });
-	assert.equal(s.eq, 'flat');
-	assert.equal(s.eqIntensity, 80);
 	assert.equal(s.latteamOn, true);
 	assert.equal(s.keys.length, 1);
 });

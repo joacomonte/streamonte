@@ -279,10 +279,17 @@ pub struct PlayerConfig {
     pub use_app_profile: bool,
     /// uosc + thumbfast (FR-35).
     pub modern_ui: bool,
-    /// Ecualizador de mpv (2026-11-17, Ajustes): por defecto el "cine" que venía fijo.
+    /// Ecualizador de mpv (2026-11-17; menú Audio de la barra desde 2026-12-09): por defecto "voces".
     pub equalizer: Equalizer,
     /// Intensidad del ecualizador en % (0–[`EQ_MAX_INTENSITY`]): escala las ganancias del preset.
     pub equalizer_intensity: u8,
+    /// "Canal de voces exclusivo" (2026-12-09): pide salida 5.1 a mpv y, con fuente de 6+ canales, sube el
+    /// canal central (+3 dB) en vez de ecualizar. En estéreo no cambia nada.
+    pub voice_channel: bool,
+    /// Ya se pasó de "cine" a "voces" una vez (2026-12-09, cuando "voces" quedó por defecto). Falta en los
+    /// config viejos (`false`: [`ConfigStore::load`] los migra); los nuevos nacen con `true`.
+    #[serde(default)]
+    pub equalizer_voices_migrated: bool,
 }
 
 /// Tope de la intensidad del ecualizador (%).
@@ -307,14 +314,14 @@ pub fn eq_num(x: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-/// Presets del ecualizador de mpv (Ajustes → Reproductor).
+/// Presets del ecualizador de mpv (menú Audio de la barra de arriba).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum Equalizer {
     /// +2 dB de graves (80 Hz), +1,5 dB de presencia de voces (3 kHz) y +1 dB de aire (10 kHz).
-    #[default]
     Cine,
-    /// Voces al frente: +1,5 dB a 1,5 kHz y +3 dB a 3 kHz; graves sin tocar.
+    /// Voces al frente: +1,5 dB a 1,5 kHz y +3 dB a 3 kHz; graves sin tocar. Por defecto desde 2026-12-09.
+    #[default]
     Voices,
     /// Sin ecualizador.
     Flat,
@@ -377,6 +384,8 @@ impl Default for PlayerConfig {
             modern_ui: false,
             equalizer: Equalizer::default(),
             equalizer_intensity: EQ_DEFAULT_INTENSITY,
+            voice_channel: false,
+            equalizer_voices_migrated: true,
         }
     }
 }
@@ -489,6 +498,7 @@ impl ConfigStore {
             Ok(Some(mut config)) => {
                 config.ranking.fix_invalid();
                 add_missing_sources(&mut config);
+                self.migrate_equalizer(&mut config);
                 self.own_port(&mut config);
                 Ok(config)
             }
@@ -508,6 +518,21 @@ impl ConfigStore {
 
     pub fn save(&self, config: &Config) -> Result<()> {
         crate::fsutil::write_json_atomic(&self.path, config)
+    }
+
+    /// Una sola vez (2026-12-09): quien tenía "cine" (el default de antes) pasa a "voces", el default nuevo.
+    /// La bandera queda guardada: si después elige "cine" a mano, no se vuelve a tocar.
+    fn migrate_equalizer(&self, config: &mut Config) {
+        if config.player.equalizer_voices_migrated {
+            return;
+        }
+        if config.player.equalizer == Equalizer::Cine {
+            config.player.equalizer = Equalizer::Voices;
+        }
+        config.player.equalizer_voices_migrated = true;
+        if let Err(e) = self.save(config) {
+            tracing::warn!("no se pudo guardar la migración del ecualizador: {e}");
+        }
     }
 
     /// Cada instalación con sus puertos (2026-11-16): con el rango por defecto, dos PCs de la misma

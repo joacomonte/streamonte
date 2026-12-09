@@ -14,7 +14,7 @@ export const provideApi = (api: Api): void => void (context = apiContext(api));
 
 const missing = (): never => { throw new Error('Falta provideApi(): main.ts tiene que fijar el Api antes.'); };
 
-/** ES / EN chico de la barra de arriba, antes de `before`. Cada cambio recarga la ventana en el idioma nuevo (no hace falta desmontarlo). */
+/** ES / EN chico de la barra de arriba (dentro de la píldora `#top-dock`, que le saca el fondo propio), antes de `before`. Cada cambio recarga la ventana en el idioma nuevo (no hace falta desmontarlo). */
 export function mountLangToggle(before: HTMLElement): void {
 	mount(LangToggle, { target: before.parentElement as HTMLElement, anchor: before, props: { id: 'top-lang', value: langs.app, label: t('Idioma'), height: 26, onpick: (v) => v !== langs.app && setLangs({ app: v }) } });
 }

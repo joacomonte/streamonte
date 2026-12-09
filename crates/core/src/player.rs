@@ -435,19 +435,28 @@ impl PlayerLauncher {
             // dónde cerrarlo).
             "--force-window=immediate".into(),
         ];
-        // Ecualizador elegido en Ajustes (2026-11-17; antes fijo en "cine"). `af-append` suma al
+        // Ecualizador del menú Audio (2026-11-17; antes fijo en "cine"). `af-append` suma al
         // final: no pisa los filtros del mpv.conf del usuario. Con label `@eq` para que el script
         // de teclas (más abajo) lo cambie en vivo.
         if let Some(af) = self.config.equalizer.lavfi(self.config.equalizer_intensity) {
             args.push(format!("--af-append=@eq:lavfi=[{af}]"));
         }
+        // Canal de voces exclusivo (2026-12-09): salida 5.1 si el equipo la acepta (lista explícita, no
+        // `auto`: por HDMI el sistema anuncia layouts que el receptor no siempre soporta). El script decide
+        // por archivo: fuente de 6+ canales → `@voice` (+3 dB al central) y sin `@eq`; estéreo → `@eq` igual.
+        if self.config.voice_channel {
+            args.push("--audio-channels=5.1,stereo".into());
+        }
         // Teclas del ecualizador en vivo (Alt+←→ tipo, Alt+↑↓ intensidad). Sin el script (disco),
-        // el ecualizador de Ajustes rige igual, solo que sin teclas.
+        // el ecualizador rige igual, solo que sin teclas (y sin el canal de voces).
         match self.write_eq_script() {
             Ok(script) => {
                 args.push(format!("--script={}", script.display()));
                 for (key, value) in eq_script_opts(&self.config) {
                     args.push(format!("--script-opts-append=streamonte-eq-{key}={value}"));
+                }
+                if self.config.voice_channel {
+                    args.push("--script-opts-append=streamonte-eq-voice=yes".into());
                 }
                 if self.eq_tip_due() {
                     args.push("--script-opts-append=streamonte-eq-tip=yes".into());

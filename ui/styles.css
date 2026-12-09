@@ -314,10 +314,29 @@ button.link { border: 0; background: none; color: var(--accent-fg); padding: 0; 
 .act-new { position: relative; align-self: center; margin: -36px 0 8px; padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--border-strong); background: var(--surface); color: var(--accent-fg); font-size: 12px; font-weight: 600; box-shadow: 0 4px 12px -4px var(--shadow-lg); }
 .act-new[hidden] { display: none; }
 
-/* Barra superior: magnet copiado, Descargas y Ajustes. */
+/* Barra superior: magnet copiado, lo que baja de fondo y la píldora (velocidad · Descargas · Audio · ES/EN · Ajustes). */
 .topbar { padding: 12px 20px; }
 .actions { gap: 10px; align-items: center; }
-.actions > .host { display: contents; } /* lugar de los componentes Svelte de la barra (main.ts) */
+.actions > .host, .dock > .host { display: contents; } /* lugar de los componentes Svelte de la barra (boot.ts) */
+/* Píldora (2026-12-09, variante M3): segmentos de 26 px en un contenedor de 30; abierto = segmento elevado. */
+.dock { display: inline-flex; align-items: center; height: 30px; padding: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
+.dseg {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+  border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 12px; font-weight: 650;
+  transition: background .15s var(--ease), color .15s var(--ease);
+}
+.dseg:hover { color: var(--text); background: rgb(255 255 255 / .04); }
+.dseg.active { color: var(--text); background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .45); }
+.dseg.active .ico { color: var(--nu-solid); }
+.dseg:focus-visible { outline: 2px solid var(--nu-solid); outline-offset: 1px; }
+.dseg .ico { display: inline-grid; }
+.dseg.ic-only { width: 26px; padding: 0; justify-content: center; }
+.dv { flex: none; width: 1px; height: 12px; background: var(--border-strong); }
+.dock .top-badge { min-width: 15px; height: 15px; padding: 0 4px; background: var(--nu-solid); color: var(--nu-solid-fg); font-size: 10px; font-weight: 800; }
+/* ES / EN compartido (LangToggle) dentro de la píldora: sin su fondo propio, letras como segmentos. */
+.topbar .dock .lang-toggle { padding: 0; background: none; }
+.topbar .dock .lang-toggle button { min-width: 0; height: 26px; padding: 0 7px; background: none; box-shadow: none; color: var(--dim); font-size: 11px; }
+.topbar .dock .lang-toggle button:hover, .topbar .dock .lang-toggle button[aria-checked='true'] { color: var(--text); }
 .top-btn {
   position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 20px;
   border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--bg); color: var(--text);
@@ -325,7 +344,6 @@ button.link { border: 0; background: none; color: var(--accent-fg); padding: 0; 
 }
 .top-btn:hover, .top-btn.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
 .top-btn[hidden] { display: none; }
-/* Ajustes (2026-11-16): solo el ícono, más grande, sin círculo de fondo. */
 /* "Tu conexión" (menú del botón de velocidad, 2026-11-16) */
 .conn-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg); }
 .conn-card + .conn-card { margin-top: 10px; }
@@ -353,42 +371,37 @@ button.link { border: 0; background: none; color: var(--accent-fg); padding: 0; 
 .conn-samples .calib-list { margin: 10px 0; padding: 0; list-style: none; }
 /* Velocidad de internet (2026-11-16, ui/src/speed.js): medidor con aguja; mientras mide, la aguja
    sigue lo que va bajando y un brillo recorre el borde. */
-.top-btn.speed { gap: 8px; padding: 0 16px; font-variant-numeric: tabular-nums; }
-.top-btn.speed small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.dseg.speed { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .speed-gauge { overflow: visible; }
 .speed-gauge path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
 .speed-gauge .track { stroke: var(--border-strong); }
 .speed-gauge .fill { stroke: var(--green); transition: stroke-dasharray .35s var(--ease); }
 .speed-gauge .needle { stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; transform-origin: 11px 11px; transition: transform .35s var(--ease); }
 .speed-gauge .hub { fill: var(--text); }
-.top-btn.speed.measuring { border-color: transparent; background:
-  linear-gradient(var(--bg), var(--bg)) padding-box,
-  conic-gradient(from var(--speed-turn, 0deg), transparent 0 70%, var(--accent) 85%, var(--green) 100%) border-box;
+.dseg.speed.measuring { border: 1px solid transparent; background:
+  linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+  conic-gradient(from var(--speed-turn, 0deg), transparent 0 70%, var(--nu-solid) 85%, var(--green) 100%) border-box;
   animation: speed-turn 1.4s linear infinite; cursor: progress; }
-.top-btn.speed.measuring .fill { stroke: var(--accent); }
-.top-btn.speed.failed .speed-val { color: var(--muted); }
-.top-btn.speed:disabled { opacity: 1; }
+.dseg.speed.measuring .fill { stroke: var(--nu-solid); }
+.dseg.speed.failed .speed-val { color: var(--muted); }
+.dseg.speed:disabled { opacity: 1; }
 @property --speed-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes speed-turn { to { --speed-turn: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .top-btn.speed.measuring { animation: none; } }
-.top-btn.bare { width: 42px; padding: 0; justify-content: center; border-color: transparent; background: none; color: var(--muted); }
-.top-btn.bare:hover, .top-btn.bare.active { border-color: transparent; background: none; color: var(--text); }
-.top-btn.bare svg { transition: transform .4s cubic-bezier(.16, 1, .3, 1); }
-.top-btn.bare:hover svg { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .dseg.speed.measuring { animation: none; } }
+.dseg.gear svg { transition: transform .4s cubic-bezier(.16, 1, .3, 1); }
+.dseg.gear:hover svg { transform: rotate(45deg); }
 /* Magnet copiado (2026-11-16): botón de acción, aparece solo con un magnet en el portapapeles. */
 .top-btn.play-copied { max-width: min(420px, 40vw); border-color: transparent; background: var(--accent); color: var(--accent-text); animation: play-copied-in .3s cubic-bezier(.16, 1, .3, 1); }
 .top-btn.play-copied:hover { filter: brightness(1.1); background: var(--accent); }
 .top-btn.play-copied .play-copied-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: color-mix(in srgb, var(--accent-text) 75%, transparent); }
 @keyframes play-copied-in { from { opacity: 0; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .top-btn.play-copied { animation: none; } .top-btn.bare svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .top-btn.play-copied { animation: none; } .dseg.gear svg { transition: none; } }
 .top-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .top-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-text); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
 .top-badge[hidden] { display: none; }
 .top-size { margin-left: -2px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .top-size[hidden] { display: none; }
-/* Algo bajando (2026-11-17): velocidad en el botón Descargas y barra al pie del toolbar. */
-.top-speed { color: var(--accent-fg, var(--accent)); font-weight: 700; font-variant-numeric: tabular-nums; }
-.top-speed[hidden] { display: none; }
+/* Algo bajando (2026-11-17): barra al pie del toolbar (la velocidad va en el tooltip de Descargas). */
 .top-dl { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: color-mix(in srgb, var(--accent) 18%, transparent); overflow: hidden; }
 .top-dl[hidden] { display: none; }
 .top-dl i { display: block; height: 100%; background: var(--accent); transition: width .6s var(--ease, ease); }

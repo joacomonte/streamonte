@@ -74,8 +74,8 @@ export async function initApp(): Promise<void> {
   installTooltips();
   startUpdater();
   translateStatic(document.body);
-  mountLangToggle($('#btn-settings'));
-  $('#btn-settings').append(icon('gear', 24));
+  mountLangToggle($('#top-lang-host'));
+  $('#btn-settings').append(icon('gear', 16));
   $('#btn-settings').addEventListener('click', () => openSettings());
   document.addEventListener('keydown', onShortcut);
   $('#dlg-log').addEventListener('close', () => (playbackLogs.openFor = null));

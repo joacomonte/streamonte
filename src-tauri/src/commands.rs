@@ -245,6 +245,10 @@ pub async fn config_set_equalizer(
     Ok(core.set_equalizer(equalizer, intensity).await?)
 }
 #[tauri::command]
+pub async fn config_set_voice_channel(core: Core<'_>, on: bool) -> CmdResult<()> {
+    Ok(core.set_voice_channel(on).await?)
+}
+#[tauri::command]
 pub async fn config_set_network(
     core: Core<'_>,
     incoming: bool,

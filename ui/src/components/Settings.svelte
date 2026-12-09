@@ -12,7 +12,6 @@
   import Section from '$ui/settings/Section.svelte';
   import Board, { type BoardTile } from '$ui/settings/board/Board.svelte';
   import AnimalFan from '$ui/settings/board/art/AnimalFan.svelte';
-  import EqArt from '$ui/settings/board/art/EqArt.svelte';
   import KeysArt from '$ui/settings/board/art/KeysArt.svelte';
   import LangArt from '$ui/settings/board/art/LangArt.svelte';
   import NetArt, { type NetState } from '$ui/settings/board/art/NetArt.svelte';
@@ -22,7 +21,7 @@
   import { setStatus, showError } from '../dom.ts';
   import { langs, setLangs, t } from '../i18n.ts';
   import {
-    installMpv, loadSettings, netCheckView, osLoginText, playersView, saveEqualizer, saveKey, saveLatTeamToken, saveNetwork,
+    installMpv, loadSettings, netCheckView, osLoginText, playersView, saveKey, saveLatTeamToken, saveNetwork,
     saveOsLogin, toggleLatTeam, type KeyService, type Net, type PlayersView
   } from '../settings-model.ts';
   import { nickApiOf, nickState, refreshNick } from '../nick-state.svelte.ts';
@@ -39,16 +38,9 @@
   const NAMES: Record<string, string> = { tmdb: 'la key de TMDB', torbox: 'la key de TorBox', opensubtitles: 'la key de OpenSubtitles.com', wyzie: 'la key de Wyzie Subs' };
   const COMMON: Row[] = COMMON_KEYS.map((k) => ({ service: k.service, label: k.name, hint: k.hint, tip: TIPS[k.service], placeholder: k.placeholder, primary: k.service !== 'opensubtitles' }));
   const WYZIE: Row = { service: 'wyzie', label: 'Wyzie Subs', placeholder: 'Pegá la key', hint: 'Gratis · 1000 por día' };
-  const EQ: { id: Raw.Equalizer; label: string; note: string }[] = [
-    { id: 'cine', label: 'Cine', note: 'Graves y voces un poco más presentes.' },
-    { id: 'voices', label: 'Voces claras', note: 'Diálogos al frente, graves sin tocar.' },
-    { id: 'flat', label: 'Plano', note: 'Tal cual viene el video.' }
-  ];
 
   let isOpen = $state(false);
   let keys = $state<Raw.ApiKeyStatus[]>([]);
-  let eq = $state<Raw.Equalizer>('cine');
-  let eqIntensity = $state(100);
   let net = $state<Net>({ incoming: false, upnp: false, announce: false });
   let latteamOn = $state(false);
   let players = $state<PlayersView | null>(null);
@@ -66,8 +58,6 @@
 
   const configured = (service: string): boolean => keys.some((k) => k.service === service && k.configured);
   const latteamHas = $derived(configured('latteam'));
-  const eqNote = $derived(EQ.find((o) => o.id === eq)?.note ?? '');
-  const eqLabel = $derived(EQ.find((o) => o.id === eq)?.label ?? '');
 
   /** Llaves del tablero, en el orden del panel; la cuenta de OpenSubtitles cuenta como una más. */
   const KEY_CHIPS: { id: string; short: string }[] = [
@@ -87,7 +77,7 @@
     { id: 'profile', label: t('Perfil'), icon: 'user', summary: profileSum, art: profileArt, panel: profilePanel,
       hero: t('{nick}. Tu clave para entrar son estos 2 animales.', { nick: nickState.nick ?? '' }) },
     { id: 'repro', label: t('Reproducción'), icon: 'speaker', summary: reproSum, art: reproArt, panel: reproPanel,
-      hero: `${t(eqLabel)}${eq === 'flat' ? '' : ` · ${eqIntensity}%`}. ${t('Al reproducir te preguntamos con cuál abrirlo.')}` },
+      hero: t('Al reproducir te preguntamos con cuál abrirlo.') },
     { id: 'net', label: t('Conexión'), icon: 'wifi', summary: netSum, art: netArt, panel: netPanel,
       hero: netCheck.text || t('Puerto 41850. Probá si alguien de afuera llega a esta PC.') },
     { id: 'lang', label: t('Idioma'), icon: 'globe', summary: langSum, art: langArt, panel: langPanel, hero: t('La app y los títulos van por separado.') }
@@ -151,8 +141,6 @@
       showOsLogin();
       const s = await loadSettings(core);
       keys = s.keys;
-      eq = s.eq;
-      eqIntensity = s.eqIntensity;
       net = s.net;
       latteamOn = s.latteamOn;
       players = playersView(s.players);
@@ -195,15 +183,6 @@
     }
   }
 
-  async function onEqualizer(value: Raw.Equalizer, intensity: number = eqIntensity): Promise<void> {
-    try {
-      eq = value;
-      eqIntensity = intensity;
-      setStatus(await saveEqualizer(core, value, intensity));
-    } catch (e) {
-      showError(e);
-    }
-  }
   async function onNet(field: keyof Net, value: boolean): Promise<void> {
     net = { ...net, [field]: value };
     try {
@@ -337,12 +316,11 @@
 
 {#snippet reproSum()}
   <span class="board-b">
-    <span class="b-i"><span class="b-big">{t(eqLabel)}</span><span class="b-sub">{eq === 'flat' ? t('Tal cual viene el video.') : t('Intensidad {n}%', { n: eqIntensity })}</span></span>
-    <span class="b-well"><EqArt {eq} intensity={eqIntensity} /><span class="eq-bands"><span>{t('graves')}</span><span>{t('voces')}</span><span>{t('agudos')}</span></span></span>
+    <span class="b-i"><span class="b-big">mpv</span><span class="b-sub">{t('El ecualizador está en Audio, en la barra de arriba.')}</span></span>
     <span class="b-row">{#if players?.mpvMissing}<span class="b-stt warn">{t('Falta mpv')}</span>{:else}<span class="b-stt ok"><Icon name="check" size={12} />mpv</span>{/if}<span class="b-sub">{t('VLC de alternativa')}</span></span>
   </span>
 {/snippet}
-{#snippet reproArt()}<EqArt {eq} intensity={eqIntensity} />{/snippet}
+{#snippet reproArt()}<Icon name="speaker" size={56} />{/snippet}
 {#snippet reproPanel()}
     <Section id="set-player" headId="set-h-player" level={3} title={t('Reproducción')}>
       <ul class="st-list">
@@ -355,20 +333,6 @@
         <li id="set-mpv-missing" class="st-row warn" hidden={!players?.mpvMissing}>
           <span class="st-lbl"><span class="st-sub" id="set-mpv-missing-text">{players?.missingText ?? ''}</span></span>
           <button id="btn-install-mpv" class="st-btn go" type="button" disabled={mpvBusy} onclick={onInstallMpv}>{mpvBusy ? t('Instalando… (unos minutos)') : (players?.installLabel ?? '')}</button>
-        </li>
-        <li class="st-row">
-          <span class="st-lbl"><span class="st-name" id="set-eq-lbl">{t('Sonido (mpv)')}</span><span class="st-sub">{t(eqNote)}</span></span>
-          <div class="eq" role="radiogroup" aria-labelledby="set-eq-lbl">
-            {#each EQ as o (o.id)}
-              <label class="eq-opt" title={t(o.note)}><input id="set-eq-{o.id}" type="radio" name="set-eq" value={o.id} checked={eq === o.id} onchange={() => onEqualizer(o.id)}><span>{t(o.label)}</span></label>
-            {/each}
-          </div>
-        </li>
-        <li class="st-row">
-          <span class="st-lbl"><label class="st-name" for="eq-intensity">{t('Intensidad')}</label><span class="st-sub" id="eq-keys-help">{t('Durante la reproducción: Option/Alt+←/→ cambia el tipo, Option/Alt+↑/↓ la intensidad')}</span></span>
-          <input id="eq-intensity" class="eq-range" type="range" min="0" max="150" step="10" value={eqIntensity} disabled={eq === 'flat'} aria-describedby="eq-keys-help"
-            oninput={(e) => (eqIntensity = e.currentTarget.valueAsNumber)} onchange={(e) => onEqualizer(eq, e.currentTarget.valueAsNumber)}>
-          <output id="eq-intensity-value" class="eq-pct" for="eq-intensity">{eqIntensity}%</output>
         </li>
         <li>
           <details class="st-more">
@@ -486,21 +450,10 @@
   .lock { display: inline-flex; align-items: center; gap: 5px; }
   .warn { background: color-mix(in srgb, var(--yellow) 10%, transparent); }
   .warn .st-sub { color: var(--text); }
-  /* Sonido: tres opciones en un segmentado chico; la nota de la elegida va debajo del nombre. */
-  .eq { display: inline-grid; grid-auto-flow: column; padding: 3px; border-radius: var(--r-pill); background: var(--surface-3); }
-  .eq-range { flex: none; width: 150px; accent-color: var(--accent); }
-  .eq-range:disabled { opacity: 0.45; }
-  .eq-pct { flex: none; min-width: 3.2em; text-align: right; font-size: 13px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .eq-opt { position: relative; cursor: pointer; }
-  .eq-opt input { position: absolute; opacity: 0; pointer-events: none; }
-  .eq-opt span { display: block; padding: 6px 12px; border-radius: var(--r-pill); color: var(--muted); font-size: 13px; font-weight: 650; white-space: nowrap; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
-  .eq-opt input:checked + span { background: var(--accent); color: var(--accent-text); box-shadow: 0 3px 10px -4px color-mix(in srgb, var(--accent) var(--tint-4), transparent); }
-  .eq-opt input:focus-visible + span { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
   .net-check-result.ok { color: var(--green); }
   .net-check-result.bad { color: var(--red); }
   .net-steps { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; color: var(--text); }
   .net-steps code { font-family: var(--mono); font-size: 12px; }
   .st-more p { margin: 0; }
   .keys th { width: 90px; font-family: ui-monospace, monospace; }
-  @media (prefers-reduced-motion: reduce) { .eq-opt span { transition: none; } }
 </style>

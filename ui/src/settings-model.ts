@@ -86,17 +86,15 @@ export function netCheckView(r: Raw.IncomingCheck): { cls: 'ok' | 'bad' | ''; te
 	return { cls: '', text: `${r.problem ?? t('No se pudo probar.')}${ip}` };
 }
 
-export type SettingsSnapshot = { keys: Raw.ApiKeyStatus[]; eq: Raw.Equalizer; eqIntensity: number; net: Net; latteamOn: boolean; players: Raw.PlayersStatus };
+export type SettingsSnapshot = { keys: Raw.ApiKeyStatus[]; net: Net; latteamOn: boolean; players: Raw.PlayersStatus };
 /** Todo lo que muestra Ajustes al abrirse. */
 export async function loadSettings(api: Pick<typeof core, 'apiKeys' | 'config' | 'catalogAddons' | 'playersStatus'>): Promise<SettingsSnapshot> {
 	const keys = await api.apiKeys();
-	const { engine, player } = await api.config();
+	const { engine } = await api.config();
 	const addons = await api.catalogAddons();
 	const players = await api.playersStatus();
 	return {
 		keys,
-		eq: player.equalizer,
-		eqIntensity: player.equalizer_intensity ?? 100,
 		net: { incoming: engine.incoming, upnp: engine.upnp, announce: engine.announce_early },
 		latteamOn: addons.some((a) => a.id === 'latteam' && a.enabled),
 		players

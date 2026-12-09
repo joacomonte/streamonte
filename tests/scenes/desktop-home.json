@@ -10,6 +10,9 @@
    "sel": "#btn-downloads"
   },
   {
+   "sel": "#btn-audio"
+  },
+  {
    "sel": "#top-lang"
   },
   {

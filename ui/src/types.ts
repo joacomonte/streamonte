@@ -268,6 +268,8 @@ export type PlayerConfig = {
     modern_ui: boolean;
     equalizer: Equalizer;
     equalizer_intensity: number;
+    voice_channel: boolean;
+    equalizer_voices_migrated: boolean;
 };
 /**
  * Respuesta de `config_get`.

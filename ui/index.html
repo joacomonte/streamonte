@@ -13,11 +13,20 @@
     <div class="actions">
       <!-- Magnet copiado: ui/src/components/CopiedMagnet.svelte (lo monta src/main.ts acá). -->
       <span id="top-copied-host" class="host"></span>
-      <!-- Velocidad de internet (2026-11-16, ui/src/speed.js): tocar = medir de nuevo. -->
-      <button id="btn-speed" class="top-btn speed" title="Velocidad de internet"></button>
-      <!-- Bajando de fondo, botón y menú Descargas, barra de progreso: ui/src/components/Downloads.svelte. -->
-      <span id="top-downloads-host" class="host"></span>
-      <button id="btn-settings" class="top-btn bare" title="Ajustes" aria-label="Ajustes"></button>
+      <!-- Lo que baja de fondo (nombre, % y ▶): lo pone acá ui/src/components/Downloads.svelte. -->
+      <span id="top-bg-host" class="host"></span>
+      <!-- Píldora de la barra (2026-12-09): velocidad · Descargas · Audio · ES/EN · Ajustes; abierto = segmento elevado. -->
+      <div id="top-dock" class="dock">
+        <!-- Velocidad de internet (2026-11-16, ui/src/speed.ts): abre "Tu conexión". -->
+        <button id="btn-speed" class="dseg speed" title="Velocidad de internet"></button><span class="dv"></span>
+        <!-- Botón y menú Descargas, barra de progreso: ui/src/components/Downloads.svelte. -->
+        <span id="top-downloads-host" class="host"></span><span class="dv"></span>
+        <!-- Ecualizador y canal de voces: ui/src/components/AudioMenu.svelte. -->
+        <span id="top-audio-host" class="host"></span><span class="dv"></span>
+        <!-- ES / EN: mount-shared.ts (mountLangToggle) lo monta acá. -->
+        <span id="top-lang-host" class="host"></span><span class="dv"></span>
+        <button id="btn-settings" class="dseg ic-only gear" title="Ajustes" aria-label="Ajustes"></button>
+      </div>
     </div>
   </header>
 

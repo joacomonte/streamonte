@@ -718,7 +718,6 @@ const EN: Record<string, string> = {
 	"Recomendado: anda mejor y gasta menos.": "Recommended: works better and uses less.",
 	"Sin subtítulos combinados ni ecualizador.": "No combined subtitles or equalizer.",
 	"Al reproducir te preguntamos con cuál abrirlo.": "When playing we ask which one to open it with.",
-	"Sonido (mpv)": "Sound (mpv)",
 	"Cine": "Cinema",
 	"Graves y voces un poco más presentes.": "Bass and voices a bit more present.",
 	"Voces claras": "Clear voices",
@@ -750,7 +749,6 @@ const EN: Record<string, string> = {
 	"La voz llega antes / después (±0,1 s; con Shift ±1 s)": "The voice comes earlier / later (±0.1 s; with Shift ±1 s)",
 	"Volver la sincronización a cero": "Reset sync to zero",
 	"Intensidad": "Intensity",
-	"Durante la reproducción: Option/Alt+←/→ cambia el tipo, Option/Alt+↑/↓ la intensidad": "While playing: Option/Alt+←/→ changes the type, Option/Alt+↑/↓ the intensity",
 	"Cambiar el ecualizador": "Change the equalizer",
 	"Intensidad del ecualizador (±10 %)": "Equalizer intensity (±10%)",
 	"Detalle": "Details",
@@ -1568,7 +1566,6 @@ const EN: Record<string, string> = {
 	"Puerto 41850. Probá si alguien de afuera llega a esta PC.": "Port 41850. Check whether someone outside can reach this PC.",
 	"de {m} guardadas": "of {m} saved",
 	"Cuenta OS": "OS account",
-	"Intensidad {n}%": "Intensity {n}%",
 	"graves": "bass",
 	"voces": "voices",
 	"agudos": "treble",
@@ -1655,5 +1652,13 @@ const EN: Record<string, string> = {
 	"Trackers consultados": "Trackers checked",
 	"{n} canales": "{n} channels",
 	"por defecto": "default",
+	// Menú Audio de la barra del desktop (2026-12-09).
+	"Ecualizador y canal de voces del reproductor": "Player equalizer and voice channel",
+	"Rige desde la próxima reproducción en mpv.": "Applies from the next playback in mpv.",
+	"Ecualizador": "Equalizer",
+	"Canal de voces exclusivo": "Dedicated voice channel",
+	"Para barras de sonido o sistemas 5.1 con canal central. Soluciona voces bajas.": "For soundbars or 5.1 systems with a center channel. Fixes quiet dialogue.",
+	"En películas 5.1 sube el canal central (+3 dB) y el ecualizador no se aplica. En estéreo no cambia nada.": "In 5.1 movies it raises the center channel (+3 dB) and the equalizer is not applied. In stereo nothing changes.",
+	"El ecualizador está en Audio, en la barra de arriba.": "The equalizer is under Audio, in the top bar.",
 };
 export default EN;

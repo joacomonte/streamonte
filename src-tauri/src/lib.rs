@@ -90,6 +90,7 @@ pub fn run() {
             commands::config_get,
             commands::config_set_network,
             commands::config_set_equalizer,
+            commands::config_set_voice_channel,
             commands::config_set_language,
             commands::players_status,
             commands::catalog_torbox,
