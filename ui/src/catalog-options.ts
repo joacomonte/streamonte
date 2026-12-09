@@ -830,8 +830,8 @@ export function playButtons(c: Candidate, acts: DockButton[] = []): Action {
 	}
 	const tb = inTorbox.has(hash);
 	return {
-		kind: 'play', id: `cat-play-${hash}`, tone: tb ? 'torbox' : 'accent', state: 'idle',
-		// En TorBox: ▶ verde que late, y reproduce desde sus servidores (al instante, sin P2P).
+		kind: 'play', id: `cat-play-${hash}`, tone: 'solid', state: 'idle',
+		// En TorBox reproduce desde sus servidores (al instante, sin P2P).
 		label: tb ? tr('Ver ahora desde TorBox') : tr('Ver ahora'),
 		title: tb ? tr('Ver ahora desde TorBox: arranca al instante desde sus servidores, sin depender de los seeds') : fits(c) ? tr('Ver ahora') : tr('No entra en el disco: se cortaría a mitad'),
 		onclick: (ev) => void playOption(hash, ev.currentTarget, tb),

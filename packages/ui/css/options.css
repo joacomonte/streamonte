@@ -104,7 +104,7 @@
 .cat-stars i.on { color: #e8c26a; }
 .cat-nofit { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--yellow); cursor: help; }
 .cat-opt.too-big .cat-size { color: var(--muted); }
-.cat-opt.too-big .cat-play { background: var(--surface-3); color: var(--muted); }
+.cat-opt.too-big .cat-play.solid { background: var(--surface-3); color: var(--muted); box-shadow: none; }
 .cat-mid { display: grid; gap: 4px; justify-items: start; align-content: center; min-width: 0; }
 /* Calidad sin dato: gris y chico, el porqué en el tooltip. */
 .cat-quality-unknown { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12.5px; cursor: help; opacity: .8; }
@@ -133,21 +133,21 @@
 .cat-tag.cat-failed-before { color: var(--red, #e5484d); border-color: color-mix(in srgb, var(--red, #e5484d) 45%, transparent); }
 /* TORBOX: dato fijo en blanco y negro, igual que HDR (2026-11-18). */
 .cat-tag.cat-torbox { color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); background: none; }
-/* ▶ de una opción en TorBox (2026-12-01; dorado 2026-12-02, antes verde): disco neumórfico del ámbar del primario
+/* ▶ de una opción (2026-12-01; dorado y único tono 2026-12-02, antes verde en TorBox y azul sin TorBox): disco neumórfico del ámbar del primario
    (`--nu-solid`) que flota sobre la card, sin pulso ni halo. Degradé diagonal (claro arriba-izquierda → oscuro abajo-derecha),
    filo fino más claro, bisel interno (brillo arriba, sombra abajo), sombra oscura grande y difusa abajo-derecha y luz tenue
    arriba-izquierda sobre el carbón. Ícono oscuro (`--nu-solid-fg`, como `.nu-solid`). Al tocar, se hunde. Igual en todas las filas. */
-.cat-play.torbox {
+.cat-play.solid {
   --play-edge: color-mix(in srgb, var(--nu-solid-hover) 60%, white);
   background: linear-gradient(145deg, color-mix(in srgb, var(--nu-solid) 55%, white) 0%, var(--nu-solid) 42%, color-mix(in srgb, var(--nu-solid) 70%, black) 100%);
   color: var(--nu-solid-fg);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--play-edge) 55%, transparent), inset 0 2px 3px rgb(255 255 255 / 0.4), inset -2px -4px 7px rgb(0 0 0 / 0.26),
     12px 16px 30px rgb(0 0 0 / 0.72), 4px 6px 10px rgb(0 0 0 / 0.5), -9px -9px 22px rgb(255 255 255 / 0.075);
 }
-.cat-play.torbox:hover:not(:disabled) { transform: translateY(-1px);
+.cat-play.solid:hover:not(:disabled) { transform: translateY(-1px);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--play-edge) 60%, transparent), inset 0 2px 3px rgb(255 255 255 / 0.45), inset -2px -4px 7px rgb(0 0 0 / 0.26),
     15px 20px 36px rgb(0 0 0 / 0.76), 5px 7px 12px rgb(0 0 0 / 0.5), -10px -10px 24px rgb(255 255 255 / 0.085); }
-.cat-play.torbox:active:not(:disabled) { transform: scale(0.96);
+.cat-play.solid:active:not(:disabled) { transform: scale(0.96);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--play-edge) 35%, transparent), inset 4px 5px 10px rgb(0 0 0 / 0.45), inset -2px -2px 5px rgb(255 255 255 / 0.2), 1px 2px 4px rgb(0 0 0 / 0.45); }
 /* TorBox (2026-11-18): opción que pide más Mbps que la conexión elegida. */
 .cat-tag.cat-heavy { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }

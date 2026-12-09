@@ -47,7 +47,7 @@ export type Action =
 			kind: 'play';
 			id: string;
 			/** `torbox`: disco dorado (desktop y web) · `ghost`: sin relleno (web, no es buen match). */
-			tone: 'accent' | 'torbox' | 'ghost';
+			tone: 'solid' | 'ghost';
 			state: 'idle' | 'busy' | 'ok' | 'err';
 			label: string;
 			title: string;

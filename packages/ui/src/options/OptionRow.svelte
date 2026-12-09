@@ -121,7 +121,7 @@
 			<span class="cat-play-btns">
 				{#if a.bg}<button id={a.bg.id} type="button" class="cat-bg-btn" class:on={a.bg.on} aria-pressed={a.bg.on} title={a.bg.title} onclick={a.bg.onclick}>{@render ic(a.bg.on ? 'stop' : 'download', 15)}</button>{/if}
 				{#snippet playBtn()}
-					<button id={play.id} type="button" class="cat-play" class:torbox={play.tone === 'torbox'} class:ghost={play.tone === 'ghost'} class:busy={play.state === 'busy'} class:ok={play.state === 'ok'} class:err={play.state === 'err'}
+					<button id={play.id} type="button" class="cat-play" class:solid={play.tone === 'solid'} class:ghost={play.tone === 'ghost'} class:busy={play.state === 'busy'} class:ok={play.state === 'ok'} class:err={play.state === 'err'}
 						data-anchor="opt-{row.hash}" aria-label={play.label} title={play.title} disabled={play.state === 'busy'} onclick={play.onclick}>{@render ic(play.state === 'ok' ? 'check' : 'play', 18)}</button>
 				{/snippet}
 				{#if a.dock.length}
