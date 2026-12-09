@@ -62,20 +62,32 @@ const vistosMock = [
 // "Vistos" (pilas de Películas y Series): sin parámetro, las dos apiladas. `?recent=movies` desapila las películas;
 // `?recent=single` deja 1 sola película (suelta, sin pila); `?recent=tv|movie` desapila y abre las acciones de Breaking Bad
 // (serie) o El club de la pelea (peli); `?recent=confirm`: además, el primer click en Descartar de la serie ("¿Quitar?");
-// `?recent=confirm-play` / `?recent=confirm-next`: el primer click en Play / Ver próximo de la serie ("¿Ver T2·E3?").
+// `?recent=confirm-play` / `?recent=confirm-next`: el primer click en Play / Ver próximo de la serie ("¿Ver T2·E3?");
+// `?recent=seen`: abre la peli y toca "La vi" (las estrellas).
 const recentMock = new URLSearchParams(location.search).get('recent');
 const vistosList = () => (recentMock === 'single' ? vistosMock.filter((v) => v.kind === 'tv' || v.imdb === 'tt0137523') : vistosMock);
 if (recentMock && recentMock !== 'single') setTimeout(() => {
-  const kind = recentMock === 'movie' || recentMock === 'movies' ? 'movie' : 'tv';
+  const kind = recentMock === 'movie' || recentMock === 'movies' || recentMock === 'seen' ? 'movie' : 'tv';
   document.getElementById(`recent-${kind}-stack`)?.click();
   if (recentMock === 'movies') return;
   const k = kind === 'movie' ? 'movie-tt0137523' : 'tv-tt0903747';
   setTimeout(() => {
     document.getElementById(`recent-${k}`)?.click();
-    const arm = { confirm: 'drop', 'confirm-play': 'play', 'confirm-next': 'next' }[recentMock];
+    const arm = { confirm: 'drop', 'confirm-play': 'play', 'confirm-next': 'next', seen: 'seen' }[recentMock];
     if (arm) setTimeout(() => document.getElementById(`recent-${arm}-${k}`)?.click(), 150);
   }, 500);
 }, 1300);
+// Historial (películas "La vi"): `?historial` 5 de ejemplo (2 sin puntuar: el contador de la píldora); `?historial=open`
+// además abre el menú. Sin el parámetro, vacío (las capturas de siempre no cambian). Puntuar cambia el mock en memoria.
+const historialMock = new URLSearchParams(location.search).get('historial');
+const historyMock = historialMock === null ? [] : [
+  { kind: 'movie', imdb: 'tt1375666', tmdb: null, title: 'El origen', ...art('tt1375666'), season: null, episode: null, at: '2026-12-07T10:00:00.000Z', score: 5 },
+  { kind: 'movie', imdb: 'tt6710474', tmdb: null, title: 'Todo en todas partes al mismo tiempo', ...art('tt6710474'), season: null, episode: null, at: '2026-12-03T10:00:00.000Z', score: null },
+  { kind: 'movie', imdb: 'tt0137523', tmdb: null, title: 'El club de la pelea', ...art('tt0137523'), season: null, episode: null, at: '2026-11-28T10:00:00.000Z', score: 4 },
+  { kind: 'movie', imdb: 'tt6751668', tmdb: null, title: 'Parásitos', poster: null, backdrop: null, season: null, episode: null, at: '2026-11-15T10:00:00.000Z', score: null },
+  { kind: 'movie', imdb: 'tt33764258', tmdb: null, title: 'La odisea', ...art('tt33764258'), season: null, episode: null, at: '2026-10-02T10:00:00.000Z', score: 3 },
+];
+if (historialMock === 'open') setTimeout(() => document.getElementById('btn-history')?.click(), 1500);
 function mockNick(cmd: string, args?: Record<string, unknown>): Promise<unknown> | undefined {
   const guard = () => {
     if (!nickMock.codeSet) return reject('Falta el código de la web.');
@@ -91,6 +103,13 @@ function mockNick(cmd: string, args?: Record<string, unknown>): Promise<unknown>
     // "Vistos recientemente": con sesión, 7 de ejemplo (`?recent=single`: 1 película); con `?nonick`, vacía (la fila no sale). Marcar/sacar no guardan nada.
     case 'vistos_list': return Promise.resolve(nickMock.nick ? vistosList() : []);
     case 'vistos_mark': case 'vistos_restore': case 'vistos_dismiss': return Promise.resolve(null);
+    case 'library_remove_title': return Promise.resolve(0);
+    case 'vistos_history': return Promise.resolve(nickMock.nick ? historyMock : []);
+    case 'vistos_rate': {
+      const h = historyMock.find((x) => x.imdb === args?.imdb);
+      if (h) h.score = (args?.score as number | null) ?? null;
+      return Promise.resolve(null);
+    }
     // "Tendencias": `?trending` la fila; `?trending=stale` vieja (la UI pide refresh); `?trending=refreshing`.
     // Sin apodo (`?nonick`) vacía, como el núcleo sin sesión. Sin `?trending`, vacía (no cambia las capturas de siempre).
     case 'trending_list': return Promise.resolve(trendingMock());

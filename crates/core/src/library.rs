@@ -518,6 +518,15 @@ impl Library {
         self.any_of(hash).is_some()
     }
 
+    /// Filas que vinieron del catálogo para ese título (`origin.imdb_id`), en cualquier grupo.
+    pub fn keys_of_title(&self, imdb_id: &str) -> Vec<VideoKey> {
+        self.entries
+            .values()
+            .filter(|e| e.origin.as_ref().is_some_and(|o| o.imdb_id == imdb_id))
+            .map(|e| e.key)
+            .collect()
+    }
+
     pub fn remove(&mut self, key: &VideoKey) -> bool {
         let removed = self.entries.remove(key).is_some();
         self.dirty |= removed;

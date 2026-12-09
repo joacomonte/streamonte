@@ -83,7 +83,7 @@ export function fakeApi(script: FakeScript = {}): { api: Api; calls: string[]; c
 			},
 			download: async () => (await hit('magnet.download'), magnetStatus({ state: 'downloading', progress: 0.1 }))
 		},
-		recent: { list: async () => [], mark: async () => {}, restore: async () => {}, dismiss: async () => {} },
+		recent: { list: async () => [], mark: async () => {}, restore: async () => {}, dismiss: async () => {}, history: async () => [], rate: async () => {} },
 		trending: { list: async () => ({ items: [], updatedAt: null, stale: false, refreshing: false }), refresh: async () => {} },
 		nick: {
 			ask: async (nick) => ({ nick, mode: 'nuevo', order: [], wait: 0 }),

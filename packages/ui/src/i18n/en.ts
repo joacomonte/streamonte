@@ -1652,6 +1652,21 @@ const EN: Record<string, string> = {
 	"Trackers consultados": "Trackers checked",
 	"{n} canales": "{n} channels",
 	"por defecto": "default",
+	// La vi / No la vi + Historial (2026-12-09).
+	"Continuar viendo": "Continue watching",
+	"No la vi": "Didn't watch it",
+	"¿La quito?": "Remove it?",
+	"La vi": "Watched it",
+	"¿Qué tal estuvo?": "How was it?",
+	"Puntaje de 1 a 5": "Rating from 1 to 5",
+	"{n} de 5": "{n} of 5",
+	"ayer": "yesterday",
+	"hace {n} días": "{n} days ago",
+	"sin puntuar": "unrated",
+	"Historial": "History",
+	"Historial, {n} sin puntuar": "History, {n} unrated",
+	"{n} sin puntuar": "{n} unrated",
+	"Todavía no marcaste ninguna película como vista. Tocá una en \"Vistos recientemente\" y elegí \"La vi\".": "You haven't marked any movie as watched yet. Tap one in \"Recently watched\" and choose \"Watched it\".",
 	// Menú Audio de la barra del desktop (2026-12-09).
 	"Ecualizador y canal de voces del reproductor": "Player equalizer and voice channel",
 	"Rige desde la próxima reproducción en mpv.": "Applies from the next playback in mpv.",
@@ -1660,8 +1675,8 @@ const EN: Record<string, string> = {
 	"Para barras de sonido o sistemas 5.1 con canal central. Soluciona voces bajas.": "For soundbars or 5.1 systems with a center channel. Fixes quiet dialogue.",
 	"En películas 5.1 sube el canal central (+3 dB) y el ecualizador no se aplica. En estéreo no cambia nada.": "In 5.1 movies it raises the center channel (+3 dB) and the equalizer is not applied. In stereo nothing changes.",
 	"El ecualizador está en Audio, en la barra de arriba.": "The equalizer is under Audio, in the top bar.",
-};
-export default EN;
 	"Canal de voces exclusivo activo": "Dedicated voice channel on",
 	"Ecualizador: {p}": "Equalizer: {p}",
 	"Ecualizador: {p} · {n} %": "Equalizer: {p} · {n}%",
+};
+export default EN;

@@ -56,6 +56,8 @@ export type SeasonScore = { season: number; rating: number; episodes: number };
 
 /** Un visto (`/api/vistos`). */
 export type Seen = import('./server/vistos.ts').Seen;
+/** Una película del Historial (`/api/vistos?historial=1`): con `score` 1–5 o null. */
+export type Rated = import('./server/vistos.ts').Rated;
 
 /** Cuerpo de error de la API. */
 export type ApiError = { message: string };

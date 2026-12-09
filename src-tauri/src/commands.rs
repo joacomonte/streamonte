@@ -53,6 +53,11 @@ pub async fn library_get(core: Core<'_>) -> CmdResult<LibraryView> {
 pub async fn library_remove(core: Core<'_>, key: VideoKey) -> CmdResult<()> {
     Ok(core.remove(key).await?)
 }
+/// "No la vi" / "Quitar" de Vistos: saca las filas de ese título (`origin.imdb_id`); devuelve cuántas.
+#[tauri::command]
+pub async fn library_remove_title(core: Core<'_>, imdb_id: String) -> CmdResult<usize> {
+    Ok(core.remove_title(&imdb_id).await?)
+}
 
 // ----- Análisis -----
 #[derive(Debug, Deserialize)]
@@ -724,4 +729,13 @@ pub async fn vistos_dismiss(
     how: String,
 ) -> CmdResult<()> {
     Ok(core.vistos_dismiss(kind, &imdb, &how).await?)
+}
+/// Historial: películas "La vi" con su puntaje; vacío sin sesión de apodo.
+#[tauri::command]
+pub async fn vistos_history(core: Core<'_>) -> CmdResult<Vec<streamonte_core::web::Seen>> {
+    Ok(core.vistos_history().await?)
+}
+#[tauri::command]
+pub async fn vistos_rate(core: Core<'_>, imdb: String, score: Option<u8>) -> CmdResult<()> {
+    Ok(core.vistos_rate(&imdb, score).await?)
 }

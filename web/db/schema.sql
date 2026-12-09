@@ -35,11 +35,13 @@ CREATE TABLE IF NOT EXISTS intentos (
 
 -- "Vistos recientemente" por apodo (web: al copiar el link; desktop: al reproducir). La escribe src/lib/server/vistos.ts,
 -- que también la crea sola si falta. Una fila por título: una serie guarda el último capítulo; `estado` 'viendo' | 'visto'.
+-- Historial = películas con 'visto' ("La vi"); `puntaje` 1–5 o null (sin puntuar). Sin tope (el 10 es solo de la fila).
 CREATE TABLE IF NOT EXISTS vistos (
 	apodo text NOT NULL, kind text NOT NULL, imdb text NOT NULL, tmdb integer, titulo text NOT NULL, poster text, fondo text,
 	temporada integer, episodio integer, estado text NOT NULL DEFAULT 'viendo', fecha timestamptz NOT NULL DEFAULT now(),
 	PRIMARY KEY (apodo, kind, imdb)
 );
+ALTER TABLE vistos ADD COLUMN IF NOT EXISTS puntaje smallint;
 
 -- Código de animales de cada apodo (2 de 20, en orden): que nadie entre con el apodo de otro. La escribe
 -- src/lib/server/apodos.ts, que también la crea sola si falta. Sin fila = el apodo no tiene código (el próximo que entra

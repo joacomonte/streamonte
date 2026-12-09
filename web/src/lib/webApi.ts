@@ -1,10 +1,10 @@
 // `Api` de la web: `fetch` a /api/* (rutas en src/routes/api/) y adaptadores puros de `web-adapt.ts`.
 import type { Api } from '../../../packages/ui/src/api.ts';
-import type { RecentItem } from '../../../packages/ui/src/catalog/recent.ts';
+import type { HistoryItem, RecentItem } from '../../../packages/ui/src/catalog/recent.ts';
 import { trendingFromWire, type TrendingListWire } from '../../../packages/ui/src/catalog/trending.ts';
 import type { ApiEvent, BrowseFilters, Kind, OptionRef, EpisodeScore, SubtitleOption, TitleAwards, TorrentOption } from '../../../packages/ui/src/types.ts';
 import * as adapt from './web-adapt.ts';
-import type { ApiError, CatalogPageRaw, Episodes, Examples, LinkRaw, MagnetRaw, PeopleRaw, PremiumRaw, QuotaRaw, SeasonScore, Seen, Sub, Title, TracksRaw } from './types.ts';
+import type { ApiError, CatalogPageRaw, Episodes, Examples, LinkRaw, MagnetRaw, PeopleRaw, PremiumRaw, QuotaRaw, Rated, SeasonScore, Seen, Sub, Title, TracksRaw } from './types.ts';
 
 type Fetch = typeof fetch;
 
@@ -93,7 +93,9 @@ export function createWebApi(doFetch: Fetch = fetch): Api {
 			list: async () => (await json<Seen[]>('/api/vistos')).filter((v) => v.tmdb).map(({ tmdb, ...v }): RecentItem => ({ ...v, id: String(tmdb) })),
 			mark: (item) => post({ action: 'mark', item: seenOf(item) }),
 			restore: (item) => post({ action: 'restore', item: seenOf(item) }),
-			dismiss: (kind, imdb, how) => post({ action: how, kind, imdb })
+			dismiss: (kind, imdb, how) => post({ action: how, kind, imdb }),
+			history: async () => (await json<Rated[]>('/api/vistos?historial=1')).filter((v) => v.tmdb).map(({ tmdb, ...v }): HistoryItem => ({ ...v, id: String(tmdb) })),
+			rate: (imdb, score) => post({ action: 'puntuar', imdb, score })
 		},
 		// Tendencias: GET /api/tendencias (lo guardado en Neon); POST /api/tendencias recalcula (no se espera).
 		trending: {

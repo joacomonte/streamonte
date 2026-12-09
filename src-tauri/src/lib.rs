@@ -68,6 +68,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::library_get,
             commands::library_remove,
+            commands::library_remove_title,
             commands::analyze,
             commands::analyzer_pause,
             commands::analyzer_resume,
@@ -134,6 +135,8 @@ pub fn run() {
             commands::vistos_mark,
             commands::vistos_restore,
             commands::vistos_dismiss,
+            commands::vistos_history,
+            commands::vistos_rate,
             commands::trending_list,
             commands::trending_refresh,
             commands::catalog_season_ratings,

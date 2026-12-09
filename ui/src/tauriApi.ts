@@ -133,7 +133,10 @@ export function createTauriApi(core: Core): Api {
 			list: async () => (await api.vistosList()).map((s) => ({ kind: s.kind, imdb: s.imdb, id: s.imdb, title: s.title, poster: s.poster, backdrop: s.backdrop, season: s.season, episode: s.episode, at: s.at })),
 			mark: (i) => api.vistosMark({ kind: i.kind, imdb: i.imdb, tmdb: null, title: i.title, poster: i.poster, backdrop: i.backdrop, season: i.season, episode: i.episode, at: '' }),
 			restore: (i) => api.vistosRestore({ kind: i.kind, imdb: i.imdb, tmdb: null, title: i.title, poster: i.poster, backdrop: i.backdrop, season: i.season, episode: i.episode, at: i.at }),
-			dismiss: (kind, imdb, how) => api.vistosDismiss(kind, imdb, how)
+			dismiss: (kind, imdb, how) => api.vistosDismiss(kind, imdb, how),
+			history: async () => (await api.vistosHistory()).map((s) => ({ kind: s.kind, imdb: s.imdb, id: s.imdb, title: s.title, poster: s.poster, backdrop: s.backdrop, season: s.season, episode: s.episode, at: s.at, score: s.score ?? null })),
+			rate: (imdb, score) => api.vistosRate(imdb, score),
+			forgetMagnets: async (imdb) => void (await api.libraryRemoveTitle(imdb))
 		},
 		// Tendencias: de la web (`web.rs`, sesión de apodo). En el desktop el id del título es el tt.
 		trending: {

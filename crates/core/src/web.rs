@@ -356,6 +356,9 @@ pub struct Seen {
     /// ISO: cuándo lo vio (la web lo pone al marcar; "Deshacer" lo manda para volver a su lugar).
     #[serde(default)]
     pub at: String,
+    /// Solo en el Historial (películas "La vi"): puntaje 1–5; `None` = sin puntuar.
+    #[serde(default)]
+    pub score: Option<u8>,
 }
 
 /// Hay sesión de apodo (código y cookie guardados). Sin eso Vistos no pide nada.
@@ -370,6 +373,18 @@ pub async fn vistos_list() -> Result<Vec<Seen>> {
         return Ok(Vec::new());
     }
     let reply = call(Method::GET, "/api/vistos", &[], None).await?;
+    if reply.status != 200 {
+        return Err(reply.failure());
+    }
+    serde_json::from_slice(&reply.body).map_err(|_| user_error("La web contestó algo inesperado."))
+}
+
+/// `GET /api/vistos?historial=1`: el Historial (películas "La vi", con puntaje), sin tope. Sin sesión: vacío.
+pub async fn vistos_history() -> Result<Vec<Seen>> {
+    if !has_session() {
+        return Ok(Vec::new());
+    }
+    let reply = call(Method::GET, "/api/vistos", &[("historial", "1")], None).await?;
     if reply.status != 200 {
         return Err(reply.failure());
     }
@@ -396,6 +411,14 @@ pub async fn vistos_mark(item: &Seen) -> Result<()> {
 /// "Deshacer" de la X: vuelve con su fecha original.
 pub async fn vistos_restore(item: &Seen) -> Result<()> {
     vistos_post(serde_json::json!({ "action": "restore", "item": item })).await
+}
+
+/// "La vi" (película) o cambiar el puntaje en el Historial: 1–5 o `None` (sin puntuar).
+pub async fn vistos_rate(imdb: &str, score: Option<u8>) -> Result<()> {
+    if score.is_some_and(|s| !(1..=5).contains(&s)) {
+        return Err(user_error("Puntaje inválido."));
+    }
+    vistos_post(serde_json::json!({ "action": "puntuar", "imdb": imdb, "score": score })).await
 }
 
 /// La X: `how` = "visto" (lo terminó) u "olvidar" (no lo vio).

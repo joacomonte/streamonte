@@ -74,6 +74,12 @@ export const vistosList = () => invoke<VistosSeen[]>('vistos_list');
 export const vistosMark = (item: VistosSeen) => invoke<void>('vistos_mark', { item });
 export const vistosRestore = (item: VistosSeen) => invoke<void>('vistos_restore', { item });
 export const vistosDismiss = (kind: VistosSeen['kind'], imdb: string, how: 'visto' | 'olvidar') => invoke<void>('vistos_dismiss', { kind, imdb, how });
+/** Historial: películas "La vi" con su puntaje (vacío sin sesión). */
+export const vistosHistory = () => invoke<VistosSeen[]>('vistos_history');
+/** "La vi" o cambiar el puntaje: 1–5 o null (sin puntuar). */
+export const vistosRate = (imdb: string, score: number | null) => invoke<void>('vistos_rate', { imdb, score });
+/** "No la vi" / "Quitar" de Vistos: saca de Mis magnets las filas de ese título; devuelve cuántas. */
+export const libraryRemoveTitle = (imdbId: string) => invoke<number>('library_remove_title', { imdbId });
 export const apiKeys = () => invoke<ApiKeyStatus[]>('api_keys');
 /** Abre en el navegador la página para pedir la key. */
 export const openKeyPage = (service: string) => invoke<void>('open_key_page', { service });

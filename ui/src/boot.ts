@@ -16,6 +16,7 @@ import Downloads from './components/Downloads.svelte';
 import SpeedButton from './components/SpeedButton.svelte';
 import SpeedPanel from './components/SpeedPanel.svelte';
 import Greeting from './Greeting.svelte';
+import HistoryMenu from './components/HistoryMenu.svelte';
 import { showError } from './dom.ts';
 import { langs, locale } from './i18n.ts';
 import { provideApi } from './mount-shared.ts';
@@ -69,5 +70,6 @@ export function startMain(): void {
   mount(CopiedMagnet, { target: document.getElementById('top-copied-host') ?? host });
   mount(Downloads, { target: document.getElementById('top-downloads-host') ?? host });
   mount(AudioMenu, { target: document.getElementById('top-audio-host') ?? host });
+  mount(HistoryMenu, { target: document.getElementById('top-history-host') ?? host, context: apiContext(api) });
   mount(Activity, { target: document.querySelector('.statusbar') ?? host });
 }

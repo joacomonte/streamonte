@@ -56,4 +56,13 @@ impl AppCore {
     pub async fn vistos_dismiss(&self, kind: SeenKind, imdb: &str, how: &str) -> Result<()> {
         crate::web::vistos_dismiss(kind, imdb, how).await
     }
+
+    /// Historial: películas "La vi" con su puntaje (vacío sin sesión).
+    pub async fn vistos_history(&self) -> Result<Vec<Seen>> {
+        crate::web::vistos_history().await
+    }
+
+    pub async fn vistos_rate(&self, imdb: &str, score: Option<u8>) -> Result<()> {
+        crate::web::vistos_rate(imdb, score).await
+    }
 }

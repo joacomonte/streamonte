@@ -7,7 +7,8 @@
 	import Icon from '$ui/components/Icon.svelte';
 	import MissingKeys from '$ui/settings/MissingKeys.svelte';
 	import LangToggle from '$ui/components/LangToggle.svelte';
-	import type { EpisodeRef, RecentItem } from '$ui/catalog/recent.ts';
+	import { RECENT_CHANGED, unrated, type EpisodeRef, type RecentItem } from '$ui/catalog/recent.ts';
+	import { getApi } from '$ui/context.ts';
 	import type { CatalogItem } from '$ui/types.ts';
 	import { webCatalog } from '#lib/catalog.svelte.ts';
 	import { i18n, setLang, t } from '#lib/i18n.svelte.ts';
@@ -37,6 +38,17 @@
 		return () => (live = false);
 	});
 	onMount(() => void fetch('/api/keys').then((r) => r.json()).then((k) => (keys = k)));
+	/** Historial: cuántas películas "La vi" faltan puntuar (el contador ámbar del botón). Se recarga con "La vi" en la fila. */
+	const api = getApi();
+	let pending = $state(0);
+	$effect(() => {
+		if (!page.data.nick) return void (pending = 0);
+		let live = true;
+		const load = () => void api.recent.history().then((l) => live && (pending = unrated(l)), () => {});
+		load();
+		document.addEventListener(RECENT_CHANGED, load);
+		return () => ((live = false), document.removeEventListener(RECENT_CHANGED, load));
+	});
 
 	/** ES / EN de la app (los títulos tienen su propio idioma, en Ajustes): sinopsis y géneros siguen a la app. */
 	function switchLang(l: 'es' | 'en') {
@@ -69,6 +81,11 @@
 		</div>
 		<div class="top-actions">
 			<LangToggle id="lang" value={i18n.lang} label={t('Idioma')} onpick={switchLang} touch />
+			{#if page.data.nick}
+				<a id="go-history" class="btn-icon nu-round hist" href="/historial" aria-label={pending ? t('Historial, {n} sin puntuar', { n: pending }) : t('Historial')} title={t('Historial')}>
+					<Icon name="history" />{#if pending}<span id="go-history-count" class="count" aria-hidden="true">{pending}</span>{/if}
+				</a>
+			{/if}
 			<a id="go-settings" class="btn-icon nu-round" href="/ajustes" aria-label={t('Ajustes')}><Icon name="gear" /></a>
 		</div>
 	</div>
@@ -81,6 +98,9 @@
 <style>
 	.row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-right: -10px; }
 	.top-actions { display: flex; align-items: center; gap: 4px; }
+	/* Historial: contador ámbar de películas sin puntuar, arriba a la derecha del disco. */
+	.hist { position: relative; }
+	.count { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-pill); background: var(--nu-solid); color: var(--nu-solid-fg); font-size: 10px; font-weight: 800; line-height: 1; }
 	.brand { margin: 0; flex: none; line-height: 0; align-self: center; }
 	.brand img { display: block; width: 24px; height: 27px; }
 	/* En el celu más chica: entra "Streamonte  Hola Joaco! 👋" junto a los botones. */

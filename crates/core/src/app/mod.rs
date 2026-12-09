@@ -312,6 +312,19 @@ impl AppCore {
         Ok(())
     }
 
+    /// "No la vi" / "Quitar" de Vistos (2026-12-09): saca de Mis magnets todas las filas de ese título
+    /// (`origin.imdb_id`), cada una como [`Self::remove`] (lo bajado al analizar se va; las descargas pausadas y lo que se
+    /// está reproduciendo no se tocan: viven en su propia carpeta). Devuelve cuántas sacó.
+    pub async fn remove_title(&self, imdb_id: &str) -> Result<usize> {
+        let keys = self.library.lock().await.keys_of_title(imdb_id);
+        for key in &keys {
+            if let Err(e) = self.remove(*key).await {
+                tracing::warn!("quitar {key} del título {imdb_id}: {e}");
+            }
+        }
+        Ok(keys.len())
+    }
+
     /// Borra los datos de análisis (FR-06d). Nunca una carpeta que una medición todavía usa:
     /// espera hasta `wait` a que la suelte (tras cancelar el analizador) y si no, la deja para
     /// la limpieza del próximo inicio.

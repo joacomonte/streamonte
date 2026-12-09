@@ -1,13 +1,16 @@
 <script lang="ts">
 	// "Vistos recientemente" (2026-11-29, docs/mockups/vistos-recientes/pilas.html): fila de la home con lo último que el
-	// apodo copió (web) o reprodujo (desktop), en dos secciones, Películas y Series, de lo más nuevo a lo más viejo, y a
+	// apodo copió (web) o reprodujo (desktop), en dos secciones, primero las series ("Continuar viendo") y después las
+	// películas, de lo más nuevo a lo más viejo, y a
 	// continuación, en la misma fila, Tendencias (`TrendingRow.svelte`); el rail con scroll y las flechas son de acá.
 	// Cada sección con más de 1 título es una pila de pósters en abanico; con 1, la carta va suelta. Tocar la pila desapila
 	// las cartas en la misma fila (vuelan con FLIP, de a una) y cierra la otra sección. Se vuelve a apilar sola con un toque
 	// fuera de la sección, Escape o el scroll de otra fila; a mano, con el control "Apilar" que queda en lugar de la pila.
 	// Tocar una carta abre sus acciones encima del póster: Play (película: la ficha; serie: ese mismo capítulo), en series
-	// "Ver próximo" (marca visto y abre el siguiente; no sale si era el último) y Descartar (la saca, con Deshacer). Las
-	// tres piden confirmación: el primer toque estira el control con la pregunta ("¿Ver T2·E3?", "¿Quitar?"; vuelve solo a
+	// "Ver próximo" (marca visto y abre el siguiente; no sale si era el último), en películas "La vi" (2026-12-09: el overlay
+	// pasa a estrellas 1–5 o "Saltar"; guarda y la película pasa al Historial) y "No la vi" / "Quitar" en series (la saca,
+	// con Deshacer; al vencer el Deshacer el desktop también la saca de Mis magnets). Play, Ver próximo y No la vi / Quitar
+	// piden confirmación: el primer toque estira el control con la pregunta ("¿Ver T2·E3?", "¿La quito?"; vuelve solo a
 	// los 3 s o con un toque en otro lado) y el segundo la ejecuta. Las acciones se cierran con un toque afuera o Escape.
 	// Datos: `getApi().recent`; siguiente capítulo: `recent.ts`.
 	import { flushSync, onMount, tick } from 'svelte';
@@ -16,6 +19,7 @@
 	import { t } from '../i18n/runtime.ts';
 	import type { Kind } from '../types.ts';
 	import { nextEpisode, RECENT_CHANGED, type EpisodeRef, type RecentItem } from './recent.ts';
+	import Stars from './Stars.svelte';
 	import type { TrendingItem } from './trending.ts';
 	import TrendingRow from './TrendingRow.svelte';
 
@@ -31,7 +35,8 @@
 
 	/** Cuánto espera un control armado ("¿Ver T2·E3?", "¿Quitar?") antes de volver a su estado normal. */
 	const CONFIRM_MS = 3000;
-	const KINDS: Kind[] = ['movie', 'tv'];
+	/** Series primero ("Continuar viendo"), después películas. */
+	const KINDS: Kind[] = ['tv', 'movie'];
 	/** Inclinación de cada carta desplegada: fija por posición (no random), alterna el signo; [grados, px hacia abajo]. */
 	const TILT: [number, number][] = [[-2.2, 1], [1.6, -2], [-2.8, 2], [1.9, 0], [-1.5, -1], [2.6, 1], [-1.8, -2], [2.3, 2]];
 	const FLY_MS = 600;
@@ -50,6 +55,8 @@
 	let nexts = $state<Record<string, EpisodeRef | null>>({});
 	const pending = new Map<string, Promise<EpisodeRef | null | undefined>>();
 	let busy = $state<string | null>(null);
+	/** Película con "La vi" tocado: su overlay muestra las estrellas. */
+	let rating = $state<string | null>(null);
 	/** Lo último que se descartó, para Deshacer. */
 	let undo = $state<RecentItem | null>(null);
 	let undoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +80,7 @@
 	const groups = $derived(KINDS.map((kind) => ({ kind, list: items.filter((i) => i.kind === kind) })).filter((g) => g.list.length));
 	const isEpisode = (i: RecentItem) => i.kind === 'tv' && !!i.season && !!i.episode;
 	const epText = (i: RecentItem) => t('T{s} · E{e}', { s: i.season ?? 0, e: i.episode ?? 0 });
-	const sectionName = (kind: Kind) => (kind === 'movie' ? t('Películas') : t('Series'));
+	const sectionName = (kind: Kind) => (kind === 'movie' ? t('Películas') : t('Continuar viendo'));
 	const countText = (kind: Kind, n: number) => (kind === 'tv' ? t('{n} en curso', { n }) : n === 1 ? t('1 vista') : t('{n} vistas', { n }));
 	/** Tono del gradiente de respaldo (sin póster), estable por título. */
 	const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -87,7 +94,13 @@
 		load();
 		// Desktop: al reproducir algo se avisa para recargar la fila (en la web se marca al copiar y la fila se vuelve a montar).
 		document.addEventListener(RECENT_CHANGED, load);
-		return () => (clearTimeout(undoTimer), clearTimeout(confirmTimer), document.removeEventListener(RECENT_CHANGED, load));
+		return () => {
+			clearTimeout(undoTimer);
+			clearTimeout(confirmTimer);
+			document.removeEventListener(RECENT_CHANGED, load);
+			// Se va de la home con un Deshacer pendiente: ya no se puede deshacer.
+			if (undo) forget(undo);
+		};
 	});
 
 	function measure() {
@@ -316,6 +329,7 @@
 	function close() {
 		disarm();
 		asking = null;
+		rating = null;
 	}
 	/** Escape: con acciones abiertas, las cierra (y devuelve el foco a la carta); si no, apila. Un toque fuera de la
 	 * carta abierta cierra las acciones, y fuera de la sección también la apila (las dos cosas con el mismo toque: es
@@ -361,6 +375,7 @@
 		const k = keyOf(i);
 		disarm();
 		asking = asking === k ? null : k;
+		rating = null;
 		// Se pide al abrir: si era el último capítulo, "Ver próximo" no sale.
 		if (asking && isEpisode(i)) void nextOf(i);
 	}
@@ -383,8 +398,11 @@
 	}
 	function armedText(i: RecentItem) {
 		const k = keyOf(i);
-		return isArmed(k, 'play') ? playAsk(i) : isArmed(k, 'next') ? nextAsk(i) : isArmed(k, 'drop') ? t('¿Quitar?') : '';
+		return isArmed(k, 'play') ? playAsk(i) : isArmed(k, 'next') ? nextAsk(i) : isArmed(k, 'drop') ? dropAsk(i) : '';
 	}
+	/** Película: "No la vi" (no la vio: se borra); serie: "Quitar" (deja de seguirla). */
+	const dropLabel = (i: RecentItem) => (i.kind === 'movie' ? t('No la vi') : t('Quitar'));
+	const dropAsk = (i: RecentItem) => (i.kind === 'movie' ? t('¿La quito?') : t('¿Quitar?'));
 
 	/** Play: en series, el mismo capítulo; en películas (o una serie sin capítulo), la ficha. */
 	function play(i: RecentItem) {
@@ -407,7 +425,7 @@
 		void api.recent.dismiss(i.kind, i.imdb, 'visto').catch(() => {});
 		onresume?.(i, next);
 	}
-	/** Descartar: el segundo toque (con "¿Quitar?") la saca, con Deshacer. */
+	/** No la vi / Quitar: el segundo toque (con "¿La quito?" / "¿Quitar?") la saca, con Deshacer. */
 	function drop(i: RecentItem) {
 		const k = keyOf(i);
 		if (!confirm(k, 'drop')) return;
@@ -415,8 +433,25 @@
 		items = items.filter((x) => keyOf(x) !== k);
 		void api.recent.dismiss(i.kind, i.imdb, 'olvidar').catch(() => {});
 		clearTimeout(undoTimer);
+		// El anterior ya no se puede deshacer.
+		if (undo) forget(undo);
 		undo = i;
-		undoTimer = setTimeout(() => (undo = null), 6000);
+		undoTimer = setTimeout(() => (forget(i), (undo = null)), 6000);
+	}
+	/** Vencido el Deshacer: el desktop también saca el título de Mis magnets (antes no: deshacer tiene que ser completo). */
+	function forget(i: RecentItem) {
+		void api.recent.forgetMagnets?.(i.imdb).catch(() => {});
+	}
+	/** "La vi" (película): el overlay pasa a las estrellas. */
+	function seen(i: RecentItem) {
+		disarm();
+		rating = keyOf(i);
+	}
+	/** Estrella (1–5) o "Saltar" (null = sin puntuar): queda vista, sale de la fila y pasa al Historial. */
+	function rateSeen(i: RecentItem, score: number | null) {
+		close();
+		items = items.filter((x) => keyOf(x) !== keyOf(i));
+		void api.recent.rate(i.imdb, score).then(() => void document.dispatchEvent(new CustomEvent(RECENT_CHANGED))).catch(() => {});
 	}
 	function restore() {
 		if (!undo) return;
@@ -502,7 +537,13 @@
 															</span>
 														</span>
 													</button>
-													{#if asking === k}
+													{#if asking === k && rating === k}
+														<div class="ask rate" role="group" aria-label={i.title}>
+															<span class="ask-t">{t('¿Qué tal estuvo?')}</span>
+															<Stars id="recent-stars-{k}" value={null} size="md" onrate={(v) => rateSeen(i, v)} />
+															<button id="recent-skip-{k}" type="button" class="skip" onclick={() => rateSeen(i, null)}>{t('Saltar')}</button>
+														</div>
+													{:else if asking === k}
 														{@const a = armed?.k === k ? armed.what : null}
 														<div class="ask" role="group" aria-label={i.title}>
 															<button id="recent-play-{k}" type="button" class="play nu-solid" class:armed={a === 'play'} class:dim={a && a !== 'play'} aria-label={a === 'play' ? playAsk(i) : playLabel(i)} onclick={() => play(i)}>
@@ -516,13 +557,21 @@
 																		</button>
 																	</span>
 													{/if}
+																{#if i.kind === 'movie'}
+																	<span class="ring" class:gone={a === 'drop'} class:dim={a === 'play'}>
+																		<button id="recent-seen-{k}" type="button" class="x seen nu-round" aria-label={t('La vi')} title={t('La vi')} onclick={() => seen(i)}>
+																			<Icon name="check" size={15} />
+																		</button>
+																	</span>
+																{/if}
 																<span class="ring" class:gone={a === 'next'} class:armed={a === 'drop'} class:dim={a === 'play'}>
-																	<button id="recent-drop-{k}" type="button" class="x drop nu-round" aria-label={a === 'drop' ? t('¿Quitar?') : t('Descartar')} onclick={() => drop(i)}>
-																		{#if a === 'drop'}<span class="ql" aria-hidden="true">{t('¿Quitar?')}</span>{/if}
-																		<span class="can"><Icon name="trash" size={16} /></span>
+																	<button id="recent-drop-{k}" type="button" class="x drop nu-round" aria-label={a === 'drop' ? dropAsk(i) : dropLabel(i)} title={a === 'drop' ? undefined : dropLabel(i)} onclick={() => drop(i)}>
+																		{#if a === 'drop'}<span class="ql" aria-hidden="true">{dropAsk(i)}</span>{/if}
+																		<span class="can"><Icon name="close" size={a === 'drop' ? 13 : 15} /></span>
 																	</button>
 																</span>
 															</span>
+															{#if i.kind === 'movie' && !a}<span class="cap" aria-hidden="true">{t('La vi')} · {t('No la vi')}</span>{/if}
 															<span class="sr" aria-live="polite">{armedText(i)}</span>
 														</div>
 										{/if}
@@ -663,25 +712,32 @@
 	.play :global(svg) { margin-left: 2px; }
 	/* Confirmación (las tres acciones): el primer toque estira el mismo control con la pregunta; los otros se apartan
 	   (los de la misma línea) o se atenúan (Play, arriba). Play sigue ámbar sólido; Ver próximo, neu con acento ámbar;
-	   Descartar, rojo. */
+	   No la vi / Quitar, rojo. */
 	.play.armed { width: auto; height: 40px; gap: 5px; padding: 0 11px 0 9px; }
 	.play.armed :global(svg) { margin-left: 0; }
 	.dim { opacity: 0.35; }
 	.acts { display: flex; align-items: center; justify-content: center; gap: 8px; }
 	.ring { display: inline-grid; padding: 3px; }
 	.x { width: 32px; height: 32px; }
-	/* Con el tacho armado, "ver próximo" se aparta para dejarle lugar al "¿Quitar?". */
+	/* Con No la vi / Quitar armado, "ver próximo" y "La vi" se apartan para dejarle lugar a la pregunta. */
 	.ring.gone { display: none; }
-	/* Tacho armado: el mismo control se estira con "¿Quitar?" y el ícono pasa a rojo de alerta con la tapa levantada. */
+	/* No la vi / Quitar armado: el mismo control se estira con la pregunta y pasa a rojo de alerta. */
 	.drop { gap: 6px; grid-auto-flow: column; transition: width 0.25s var(--out), color 0.2s, background 0.2s; }
 	.can { display: grid; }
-	.can :global(.lid) { transform-box: fill-box; transform-origin: 0% 100%; transition: transform 0.25s var(--out); }
+	/* La vi / No la vi (películas): en hover se tiñen de su significado. */
+	@media (hover: hover) { .seen:hover { color: var(--nu-solid); } .drop:hover { color: var(--red); } }
+	.cap { margin-top: -6px; font-size: 10.5px; line-height: 1.3; color: var(--muted); text-align: center; }
+	/* "La vi": las estrellas reemplazan a las acciones (B1); "Saltar" la guarda sin puntaje. */
+	.ask.rate { gap: 8px; }
+	.ask-t { font-size: 12.5px; font-weight: 750; text-align: center; }
+	.skip { height: 26px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--dim); font-size: 11.5px; font-weight: 650; }
+	@media (hover: hover) { .skip:hover { color: var(--text); } }
 	.nx { gap: 5px; grid-auto-flow: column; transition: width 0.25s var(--out), color 0.2s, background 0.2s; }
 	.armed .x { width: auto; padding: 0 9px 0 10px; border-radius: var(--nu-radius); }
 	.armed .nx { color: var(--nu-solid); background: linear-gradient(rgb(242 169 59 / 0.13), rgb(242 169 59 / 0.05)), var(--nu-bg); }
 	.armed .drop { color: var(--red); background: linear-gradient(rgb(248 113 113 / 0.12), rgb(248 113 113 / 0.06)), var(--nu-bg); }
 	.armed .can { animation: wiggle 0.42s var(--out); }
-	.armed .can :global(.lid) { transform: translate(-1px, -2.5px) rotate(-22deg); }
+	
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.ql { font-size: 12.5px; font-weight: 750; white-space: nowrap; animation: ql-in 0.22s var(--out); }
 

@@ -16,7 +16,14 @@ export type RecentItem = {
 	at: string;
 };
 
-/** Evento de `document` que pide recargar la fila (el desktop lo manda al reproducir; la web no lo usa). */
+/** Una película del Historial (las que marcó "La vi"): `score` 1–5, o null = vista sin puntuar. */
+export type HistoryItem = RecentItem & { score: number | null };
+
+/** Cuántas del Historial faltan puntuar (el contador ámbar del botón Historial). */
+export const unrated = (list: HistoryItem[]) => list.filter((h) => h.score === null).length;
+
+/** Evento de `document` que pide recargar la fila y el Historial (el desktop lo manda al reproducir; la fila lo manda
+ * al marcar "La vi" o quitar, y el Historial al puntuar). */
 export const RECENT_CHANGED = 'streamonte:vistos';
 
 export type EpisodeRef = { season: number; episode: number };

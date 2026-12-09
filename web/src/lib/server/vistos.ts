@@ -1,7 +1,8 @@
 // "Vistos recientemente" (2026-11-23): lo que cada apodo copió (web) o reprodujo (desktop), en la tabla `vistos` de Neon
 // (esquema en db/schema.sql; la tabla se crea sola la primera vez). Una fila por título y apodo: una serie guarda el último
-// capítulo. `estado`: 'viendo' (sale en la fila) o 'visto' (lo terminó o lo sacó con la X: ya no sale). Sin
-// DATABASE_URL o sin apodo: lista vacía y no guarda nada.
+// capítulo. `estado`: 'viendo' (sale en la fila) o 'visto' (lo terminó: ya no sale; las películas con 'visto' son el
+// Historial, sin tope, con `puntaje` 1–5 o null = sin puntuar). Re-verla la vuelve a 'viendo' y conserva el puntaje.
+// Sin DATABASE_URL o sin apodo: lista vacía y no guarda nada.
 import { Fail } from './http.ts';
 import { sql } from './track.ts';
 
@@ -19,8 +20,10 @@ export type Seen = {
 	/** ISO: cuándo lo vio (lo usa "Deshacer" para devolverlo a su lugar). */
 	at: string;
 };
+/** Una película del Historial: `score` 1–5, o null = vista sin puntuar. */
+export type Rated = Seen & { score: number | null };
 
-/** Hasta cuántos muestra la fila. */
+/** Hasta cuántos muestra la fila (solo la consulta de la fila; no se borra nada: el Historial no tiene tope). */
 const ROW = 10;
 const TT = /^tt\d{5,10}$/;
 
@@ -31,7 +34,9 @@ function db() {
 	ready ??= q`CREATE TABLE IF NOT EXISTS vistos (
 		apodo text NOT NULL, kind text NOT NULL, imdb text NOT NULL, tmdb integer, titulo text NOT NULL, poster text, fondo text,
 		temporada integer, episodio integer, estado text NOT NULL DEFAULT 'viendo', fecha timestamptz NOT NULL DEFAULT now(),
-		PRIMARY KEY (apodo, kind, imdb))`.catch((e) => ((ready = null), Promise.reject(e)));
+		PRIMARY KEY (apodo, kind, imdb))`
+		.then(() => q`ALTER TABLE vistos ADD COLUMN IF NOT EXISTS puntaje smallint`)
+		.catch((e) => ((ready = null), Promise.reject(e)));
 	return { q, ready };
 }
 
@@ -48,6 +53,31 @@ export async function list(apodo: string | null): Promise<Seen[]> {
 	const rows = (await d.q`SELECT kind, imdb, tmdb, titulo, poster, fondo, temporada, episodio, fecha FROM vistos
 		WHERE apodo = ${apodo} AND estado = 'viendo' ORDER BY fecha DESC LIMIT ${ROW}`) as Row[];
 	return rows.map(toSeen);
+}
+
+/** Historial: las películas que marcó "La vi", de la más nueva a la más vieja (sin tope). */
+export async function history(apodo: string | null): Promise<Rated[]> {
+	const d = db();
+	if (!d || !apodo) return [];
+	await d.ready;
+	const rows = (await d.q`SELECT kind, imdb, tmdb, titulo, poster, fondo, temporada, episodio, fecha, puntaje FROM vistos
+		WHERE apodo = ${apodo} AND kind = 'movie' AND estado = 'visto' ORDER BY fecha DESC`) as (Row & { puntaje: number | null })[];
+	return rows.map((r) => ({ ...toSeen(r), score: r.puntaje }));
+}
+
+/** Puntaje del cliente: entero 1–5 o null (sin puntuar). */
+export function parseScore(v: unknown): number | null {
+	if (v === null || v === undefined) return null;
+	if (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5) return v;
+	throw new Fail(400, 'Puntaje inválido.');
+}
+
+/** "La vi" (película) o cambiar el puntaje en el Historial: queda vista (sale de la fila) con este puntaje. */
+export async function rate(apodo: string | null, imdb: string, score: number | null): Promise<void> {
+	const d = db();
+	if (!d || !apodo || !TT.test(imdb)) return;
+	await d.ready;
+	await d.q`UPDATE vistos SET estado = 'visto', puntaje = ${score} WHERE apodo = ${apodo} AND kind = 'movie' AND imdb = ${imdb}`;
 }
 
 /** Lo que llega del cliente (borde externo): se valida cada campo. */

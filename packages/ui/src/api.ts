@@ -4,7 +4,7 @@ import type {
 	ApiEvent, BrowseFilters, Capabilities, CatalogItem, CatalogPage, Episode, EpisodeScore, InterestExample, Kind, MagnetStatus, MagnetView, NickAsk, NickStatus, OptionLink, OptionRef,
 	OptionsUpdate, PersonHit, PersonRole, PremiumQuota, SeasonRatings, SimilarItem, SubtitleOption, TitleAwards, TitleDetails, TorboxIds, TorrentOption, TorrentTracks, Unsubscribe
 } from './types.ts';
-import type { RecentItem } from './catalog/recent.ts';
+import type { HistoryItem, RecentItem } from './catalog/recent.ts';
 import type { TrendingList } from './catalog/trending.ts';
 import type { CodeResult } from './animals/animals.ts';
 
@@ -72,6 +72,13 @@ export interface Api {
 		/** "Deshacer" de la X: vuelve con su fecha. */
 		restore(item: RecentItem): Promise<void>;
 		dismiss(kind: Kind, imdb: string, how: 'visto' | 'olvidar'): Promise<void>;
+		/** Historial: películas marcadas "La vi", de la más nueva a la más vieja, sin tope. */
+		history(): Promise<HistoryItem[]>;
+		/** "La vi" (película) o cambiar su puntaje en el Historial: queda vista (sale de la fila) con `score` 1–5 o null. */
+		rate(imdb: string, score: number | null): Promise<void>;
+		/** Solo desktop: saca de Mis magnets las entradas de ese título (no borra descargas pausadas ni corta lo que se
+		 * reproduce). Lo llama "No la vi" / "Quitar" cuando vence el Deshacer. */
+		forgetMagnets?(imdb: string): Promise<void>;
 	};
 	/** Fila "Tendencias" (`catalog/trending.ts`). Desktop sin sesión de apodo: vacía. */
 	trending: {

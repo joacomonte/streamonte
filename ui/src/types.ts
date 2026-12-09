@@ -335,6 +335,8 @@ export type VistosSeen = {
     season: number | null;
     episode: number | null;
     at: string;
+    /** Solo en el Historial: 1–5 o null (sin puntuar). */
+    score?: number | null;
 };
 /** "Tendencias" (`web::TrendingList`): camelCase, es el JSON de `/api/tendencias` tal cual = `TrendingListWire` de packages/ui. */
 export type TrendingListRaw = import('../../packages/ui/src/catalog/trending.ts').TrendingListWire;
