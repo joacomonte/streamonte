@@ -4,10 +4,11 @@
   import { onMount } from 'svelte';
   import { dismiss } from '$ui/components/dismiss.ts';
   import * as core from '../core.ts';
-  import { icon, setStatus, showError } from '../dom.ts';
+  import { setStatus, showError } from '../dom.ts';
   import { t } from '../i18n.ts';
   import { saveEqualizer } from '../settings-model.ts';
   import { closePop } from '../top-menus.ts';
+  import { eqCurvePath } from '../eq-curve.ts';
   import type * as Raw from '../types.ts';
 
   /** Mismos nombres y notas que el script de mpv (crates/core/src/player_eq.lua). */
@@ -26,24 +27,15 @@
 
   const note = $derived(EQ.find((o) => o.id === eq)?.note ?? '');
 
-  /** Curva aproximada de cada preset (forma, no dB exactos): x 0–1 de graves a agudos. */
-  const bump = (x: number, c: number, w: number, a: number): number => a * Math.exp(-((x - c) ** 2) / (2 * w * w));
-  const gain = (x: number): number =>
-    eq === 'cine' ? bump(x, 0.1, 0.09, 1) + bump(x, 0.55, 0.12, 0.45) + bump(x, 0.92, 0.08, 0.25)
-    : eq === 'voices' ? bump(x, 0.05, 0.06, -0.35) + bump(x, 0.5, 0.13, 1)
-    : 0;
-  const f1 = (n: number): number => Math.round(n * 10) / 10;
-  /** Spline por 25 puntos (Catmull-Rom a Bézier) sobre la línea de 0 dB (y = 48). */
-  const line = $derived.by(() => {
-    const k = eq === 'flat' ? 0 : (34 * intensity) / 100;
-    const pts = Array.from({ length: 25 }, (_, i) => [i * 12.5, 48 - gain(i / 24) * k]);
-    let d = `M${pts[0][0]} ${f1(pts[0][1])}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
-      d += ` C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
-    }
-    return d;
-  });
+  const line = $derived(eqCurvePath(eq, intensity, 300, 48, 34));
+  /** Mini curva del botón (caja de 30×16; al 150 % el pico queda adentro). */
+  const mini = $derived(eqCurvePath(eq, intensity, 30, 11, 7));
+  const label = $derived(EQ.find((o) => o.id === eq)?.label ?? '');
+  const tip = $derived(
+    voice ? t('Canal de voces exclusivo activo')
+    : eq === 'flat' ? t('Ecualizador: {p}', { p: t(label) })
+    : t('Ecualizador: {p} · {n} %', { p: t(label), n: intensity })
+  );
   const BARS = Array.from({ length: 20 }, (_, i) => 4 + i * 14.8);
 
   function toggle(): void {
@@ -92,8 +84,20 @@
 
 <svelte:window onresize={() => (open = false)} />
 
-<button id="btn-audio" class="dseg" class:active={open} bind:this={btn} aria-haspopup="dialog" aria-expanded={open}
-  title={t('Ecualizador y canal de voces del reproductor')} onclick={toggle}>{@html icon('speaker', 15).outerHTML}{t('Audio')}</button>
+<!-- Mini ilustración en vivo: curva del preset (toggle OFF) o canales L·C·R con el central en ámbar (canal de voces ON). -->
+<button id="btn-audio" class="dseg audio-btn" class:active={open} bind:this={btn} aria-haspopup="dialog" aria-expanded={open}
+  title={tip} onclick={toggle}>
+  <svg class="mini" viewBox="0 0 30 16" aria-hidden="true">
+    {#if voice}
+      <rect class="ch" x="3" y="6" width="5" height="8" rx="1.5" />
+      <rect class="ch c" x="11.5" y="2" width="7" height="12" rx="1.5" />
+      <rect class="ch" x="22" y="6" width="5" height="8" rx="1.5" />
+    {:else}
+      <path class="fill" d="{mini} L30 16 L0 16 Z" />
+      <path class="line" d={mini} />
+    {/if}
+  </svg>{t('Audio')}
+</button>
 
 {#if open}
   <div id="audio-pop" class="audio-pop" role="dialog" aria-label={t('Audio')} style:top="{pos.top}px" style:right="{pos.right}px" {@attach toBody}
@@ -140,6 +144,14 @@
 
 <style>
   /* Variante B1 (2026-12-09): carbón neu flotante, elegido en ámbar sólido. */
+  /* Botón (2026-12-09): segmento más ancho que el resto, con la mini ilustración en una ventanita hundida. */
+  .audio-btn { gap: 7px; padding: 0 12px 0 4px; }
+  .mini { flex: none; width: 34px; height: 20px; padding: 2px; border-radius: 10px; background: var(--sunk); box-shadow: var(--nu-press-sm); overflow: hidden; }
+  .mini .fill { fill: rgb(242 169 59 / 0.18); }
+  .mini .line { fill: none; stroke: var(--nu-solid); stroke-width: 1.6; stroke-linecap: round; }
+  .mini .ch { fill: rgb(255 255 255 / 0.22); }
+  .mini .ch.c { fill: var(--nu-solid); }
+  .audio-btn:hover .mini .ch:not(.c), .audio-btn.active .mini .ch:not(.c) { fill: rgb(255 255 255 / 0.34); }
   .audio-pop { position: fixed; z-index: 50; width: 320px; max-height: calc(100vh - 120px); overflow: auto; padding: 14px; border-radius: var(--r-lg); background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-float); animation: pop-in 0.18s var(--out); }
   .head { margin-bottom: 12px; }
   h3 { margin: 0; font-size: 14px; font-weight: 750; }

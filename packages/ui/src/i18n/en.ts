@@ -1662,3 +1662,6 @@ const EN: Record<string, string> = {
 	"El ecualizador está en Audio, en la barra de arriba.": "The equalizer is under Audio, in the top bar.",
 };
 export default EN;
+	"Canal de voces exclusivo activo": "Dedicated voice channel on",
+	"Ecualizador: {p}": "Equalizer: {p}",
+	"Ecualizador: {p} · {n} %": "Equalizer: {p} · {n}%",
