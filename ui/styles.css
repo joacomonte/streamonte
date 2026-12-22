@@ -92,12 +92,13 @@ button.danger { color: var(--red); }
   opacity: 0; transform: scale(.94); clip-path: inset(0 0 100% 0 round 22px);
   transition: opacity .12s ease, transform .14s ease, clip-path .14s ease;
 }
+.pk:not([hidden]) { display: flex; flex-direction: column; }
 .pk.up { clip-path: inset(100% 0 0 0 round 22px); }
 .pk.on { opacity: 1; transform: none; clip-path: inset(-70px -110px -120px -70px round 22px); transition: opacity .18s ease, transform .5s var(--out), clip-path .5s var(--out); }
 /* Arriba (variante A, 2026-12-01, design/abrir-con-variantes.html): un solo margen izquierdo para todo; "Paso 1 de 2" chico
    y gris (con ‹ desde el paso 2, así no corre el título), la pregunta, el bloque hundido de qué se va a abrir y la barra
    de pasos ámbar fina. */
-.pk-top { display: grid; gap: 6px; padding: 2px 2px 0; }
+.pk-top { flex: none; display: grid; gap: 6px; padding: 2px 2px 0; }
 .pk-kick { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 12px; font-weight: 700; color: var(--dim); letter-spacing: .02em; }
 .pk-kick[hidden], .pk-back[hidden], .pk-what[hidden], .pk-steps[hidden], .pk-other[hidden] { display: none; }
 .pk-h { margin: 0; min-width: 0; font-size: 13px; font-weight: 700; color: var(--text); padding: 4px 0; }
@@ -119,7 +120,7 @@ button.danger { color: var(--red); }
 .pk-warn { display: grid; grid-template-columns: 18px 1fr; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / .05); color: var(--red); font-size: 13px; font-weight: 650; }
 .pk-warn .ico { display: grid; padding-top: 1px; }
 .pk-warn small { display: block; font-weight: 500; color: var(--muted); }
-.pk-other { display: block; height: 36px; margin: 6px 0 0 -12px; padding: 0 12px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font-weight: 650; cursor: pointer; }
+.pk-other { flex: none; align-self: flex-start; display: block; height: 36px; margin: 6px 0 0 -12px; padding: 0 12px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font-weight: 650; cursor: pointer; }
 @media (hover: hover) { .pk-other:hover { color: var(--text); background: rgb(255 255 255 / 0.05); } }
 .pk-steps { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 10px; margin-top: 16px; }
 .pk-steps span { display: grid; gap: 7px; font-size: 11.5px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -128,7 +129,7 @@ button.danger { color: var(--red); }
 .pk-steps .done::before { background: color-mix(in srgb, var(--nu-solid) 40%, transparent); box-shadow: none; }
 .pk-steps .on { color: var(--text); }
 .pk-steps .on::before { background: var(--nu-solid); box-shadow: 0 0 8px rgb(242 169 59 / .35); }
-.pk-l { overflow-x: hidden; margin: 12px -6px 0; padding: 4px 6px 6px; }
+.pk-l { min-height: 0; max-height: min(600px, 64vh); overflow: hidden auto; margin: 12px -6px 0; padding: 4px 6px 6px; }
 .pk-l.step-next { animation: pk-step-next .28s var(--out) both; }
 .pk-l.step-prev { animation: pk-step-prev .28s var(--out) both; }
 @keyframes pk-step-next { from { opacity: 0; transform: translateX(18px); } }

@@ -79,7 +79,7 @@
 </div>
 
 <style>
-	.step { display: grid; grid-template-columns: minmax(0, 1fr); max-height: min(600px, 64vh); overflow-y: auto; padding: 6px 8px 4px; }
+	.step { display: grid; grid-template-columns: minmax(0, 1fr); padding: 6px 8px 4px; }
 	.msg { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--nu-well); box-shadow: var(--nu-press); font-size: 13px; color: var(--muted); }
 	.msg .ghost { margin-left: auto; }
 	.lead { list-style: none; }

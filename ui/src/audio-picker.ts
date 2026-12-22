@@ -85,20 +85,33 @@ function liveBtn(btn: HTMLElement): HTMLElement {
     || (btn.dataset?.anchor && document.querySelector<HTMLElement>(`[data-anchor="${btn.dataset.anchor}"]`)) || btn;
 }
 
-/** Ubica el panel junto a su botón (abajo, o arriba si no entra); se repite al cambiar de paso. */
+/** Ubica el panel junto a su botón: abajo, o arriba si no entra; si no entra de ningún lado, donde haya más lugar y con el
+ *  alto recortado a ese lugar (`.pk-l` scrollea). Conserva el lado mientras entre, para que no salte al cambiar el contenido. */
 function place(): void {
   if (!pkBtn) return;
   pkBtn = liveBtn(pkBtn);
   const r = pkBtn.getBoundingClientRect();
+  const scrolled = pkBody.scrollTop;
+  pk.style.maxHeight = '';
   const w = pk.offsetWidth;
-  const hgt = pk.offsetHeight;
+  const full = pk.offsetHeight;
   const left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w));
-  const up = r.bottom + 8 + hgt > innerHeight - 8 && r.top - hgt - 8 > 8;
+  const above = Math.min(r.top, innerHeight) - 16;
+  const below = innerHeight - Math.max(r.bottom, 0) - 16;
+  let up = pk.classList.contains('up');
+  if (full > (up ? above : below)) up = full <= (up ? below : above) ? !up : above > below;
+  const room = up ? above : below;
+  const hgt = Math.min(full, room);
+  pk.style.maxHeight = `${room}px`; // el lugar, no el alto actual: si crece, `pkBody` cambia de alto y se reubica
+  pkBody.scrollTop = scrolled;
   pk.classList.toggle('up', up);
   pk.style.left = `${left}px`;
-  pk.style.top = `${Math.max(8, up ? r.top - hgt - 8 : r.bottom + 8)}px`;
+  pk.style.top = `${Math.max(8, Math.min(innerHeight - hgt - 8, up ? r.top - hgt - 8 : r.bottom + 8))}px`;
   pk.style.transformOrigin = `${r.left + r.width / 2 - left}px ${up ? '100%' : '0'}`;
 }
+// El contenido cambia de alto solo (los subtítulos llegan después de abrir) o cambia la ventana: se reubica.
+new ResizeObserver(place).observe(pkBody);
+addEventListener('resize', place);
 
 /** Dibuja el paso actual. `dir`: 1 = avanzó, -1 = volvió, 0 = mismo paso actualizado (sin animación). */
 function renderStep(dir: number): void {
