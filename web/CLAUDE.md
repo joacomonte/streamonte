@@ -12,6 +12,7 @@ Proyecto `streamonte-web` linkeado en la RAÍZ del monorepo (Root Directory=`web
 ## Env vars
 Solo nombres, nunca valores ni prefijo público: `cut -d= -f1 web/.env.local`. `DATABASE_URL`: `src/lib/server/CLAUDE.md`. Sin `APP_PASSWORD` no hay candado.
 - `ADMIN_PASSWORD` (panel `admin/`). `TMDB_KEY`, `TORBOX_KEY` y `OPENSUBTITLES_*` pisan lo guardado en Ajustes (`server/keys.ts`).
+- `TORBOX_KEY_OLD`: keys anteriores de `TORBOX_KEY`, separadas por coma; el desktop que tenga una de esas la cambia por la actual al abrir. Al rotar: sumar la vieja acá, cambiar `TORBOX_KEY`, deployar y recién después darla de baja en TorBox.
 - `APODO_SECRET`: firma la cookie de sesión del apodo (`apodo`). Obligatorio en Vercel (sin él no se puede entrar con apodo); en local, uno al azar por proceso. Cambiarlo cierra todas las sesiones y vuelve ilegibles los pares cifrados: Ajustes no puede mostrar los 2 animales hasta que el par se rehaga (el dueño acierta el código o el admin lo resetea); los códigos siguen valiendo.
 
 ## Trampas

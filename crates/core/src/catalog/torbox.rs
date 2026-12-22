@@ -41,6 +41,11 @@ pub fn has_key() -> bool {
     crate::secrets::secret(ACCOUNT).is_some()
 }
 
+/// ¿La key guardada es una de `keys`? Sin key: `false`.
+pub(crate) fn key_is_any(keys: &[String]) -> bool {
+    crate::secrets::secret(ACCOUNT).is_some_and(|key| keys.contains(&key))
+}
+
 /// La key de TorBox guardada. `None` = sin key.
 struct Api {
     key: String,

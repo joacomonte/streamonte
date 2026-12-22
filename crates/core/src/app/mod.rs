@@ -225,6 +225,10 @@ impl AppCore {
                 trackers.set(list);
             });
         }
+        // Key de TorBox de la web, de fondo: si se cambió en el servidor, esta instalación la renueva sola.
+        if opts.background_fetch {
+            tokio::spawn(crate::web::renew_torbox_key());
+        }
         tracing::info!("núcleo iniciado");
         let core = Arc::new(Self {
             catalog,

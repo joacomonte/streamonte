@@ -15,7 +15,7 @@ Lo orquesta `app/catalog.rs`. HTTP propio (timeouts, 2 pedidos por host) → `ht
 - La versión de caché va en el nombre de archivo (`tmdb-detalle-vN`, `ficha-vN`, `torbox2`, `imdb-temporadas-vN`): si cambia la forma serializada, subirla (no se migra).
 - Sin key de TMDB → vacío/`None` sin error; la key va en la URL: nunca loguear URL (`http::redact`).
 - Dedup por info hash; orden idioma → sub es → resolución → seeders → tamaño → hash. Candidato sin idioma nunca se descarta.
-- wpreact/elitetorrent solo películas; latteam solo toma el hash. TorBox usa la key del usuario; si no hay, adopta la de la web (`crate::web`, misma cuenta que Ajustes). `requestdl` la lleva en la URL (no loguear).
+- wpreact/elitetorrent solo películas; latteam solo toma el hash. TorBox usa la key del usuario; si no hay, adopta la de la web (`crate::web`, misma cuenta que Ajustes) y al abrir la renueva si era una anterior de la web. `requestdl` la lleva en la URL (no loguear).
 
 ## Cómo se prueba
 Addon falso: `crates/core/tests/it/catalog_mock.rs`.

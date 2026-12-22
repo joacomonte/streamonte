@@ -243,8 +243,8 @@ pub async fn nick_ask(nick: &str) -> Result<NickAsk> {
     serde_json::from_slice(&reply.body).map_err(|_| user_error("La web contestó algo inesperado."))
 }
 
-/// `POST /api/nick`: crea o prueba el código de 2 animales. Si entra, guarda la cookie y el apodo, y pide la key de
-/// TorBox de la web si todavía no hay una (ver [`adopt_torbox_key`]).
+/// `POST /api/nick`: crea o prueba el código de 2 animales. Si entra, guarda la cookie y el apodo, y toma la key de
+/// TorBox de la web si hace falta (ver [`adopt_torbox_key`]).
 pub async fn nick_enter(nick: &str, code: &[String], mode: &str) -> Result<NickEnter> {
     let body = serde_json::json!({ "nick": nick, "code": code, "mode": mode });
     let reply = call(Method::POST, "/api/nick", &[], Some(body)).await?;
@@ -297,32 +297,42 @@ pub async fn nick_animals() -> Result<Option<Vec<String>>> {
 #[derive(Deserialize)]
 struct KeyBody {
     key: String,
+    /// Keys anteriores del servidor, ya reemplazadas por `key`.
+    #[serde(default)]
+    old: Vec<String>,
 }
 
 /// `GET /api/desktop/torbox-key`: la key de TorBox del servidor (exige código y sesión de apodo).
-async fn torbox_key() -> Result<String> {
+async fn torbox_key() -> Result<KeyBody> {
     let reply = call(Method::GET, "/api/desktop/torbox-key", &[], None).await?;
     if reply.status != 200 {
         return Err(reply.failure());
     }
-    let body: KeyBody = serde_json::from_slice(&reply.body)
-        .map_err(|_| user_error("La web contestó algo inesperado."))?;
-    Ok(body.key)
+    serde_json::from_slice(&reply.body).map_err(|_| user_error("La web contestó algo inesperado."))
 }
 
-/// Tras entrar con el apodo: si no hay key de TorBox propia, usa la de la web, guardada en la misma cuenta que la de
-/// Ajustes (queda aplicada igual y Ajustes la puede reemplazar). Si falla no pasa nada: se avisa en el log, sin la key.
+/// Usa la key de TorBox de la web si no hay ninguna, o si la guardada es una anterior de la web (se cambió en el
+/// servidor). Una key propia del usuario nunca se toca. Queda en la misma cuenta que la de Ajustes, que la puede
+/// reemplazar. Si falla no pasa nada: se avisa en el log, sin la key.
 async fn adopt_torbox_key() {
-    if crate::catalog::torbox::has_key() {
-        return;
-    }
     match torbox_key().await {
-        Ok(key) => {
-            if let Err(e) = crate::catalog::torbox::set_key(&key) {
+        Ok(web) => {
+            if crate::catalog::torbox::has_key() && !crate::catalog::torbox::key_is_any(&web.old) {
+                return;
+            }
+            if let Err(e) = crate::catalog::torbox::set_key(&web.key) {
                 tracing::warn!("web: no se pudo guardar la key de TorBox: {e}");
             }
         }
         Err(e) => tracing::warn!("web: key de TorBox no disponible: {e}"),
+    }
+}
+
+/// Al abrir la app: renueva la key de TorBox que vino de la web si allá cambió. Sin sesión de apodo no pide nada; sin
+/// key guardada tampoco (se borró en Ajustes: se vuelve a tomar recién al entrar con el apodo).
+pub(crate) async fn renew_torbox_key() {
+    if has_session() && crate::catalog::torbox::has_key() {
+        adopt_torbox_key().await;
     }
 }
 
