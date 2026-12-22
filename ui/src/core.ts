@@ -3,9 +3,9 @@
 // el mock del navegador (`mock-tauri.ts`) y los tests lo instalan antes de la primera llamada, no antes del import.
 import type {
   AddonView, AnalyzeScope, ApiKeyStatus, BrowsePage, CatalogItem, CatalogSubtitles, CleanupReport, Config, CopiedMagnet, CoreEvent,
-  DetailsView, EpisodeText, Equalizer, IncomingCheck, InfoHash, InterestExample, LanguageConfig, LibraryRow, LibraryView, MagnetStatus,
+  DetailsView, EpisodeText, IncomingCheck, InfoHash, InterestExample, LanguageConfig, LibraryRow, LibraryView, MagnetStatus,
   MediaKind, Meta, PlaybackAction, PlaybackId, PlaybackRow, PlayerKind, PlayersStatus, PremiumPick, PremiumQuota, SavedTest, SearchPerson,
-  SeasonRatings, Similar, SpeedResult, SubtitleFound, SubtitleLanguage, SubtitlePicks, SwarmCount, TempUsage, TitleAwards, EpisodeScore, TorboxCached,
+  SeasonRatings, Similar, SoundMode, SpeedResult, SubtitleFound, SubtitleLanguage, SubtitlePicks, SwarmCount, TempUsage, TitleAwards, EpisodeScore, TorboxCached,
   TorboxMagnetView, VideoKey, NickAsk, NickEnter, NickStatus, VistosSeen, TrendingListRaw,
 } from './types.ts';
 
@@ -194,10 +194,8 @@ export const config = () => invoke<Config>('config_get');
 export const playersStatus = () => invoke<PlayersStatus>('players_status');
 /** Con Homebrew instala mpv (minutos); si no, abre la guía. true = instalado. */
 export const installMpv = () => invoke<boolean>('install_mpv');
-/** 'cine' | 'voices' | 'flat' + intensidad en % 0–150 (menú Audio de la barra; antes en Ajustes, 2026-11-17). */
-export const setEqualizer = (equalizer: Equalizer, intensity: number) => invoke<void>('config_set_equalizer', { equalizer, intensity });
-/** "Canal de voces exclusivo" (menú Audio, 2026-12-09): rige desde la próxima reproducción. */
-export const setVoiceChannel = (on: boolean) => invoke<void>('config_set_voice_channel', { on });
+/** Modo de sonido de mpv: rige desde la próxima reproducción (se usa por `sound.svelte.ts`). */
+export const setSound = (mode: SoundMode) => invoke<void>('config_set_sound', { mode });
 /** Idiomas de la app y de los títulos: {app: 'es'|'en', titles: 'es'|'en'}. */
 export const setLanguage = (language: LanguageConfig) => invoke<void>('config_set_language', { language });
 /** Ajustes → Red (ADR-30): entrantes / UPnP. */

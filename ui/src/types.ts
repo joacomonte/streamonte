@@ -213,7 +213,7 @@ export type LanguageConfig = {
     app: Lang;
     titles: Lang;
 };
-export type Equalizer = "cine" | "voices" | "flat";
+export type SoundMode = "even" | "cinema" | "theater";
 export type SourceKind = "stremio" | "hacktorrent" | "elite-torrent" | "lat-team";
 export type AddonEntry = {
     id: string;
@@ -266,10 +266,7 @@ export type PlayerConfig = {
     vlc_path: string | null;
     use_app_profile: boolean;
     modern_ui: boolean;
-    equalizer: Equalizer;
-    equalizer_intensity: number;
-    voice_channel: boolean;
-    equalizer_voices_migrated: boolean;
+    sound: SoundMode;
 };
 /**
  * Respuesta de `config_get`.

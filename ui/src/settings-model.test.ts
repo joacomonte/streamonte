@@ -1,7 +1,7 @@
 // Ajustes sin DOM: qué comando llama cada guardado y las validaciones, con un `DesktopApi` falso.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { installMpv, loadSettings, netCheckView, osLoginText, playersView, saveEqualizer, saveKey, saveLatTeamToken, saveNetwork, saveOsLogin, toggleLatTeam } from './settings-model.ts';
+import { installMpv, loadSettings, netCheckView, osLoginText, playersView, saveKey, saveLatTeamToken, saveNetwork, saveOsLogin, toggleLatTeam } from './settings-model.ts';
 import type * as Raw from './types.ts';
 
 /** Registra cada comando como "nombre(args)"; el resto de la API no se toca. */
@@ -11,7 +11,7 @@ function fake() {
 	return {
 		calls,
 		api: {
-			setApiKey: rec('setApiKey'), setNetwork: rec('setNetwork'), setEqualizer: rec('setEqualizer'),
+			setApiKey: rec('setApiKey'), setNetwork: rec('setNetwork'),
 			setOpensubtitlesLogin: rec('setOpensubtitlesLogin'), catalogSetAddonEnabled: rec('catalogSetAddonEnabled'),
 			installMpv: (): Promise<boolean> => (calls.push('installMpv()'), Promise.resolve(true))
 		}
@@ -42,11 +42,10 @@ test('cada guardado llama a su comando', async () => {
 	await toggleLatTeam(f.api, false);
 	await saveLatTeamToken(f.api, ' tok ');
 	await saveOsLogin(f.api, ' user ', ' p ');
-	await saveEqualizer(f.api, 'voices', 120);
 	await saveNetwork(f.api, { incoming: true, upnp: false, announce: true });
 	assert.deepEqual(f.calls, [
 		'catalogSetAddonEnabled(latteam,false)', 'setApiKey(latteam,tok)',
-		'setOpensubtitlesLogin(user, p )', 'setEqualizer(voices,120)', 'setNetwork(true,false,true)'
+		'setOpensubtitlesLogin(user, p )', 'setNetwork(true,false,true)'
 	]);
 	assert.ok((await installMpv(f.api)).startsWith('mpv instalado'));
 });

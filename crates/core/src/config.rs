@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::paths::AppPaths;
+use crate::sound::SoundMode;
 use crate::Result;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -279,100 +280,12 @@ pub struct PlayerConfig {
     pub use_app_profile: bool,
     /// uosc + thumbfast (FR-35).
     pub modern_ui: bool,
-    /// Ecualizador de mpv (2026-11-17; menú Audio de la barra desde 2026-12-09): por defecto "voces".
-    pub equalizer: Equalizer,
-    /// Intensidad del ecualizador en % (0–[`EQ_MAX_INTENSITY`]): escala las ganancias del preset.
-    pub equalizer_intensity: u8,
-    /// "Canal de voces exclusivo" (2026-12-09): pide salida 5.1 a mpv y, con fuente de 6+ canales, sube el
-    /// canal central (+3 dB) en vez de ecualizar. En estéreo no cambia nada.
-    pub voice_channel: bool,
-    /// Ya se pasó de "cine" a "voces" una vez (2026-12-09, cuando "voces" quedó por defecto). Falta en los
-    /// config viejos (`false`: [`ConfigStore::load`] los migra); los nuevos nacen con `true`.
-    #[serde(default)]
-    pub equalizer_voices_migrated: bool,
-}
-
-/// Tope de la intensidad del ecualizador (%).
-pub const EQ_MAX_INTENSITY: u8 = 150;
-/// Intensidad por defecto (%): las ganancias tal cual las define cada preset.
-pub const EQ_DEFAULT_INTENSITY: u8 = 100;
-/// Headroom (dB) antes de realzar, a 100 %: se escala con la intensidad para no saturar.
-pub const EQ_HEADROOM_DB: f64 = 2.0;
-
-/// Una banda del ecualizador (`equalizer` de lavfi, ancho en Q).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct EqBand {
-    pub freq_hz: f64,
-    pub width_q: f64,
-    /// Ganancia a 100 % de intensidad.
-    pub gain_db: f64,
-}
-
-/// Número sin ceros de más (`2`, `1.5`, `0.8`) para las cadenas de lavfi y las opciones del script.
-pub fn eq_num(x: f64) -> String {
-    let s = format!("{x:.2}");
-    s.trim_end_matches('0').trim_end_matches('.').to_string()
-}
-
-/// Presets del ecualizador de mpv (menú Audio de la barra de arriba).
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum Equalizer {
-    /// +2 dB de graves (80 Hz), +1,5 dB de presencia de voces (3 kHz) y +1 dB de aire (10 kHz).
-    Cine,
-    /// Voces al frente: +1,5 dB a 1,5 kHz y +3 dB a 3 kHz; graves sin tocar. Por defecto desde 2026-12-09.
-    #[default]
-    Voices,
-    /// Sin ecualizador.
-    Flat,
-}
-
-const fn band(freq_hz: f64, width_q: f64, gain_db: f64) -> EqBand {
-    EqBand {
-        freq_hz,
-        width_q,
-        gain_db,
-    }
-}
-
-impl Equalizer {
-    /// Bandas del preset a 100 %; vacío = sin ecualizador. Única fuente: la cadena de lavfi y el
-    /// script de teclas de mpv (`player::eq_script_opts`) salen de acá.
-    pub fn bands(self) -> &'static [EqBand] {
-        // `const`: una llamada a fn (aunque sea const) no se promueve sola a `'static`.
-        const CINE: &[EqBand] = &[
-            band(80.0, 0.8, 2.0),
-            band(3000.0, 1.0, 1.5),
-            band(10000.0, 1.0, 1.0),
-        ];
-        const VOICES: &[EqBand] = &[band(1500.0, 1.0, 1.5), band(3000.0, 1.0, 3.0)];
-        match self {
-            Equalizer::Cine => CINE,
-            Equalizer::Voices => VOICES,
-            Equalizer::Flat => &[],
-        }
-    }
-
-    /// Cadena lavfi para `--af-append`; `None` = sin ecualizador (preset plano o intensidad 0).
-    /// Ganancias y headroom (-2 dB a 100 %) escalan con `intensity` (%, tope 150).
-    pub fn lavfi(self, intensity: u8) -> Option<String> {
-        let bands = self.bands();
-        let intensity = intensity.min(EQ_MAX_INTENSITY);
-        if bands.is_empty() || intensity == 0 {
-            return None;
-        }
-        let k = f64::from(intensity) / 100.0;
-        let mut parts = vec![format!("volume=-{}dB", eq_num(EQ_HEADROOM_DB * k))];
-        for b in bands {
-            parts.push(format!(
-                "equalizer=f={}:t=q:w={}:g={}",
-                eq_num(b.freq_hz),
-                eq_num(b.width_q),
-                eq_num(b.gain_db * k)
-            ));
-        }
-        Some(parts.join(","))
-    }
+    /// Modo de sonido de mpv: el último elegido (paso "Sonido" de Reproducir o menú Audio).
+    pub sound: SoundMode,
+    /// "Canal de voces exclusivo" de antes de los modos (2026-12-21): solo se lee, [`ConfigStore::load`] lo pasa a
+    /// [`SoundMode::Theater`]. Nunca se escribe.
+    #[serde(rename = "voice_channel", skip_serializing)]
+    legacy_voice_channel: bool,
 }
 
 impl Default for PlayerConfig {
@@ -382,10 +295,8 @@ impl Default for PlayerConfig {
             vlc_path: None,
             use_app_profile: true,
             modern_ui: false,
-            equalizer: Equalizer::default(),
-            equalizer_intensity: EQ_DEFAULT_INTENSITY,
-            voice_channel: false,
-            equalizer_voices_migrated: true,
+            sound: SoundMode::default(),
+            legacy_voice_channel: false,
         }
     }
 }
@@ -475,6 +386,13 @@ pub struct LoggingConfig {
 
 pub const MIB: u64 = 1024 * 1024;
 
+/// Quien usaba "Canal de voces exclusivo" pasa a "Tengo home theater"; el resto queda en el modo por defecto.
+fn migrate_sound(config: &mut Config) {
+    if std::mem::take(&mut config.player.legacy_voice_channel) {
+        config.player.sound = SoundMode::Theater;
+    }
+}
+
 /// Lectura/escritura de `config.json`. Escritura atómica (archivo temporal + rename).
 pub struct ConfigStore {
     path: PathBuf,
@@ -498,7 +416,7 @@ impl ConfigStore {
             Ok(Some(mut config)) => {
                 config.ranking.fix_invalid();
                 add_missing_sources(&mut config);
-                self.migrate_equalizer(&mut config);
+                migrate_sound(&mut config);
                 self.own_port(&mut config);
                 Ok(config)
             }
@@ -518,21 +436,6 @@ impl ConfigStore {
 
     pub fn save(&self, config: &Config) -> Result<()> {
         crate::fsutil::write_json_atomic(&self.path, config)
-    }
-
-    /// Una sola vez (2026-12-09): quien tenía "cine" (el default de antes) pasa a "voces", el default nuevo.
-    /// La bandera queda guardada: si después elige "cine" a mano, no se vuelve a tocar.
-    fn migrate_equalizer(&self, config: &mut Config) {
-        if config.player.equalizer_voices_migrated {
-            return;
-        }
-        if config.player.equalizer == Equalizer::Cine {
-            config.player.equalizer = Equalizer::Voices;
-        }
-        config.player.equalizer_voices_migrated = true;
-        if let Err(e) = self.save(config) {
-            tracing::warn!("no se pudo guardar la migración del ecualizador: {e}");
-        }
     }
 
     /// Cada instalación con sus puertos (2026-11-16): con el rango por defecto, dos PCs de la misma
@@ -754,7 +657,7 @@ mod tests {
         let (store, _dir) = temp_store("roundtrip");
         let mut c = Config::default();
         c.logging.diagnostics = true;
-        c.player.equalizer = Equalizer::Flat;
+        c.player.sound = SoundMode::Cinema;
         c.trackers.push("udp://ejemplo:1/announce".into());
         c.engine.listen_ports = [43_210, 43_219];
         store.save(&c).unwrap();
@@ -762,24 +665,22 @@ mod tests {
     }
 
     #[test]
-    fn ecualizador_escala_ganancias_con_la_intensidad() {
-        // 100 % = las cadenas fijas de antes.
-        assert_eq!(
-            Equalizer::Cine.lavfi(100).as_deref(),
-            Some("volume=-2dB,equalizer=f=80:t=q:w=0.8:g=2,equalizer=f=3000:t=q:w=1:g=1.5,equalizer=f=10000:t=q:w=1:g=1")
-        );
-        assert_eq!(
-            Equalizer::Voices.lavfi(50).as_deref(),
-            Some("volume=-1dB,equalizer=f=1500:t=q:w=1:g=0.75,equalizer=f=3000:t=q:w=1:g=1.5")
-        );
-        // 150 % también sube el headroom; con el tope se recorta lo que pase de 150.
-        assert_eq!(Equalizer::Voices.lavfi(150), Equalizer::Voices.lavfi(200));
-        assert!(Equalizer::Voices
-            .lavfi(150)
-            .unwrap()
-            .starts_with("volume=-3dB,"));
-        assert_eq!(Equalizer::Cine.lavfi(0), None);
-        assert_eq!(Equalizer::Flat.lavfi(100), None);
+    fn config_viejo_con_ecualizador_pasa_a_modos_de_sonido() {
+        let (store, dir) = temp_store("sound");
+        let load = |voice: bool| {
+            let json = format!(
+                r#"{{ "player": {{ "equalizer": "cine", "equalizer_intensity": 120, "voice_channel": {voice}, "equalizer_voices_migrated": true }} }}"#
+            );
+            std::fs::write(dir.join("config.json"), json).unwrap();
+            store.load().unwrap()
+        };
+        assert_eq!(load(false).player.sound, SoundMode::Even);
+        let mut c = load(true);
+        assert_eq!(c.player.sound, SoundMode::Theater);
+        // Elegido otro después: lo viejo no vuelve.
+        c.player.sound = SoundMode::Cinema;
+        store.save(&c).unwrap();
+        assert_eq!(store.load().unwrap().player.sound, SoundMode::Cinema);
     }
 
     #[test]

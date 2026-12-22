@@ -132,25 +132,10 @@ impl AppCore {
         crate::incoming::check(&engine, &self.paths).await
     }
 
-    /// Ecualizador del reproductor (menú Audio; antes en Ajustes, 2026-11-17): rige desde la próxima reproducción.
-    /// `intensity` en % (se recorta a 0–150).
-    pub async fn set_equalizer(
-        &self,
-        equalizer: crate::config::Equalizer,
-        intensity: u8,
-    ) -> Result<()> {
+    /// Modo de sonido de mpv (paso "Sonido" de Reproducir y menú Audio): rige desde la próxima reproducción.
+    pub async fn set_sound(&self, mode: crate::sound::SoundMode) -> Result<()> {
         self.update_config(|c| {
-            c.player.equalizer = equalizer;
-            c.player.equalizer_intensity = intensity.min(crate::config::EQ_MAX_INTENSITY);
-            Ok(())
-        })
-        .await
-    }
-
-    /// "Canal de voces exclusivo" (menú Audio, 2026-12-09): rige desde la próxima reproducción, como el ecualizador.
-    pub async fn set_voice_channel(&self, on: bool) -> Result<()> {
-        self.update_config(|c| {
-            c.player.voice_channel = on;
+            c.player.sound = mode;
             Ok(())
         })
         .await

@@ -242,16 +242,11 @@ pub async fn config_set_language(
     Ok(core.set_language(language).await?)
 }
 #[tauri::command]
-pub async fn config_set_equalizer(
+pub async fn config_set_sound(
     core: Core<'_>,
-    equalizer: streamonte_core::config::Equalizer,
-    intensity: u8,
+    mode: streamonte_core::sound::SoundMode,
 ) -> CmdResult<()> {
-    Ok(core.set_equalizer(equalizer, intensity).await?)
-}
-#[tauri::command]
-pub async fn config_set_voice_channel(core: Core<'_>, on: bool) -> CmdResult<()> {
-    Ok(core.set_voice_channel(on).await?)
+    Ok(core.set_sound(mode).await?)
 }
 #[tauri::command]
 pub async fn config_set_network(

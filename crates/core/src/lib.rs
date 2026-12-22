@@ -46,6 +46,7 @@ pub mod library;
 mod mpv_ipc;
 pub mod player;
 mod secrets;
+pub mod sound;
 pub mod trackers;
 
 pub mod analyzer;

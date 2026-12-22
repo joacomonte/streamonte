@@ -18,6 +18,7 @@ use tokio::sync::broadcast;
 
 use crate::config::{PlayerConfig, PlayerKind};
 use crate::paths::{find_executable, AppPaths, Executable};
+use crate::sound::{SoundMode, THEATER_CHANNELS};
 use crate::{CoreError, Result};
 
 const IPC_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -25,45 +26,21 @@ const IPC_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const QUIT_TIMEOUT: Duration = Duration::from_secs(2);
 static NEXT_IPC: AtomicU64 = AtomicU64::new(1);
 
-/// Script de mpv con las teclas del ecualizador en vivo.
-const EQ_SCRIPT: &str = include_str!("player_eq.lua");
-/// En cuántas reproducciones (las primeras) mpv avisa las teclas del ecualizador.
-const EQ_TIP_PLAYS: u32 = 3;
+/// Script de mpv con las teclas de los modos de sonido.
+const SOUND_SCRIPT: &str = include_str!("player_sound.lua");
+/// En cuántas reproducciones (las primeras) mpv avisa las teclas de los modos de sonido.
+const SOUND_TIP_PLAYS: u32 = 3;
 
-/// Opciones (`streamonte-eq-<clave>`) que el script lee con `mp.get_opt`: bandas de cada preset
-/// (`freq/Q/dB;…`, a 100 %), headroom y el estado inicial (el de Ajustes). El script no sabe nada
-/// de presets: todo sale de [`crate::config::Equalizer::bands`].
-fn eq_script_opts(cfg: &PlayerConfig) -> Vec<(&'static str, String)> {
-    use crate::config::{eq_num, Equalizer, EQ_HEADROOM_DB, EQ_MAX_INTENSITY};
-    let bands = |eq: Equalizer| {
-        eq.bands()
-            .iter()
-            .map(|b| {
-                format!(
-                    "{}/{}/{}",
-                    eq_num(b.freq_hz),
-                    eq_num(b.width_q),
-                    eq_num(b.gain_db)
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(";")
-    };
-    let start = match cfg.equalizer {
-        Equalizer::Cine => "cine",
-        Equalizer::Voices => "voices",
-        Equalizer::Flat => "flat",
-    };
-    vec![
-        ("cine", bands(Equalizer::Cine)),
-        ("voices", bands(Equalizer::Voices)),
-        ("headroom", eq_num(EQ_HEADROOM_DB)),
-        ("start", start.to_string()),
-        (
-            "intensity",
-            cfg.equalizer_intensity.min(EQ_MAX_INTENSITY).to_string(),
-        ),
-    ]
+/// Opciones (`streamonte-sound-<clave>`) que el script lee con `mp.get_opt`: el filtro de cada modo, el modo inicial y
+/// la salida que pide "Tengo home theater".
+fn sound_script_opts(start: SoundMode) -> Vec<(&'static str, String)> {
+    let mut opts: Vec<(&'static str, String)> = SoundMode::ALL
+        .into_iter()
+        .map(|mode| (mode.id(), mode.lavfi()))
+        .collect();
+    opts.push(("start", start.id().to_string()));
+    opts.push(("channels", THEATER_CHANNELS.to_string()));
+    opts
 }
 
 /// El reproductor que se usa: el que el usuario eligió en ESTE ▶ (se pregunta en cada uno,
@@ -391,27 +368,27 @@ impl PlayerLauncher {
         })
     }
 
-    /// Deja el script Lua del ecualizador (embebido en el binario) en la carpeta de datos. Se
+    /// Deja el script Lua de los modos de sonido (embebido en el binario) en la carpeta de datos. Se
     /// reescribe solo si cambió: dos mpv arrancando a la vez no lo pisan a mitad de lectura.
-    fn write_eq_script(&self) -> std::io::Result<PathBuf> {
+    fn write_sound_script(&self) -> std::io::Result<PathBuf> {
         let dir = self.paths.data_dir.join("mpv-scripts");
         std::fs::create_dir_all(&dir)?;
-        let path = dir.join("streamonte-eq.lua");
-        if std::fs::read_to_string(&path).ok().as_deref() != Some(EQ_SCRIPT) {
-            std::fs::write(&path, EQ_SCRIPT)?;
+        let path = dir.join("streamonte-sound.lua");
+        if std::fs::read_to_string(&path).ok().as_deref() != Some(SOUND_SCRIPT) {
+            std::fs::write(&path, SOUND_SCRIPT)?;
         }
         Ok(path)
     }
 
-    /// ¿Esta reproducción avisa las teclas del ecualizador? Sí en las primeras [`EQ_TIP_PLAYS`]:
-    /// cuenta en `mpv-scripts/eq-tips` (si no se puede escribir, no avisa).
-    fn eq_tip_due(&self) -> bool {
-        let path = self.paths.data_dir.join("mpv-scripts").join("eq-tips");
+    /// ¿Esta reproducción avisa las teclas de los modos de sonido? Sí en las primeras [`SOUND_TIP_PLAYS`]:
+    /// cuenta en `mpv-scripts/sound-tips` (si no se puede escribir, no avisa).
+    fn sound_tip_due(&self) -> bool {
+        let path = self.paths.data_dir.join("mpv-scripts").join("sound-tips");
         let shown: u32 = std::fs::read_to_string(&path)
             .ok()
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(0);
-        shown < EQ_TIP_PLAYS && std::fs::write(&path, (shown + 1).to_string()).is_ok()
+        shown < SOUND_TIP_PLAYS && std::fs::write(&path, (shown + 1).to_string()).is_ok()
     }
 
     /// Argumentos de mpv para streaming (FR-34 completo — perfil propio, HDR, teclas — llega en F5).
@@ -435,34 +412,26 @@ impl PlayerLauncher {
             // dónde cerrarlo).
             "--force-window=immediate".into(),
         ];
-        // Ecualizador del menú Audio (2026-11-17; antes fijo en "cine"). `af-append` suma al
-        // final: no pisa los filtros del mpv.conf del usuario. Con label `@eq` para que el script
-        // de teclas (más abajo) lo cambie en vivo.
-        if let Some(af) = self.config.equalizer.lavfi(self.config.equalizer_intensity) {
-            args.push(format!("--af-append=@eq:lavfi=[{af}]"));
+        // Modo de sonido. `af-append` suma al final: no pisa los filtros del mpv.conf del usuario. Con label `@sound`
+        // para que el script de teclas lo cambie en vivo; sin el script (disco) rige igual, solo que sin teclas.
+        let sound = self.config.sound;
+        args.push(format!("--af-append=@sound:lavfi=[{}]", sound.lavfi()));
+        if sound == SoundMode::Theater {
+            args.push(format!("--audio-channels={THEATER_CHANNELS}"));
         }
-        // Canal de voces exclusivo (2026-12-09): salida 5.1 si el equipo la acepta (lista explícita, no
-        // `auto`: por HDMI el sistema anuncia layouts que el receptor no siempre soporta). El script decide
-        // por archivo: fuente de 6+ canales → `@voice` (+3 dB al central) y sin `@eq`; estéreo → `@eq` igual.
-        if self.config.voice_channel {
-            args.push("--audio-channels=5.1,stereo".into());
-        }
-        // Teclas del ecualizador en vivo (Alt+←→ tipo, Alt+↑↓ intensidad). Sin el script (disco),
-        // el ecualizador rige igual, solo que sin teclas (y sin el canal de voces).
-        match self.write_eq_script() {
+        match self.write_sound_script() {
             Ok(script) => {
                 args.push(format!("--script={}", script.display()));
-                for (key, value) in eq_script_opts(&self.config) {
-                    args.push(format!("--script-opts-append=streamonte-eq-{key}={value}"));
+                for (key, value) in sound_script_opts(sound) {
+                    args.push(format!(
+                        "--script-opts-append=streamonte-sound-{key}={value}"
+                    ));
                 }
-                if self.config.voice_channel {
-                    args.push("--script-opts-append=streamonte-eq-voice=yes".into());
-                }
-                if self.eq_tip_due() {
-                    args.push("--script-opts-append=streamonte-eq-tip=yes".into());
+                if self.sound_tip_due() {
+                    args.push("--script-opts-append=streamonte-sound-tip=yes".into());
                 }
             }
-            Err(e) => tracing::warn!("no se pudo escribir el script del ecualizador: {e}"),
+            Err(e) => tracing::warn!("no se pudo escribir el script de los modos de sonido: {e}"),
         }
         for sub in &req.subtitle_files {
             args.push(format!("--sub-file={}", sub.display()));

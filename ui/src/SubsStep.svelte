@@ -21,7 +21,7 @@
 	interface Props {
 		hash: string;
 		ref: OptionRef;
-		/** Dentro de Reproducir: suma "Reproducir sin elegir". */
+		/** Dentro de Reproducir: suma "Seguir sin elegir". */
 		playing: boolean;
 		read: () => StepState;
 		onNoWait: () => void;
@@ -74,7 +74,7 @@
 		<SubsPicker {ref} {option} autoSearch={!st.natives?.length} lead={nativeRows} actions={foundActions} {onSettings} onUse={onUse} />
 	{/if}
 	{#if playing}
-		<div class="foot"><button id="cat-subs-skip" type="button" class="ghost" onclick={onSkip}>{t('Reproducir sin elegir')}</button></div>
+		<div class="foot"><button id="cat-subs-skip" type="button" class="ghost" onclick={onSkip}>{t('Seguir sin elegir')}</button></div>
 	{/if}
 </div>
 

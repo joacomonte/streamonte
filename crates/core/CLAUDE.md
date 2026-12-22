@@ -9,7 +9,7 @@ Biblioteca Rust: magnets, análisis de swarms, catálogo/addons, mpv/VLC, limpie
 - Desktop↔web (código, apodo, cookie, key de TorBox) → `crate::web` + `crate::app::web`; reglas en el header de `crate::web`.
 - Catálogo/torrents → `catalog/` · medir → `analyzer/` · motor → `engine/` · reproducir → `playback/` · subtítulos → `subtitles/` (cada uno con su CLAUDE.md).
 - HTTP compartido (reintento, tope, `redact`) → `http.rs`. Magnets → `magnet.rs`; precarga → `preload.rs`.
-- mpv: `player.rs`, `mpv_ipc.rs`, `player_eq.lua`. Limpieza de disco: `cleanup.rs`. Magnets pegados: `intake.rs`, `incoming.rs`, `clipboard.rs`.
+- mpv: `player.rs`, `mpv_ipc.rs`, `player_sound.lua`; modos de sonido (filtros y valores para ajustar) → `sound.rs`. Limpieza de disco: `cleanup.rs`. Magnets pegados: `intake.rs`, `incoming.rs`, `clipboard.rs`.
 
 ## Relación
 `app/` orquesta a todos; cada `pub fn` de `AppCore` = 1 comando de `src-tauri/src/commands.rs`.

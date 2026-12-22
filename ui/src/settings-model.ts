@@ -34,11 +34,6 @@ export const toggleLatTeam = (api: Pick<typeof core, 'catalogSetAddonEnabled'>, 
 /** Usuario y contraseña de OpenSubtitles.com (vacíos = borrar). */
 export const saveOsLogin = (api: Pick<typeof core, 'setOpensubtitlesLogin'>, user: string, pass: string): Promise<void> => api.setOpensubtitlesLogin(user.trim(), pass);
 
-export async function saveEqualizer(api: Pick<typeof core, 'setEqualizer'>, eq: Raw.Equalizer, intensity: number): Promise<string> {
-	await api.setEqualizer(eq, intensity);
-	return t('Sonido guardado: rige desde la próxima reproducción.');
-}
-
 /** ADR-30: entrantes / UPnP. El motor se crea por reproducción, así que aplica en la próxima. */
 export async function saveNetwork(api: Pick<typeof core, 'setNetwork'>, n: Net): Promise<string> {
 	await api.setNetwork(n.incoming, n.upnp, n.announce);
@@ -61,7 +56,7 @@ export function playersView(p: Raw.PlayersStatus): PlayersView {
 		configured: t('El de la ruta que elegiste.')
 	};
 	return {
-		vlcNote: p.vlc ? t('Sin subtítulos combinados ni ecualizador.') : t('No está instalado en esta compu.'),
+		vlcNote: p.vlc ? t('Sin subtítulos combinados ni modos de sonido.') : t('No está instalado en esta compu.'),
 		mpvNote: mpvNotes[p.mpv ?? ''] ?? t('Esta compu no puede usar el que trae la app (pide macOS 15 o más nuevo).'),
 		mpvMissing: !p.mpv,
 		missingText: p.vlc ? t('Mientras tanto se usa VLC. Te recomendamos instalar mpv: anda mejor y gasta menos.') : t('Sin mpv ni VLC no se puede reproducir. Instalá mpv (recomendado).'),

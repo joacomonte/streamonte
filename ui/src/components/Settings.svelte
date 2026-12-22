@@ -316,7 +316,7 @@
 
 {#snippet reproSum()}
   <span class="board-b">
-    <span class="b-i"><span class="b-big">mpv</span><span class="b-sub">{t('El ecualizador está en Audio, en la barra de arriba.')}</span></span>
+    <span class="b-i"><span class="b-big">mpv</span><span class="b-sub">{t('El modo de sonido está en Audio, en la barra de arriba.')}</span></span>
     <span class="b-row">{#if players?.mpvMissing}<span class="b-stt warn">{t('Falta mpv')}</span>{:else}<span class="b-stt ok"><Icon name="check" size={12} />mpv</span>{/if}<span class="b-sub">{t('VLC de alternativa')}</span></span>
   </span>
 {/snippet}
@@ -328,7 +328,7 @@
           <span class="st-lbl"><span class="st-name">mpv</span><span class="st-sub" id="set-mpv-note">{players?.mpvNote ?? t('Recomendado: anda mejor y gasta menos.')}</span></span>
         </li>
         <li class="st-row">
-          <span class="st-lbl"><span class="st-name">VLC</span><span class="st-sub" id="set-vlc-note">{players?.vlcNote ?? t('Sin subtítulos combinados ni ecualizador.')}</span></span>
+          <span class="st-lbl"><span class="st-name">VLC</span><span class="st-sub" id="set-vlc-note">{players?.vlcNote ?? t('Sin subtítulos combinados ni modos de sonido.')}</span></span>
         </li>
         <li id="set-mpv-missing" class="st-row warn" hidden={!players?.mpvMissing}>
           <span class="st-lbl"><span class="st-sub" id="set-mpv-missing-text">{players?.missingText ?? ''}</span></span>
@@ -348,8 +348,7 @@
                   <tr><th>S</th><td>{t('Ocultar / mostrar subtítulos')}</td></tr>
                   <tr><th>Z / X</th><td>{t('La voz llega antes / después (±0,1 s; con Shift ±1 s)')}</td></tr>
                   <tr><th>R</th><td>{t('Volver la sincronización a cero')}</td></tr>
-                  <tr><th>Option/Alt+← / →</th><td>{t('Cambiar el ecualizador')}</td></tr>
-                  <tr><th>Option/Alt+↑ / ↓</th><td>{t('Intensidad del ecualizador (±10 %)')}</td></tr>
+                  <tr><th>Option/Alt+← / →</th><td>{t('Cambiar el modo de sonido')}</td></tr>
                 </tbody>
               </table>
             </div>

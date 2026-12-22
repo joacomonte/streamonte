@@ -11,13 +11,13 @@ const slug = (args?: Record<string, unknown>) =>
 const defaults: Record<string, unknown> = {
   library_get: { pasted_now: [], previous: [] },
   playbacks_get: [],
-  config_get: { language: { app: 'es', titles: 'es' }, engine: { incoming: true, upnp: true, announce_early: false }, player: { equalizer: 'voices', equalizer_intensity: 100, voice_channel: false } },
+  config_get: { language: { app: 'es', titles: 'es' }, engine: { incoming: true, upnp: true, announce_early: false }, player: { sound: 'even' } },
   api_keys: [],
   catalog_census: {}, // sin DHT: la UI lo toma como "no se sabe"
   catalog_swarm_saved: {},
   // Ajustes y "Tu conexión" (desktop).
-  // Con `?pk` hay VLC también: el panel de Reproducir pregunta con cuál.
-  players_status: { mpv: 'bundled', vlc: new URLSearchParams(location.search).has('pk'), can_install_mpv: false },
+  // Con `?pk` hay VLC también: el panel de Reproducir pregunta con cuál (`&solo`: solo mpv).
+  players_status: { mpv: 'bundled', vlc: /[?&]pk\b/.test(location.search) && !location.search.includes('solo'), can_install_mpv: false },
   premium_quota: { has_key: false, has_login: false, login_error: null, remaining: null, per_day: null, resets_at: null },
   catalog_addons: [],
   speed_test: { mbps: 240, measured_at: new Date().toISOString(), network: 'mock' },
@@ -209,7 +209,8 @@ if (torboxMock !== null) setTimeout(async () => {
   }
   setTimeout(() => document.getElementById('cat-flow')?.scrollIntoView({ block: flowMock ? 'end' : 'center' }), 1200);
 }, 1500);
-// `?pk=bluray|one|none` (+ `&what=ep|bad`): abre el panel de Reproducir (reproductor → subtítulos) sin catálogo, con un Blu-ray de varias pistas
+// `?pk=bluray|one|none` (+ `&what=ep|bad`, `&audio=lat|lat-unk`: un latino leído, solo o con otra pista sin idioma; `&solo`): abre el panel
+// de Reproducir (reproductor → subtítulos → sonido) sin catálogo, con un Blu-ray de varias pistas
 // incrustadas (latino completo marcado default, latino para sordos, castellano, latino forzados), una sola o ninguna.
 // El paso 2: `node scripts/shot.mjs '<url>?pk=bluray' --click '#pk-o-player-0'`.
 const pkMock = new URLSearchParams(location.search).get('pk');
@@ -229,7 +230,9 @@ if (pkMock) setTimeout(async () => {
   const series = { key: 'mock:0', name: 'Severance.S02.1080p.WEB-DL', audio_options: [], release: { title: 'Severance', year: null, season: 2, episode: null, quality: ['1080p', 'WEB-DL'] },
     origin: { video_id: 'tt11280740:2:2', imdb_id: 'tt11280740', title: 'Severance', year: '2022', season: 2, episode: 2, file_idx: 3, addons: [] },
     play_file: { name: `Severance.S02E${String(fileEp).padStart(2, '0')}.1080p.WEB-DL.mkv`, season: 2, episode: fileEp, episode_token: `S02E${String(fileEp).padStart(2, '0')}`, measured: false } };
-  const entry = what ? series : film;
+  const audioMock = new URLSearchParams(location.search).get('audio');
+  const audio = audioMock ? { audio_options: [{ code: 'lat', label: 'Latino', aid: 1, confirmed: true }], languages: audioMock === 'lat' ? [{ code: 'lat' }] : [{ code: 'lat' }, { code: '?' }] } : {};
+  const entry = { ...(what ? series : film), ...audio };
   let host: HTMLElement | null = null;
   void play('mock:0', null, entry as never, null, (next) => {
     if (host) return host;
