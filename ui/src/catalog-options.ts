@@ -14,7 +14,7 @@ import { healthCalibration, notePrediction, speedOf, TRACKER_MIN, trackPlayback 
 import { live } from './live.svelte.ts';
 import { renderSide } from './catalog-side.ts';
 import { safeGet, safeSet, showError, state, view } from './catalog-state.ts';
-import { isReading, openSubs, readError, readSubsNow, readTracks, readUntil, stopReading, subsScan, subsStep, toggleSubsScan } from './catalog-subs.ts';
+import { isReading, openSubs, readAudioNow, readError, readSubsNow, readTracks, readUntil, stopReading, subsScan, subsStep, toggleSubsScan } from './catalog-subs.ts';
 import {
 	analysisEta, census, counted, counting, deepDone, liveCount, loadSavedTests, newVideoTests, once, phaseAt, quick, QUICK_ENOUGH, QUICK_LATE_MS, quickGroup, quickLive,
 	quickPending, quickRunning, reanalyze, runCensus, runDeep, side, sideOf, skipped, startAnalysis, stopTests, testedAt, toggleBest, TOP, unlikely,
@@ -30,7 +30,8 @@ import type { LatState } from '$ui/types.ts';
 import { BG_GREEN, BG_YELLOW, bgTone, fileBytesOf, leechersFrom, pickLine, pinActive, playbackFor, PB_LIVE, PB_STARTING, seedsOf, trackersWin } from './options-logic.ts';
 import { flushStreams, mountCtxMenu, openCtxMenu, showStreams } from './streams-panel.svelte.ts';
 import { latPotential as latPotentialRule, latToCheck as latToCheckRule, type MatchFacts } from '$ui/flow/match-rules.ts';
-import type { CtxItem, ListView, MoreRowView, PanelView, SortView, StreamsView } from './streams-view.ts';
+import { seeksLatino } from '$ui/flow/flow-model.ts';
+import type { CtxItem, ListView, MoreRowView, PanelView, SortView, StreamsView, ToggleView } from './streams-view.ts';
 import type { LibraryRow, NativeSpanish, PlaybackRow, PlayerKind, StreamCandidate as Candidate, StreamsUpdate } from './types.ts';
 
 export { BG_GREEN, BG_YELLOW, PB_LIVE, PB_STARTING, seedsOf, trackersWin };
@@ -49,14 +50,15 @@ export const factsOf = (c: Candidate): MatchFacts => ({
 	latState: latOf(c),
 	saysSpanish: saysSpanish(c),
 	subsEs: hasSpanishSubs(c.info_hash),
-	audioRead: rowsOf(c.info_hash).some((e) => !!e.live?.audio?.length),
+	audioRead: audioRead(c.info_hash),
 });
 /** Sin confirmar pero vale la pena leer sus pistas: web latina, o español sin aclarar. */
 export const latToCheck = (c: Candidate): boolean => latToCheckRule(factsOf(c));
 /** Con potencial de latino (única regla): latino o vale la pena revisarla. */
 export const latPotential = (c: Candidate): boolean => latPotentialRule(factsOf(c));
-/** ¿Pidió ver en latino? Afuera de ese modo, el latino solo se muestra confirmado. */
-const wantsLatino = (): boolean => sideOf()?.flow?.lat === true;
+/** ¿Busca latino (por los pasos o con el filtro "Audio latino")? Afuera de ese modo, el latino solo se muestra confirmado; en ese modo, nada de subtítulos. */
+const wantsLatino = (): boolean => seeksLatino(sideOf()?.flow, view.onlyLat);
+const audioRead = (hash: string): boolean => rowsOf(hash).some((e) => !!e.live?.audio?.length);
 /** ¿Trae subs en español? `true` / `false` según las pistas ya leídas o un .srt en español en TorBox (solo dice sí); `null` = no se sabe. */
 export function hasSpanishSubs(hash: string): boolean | null {
 	const subs = rowsOf(hash).find((e) => e.native_subs)?.native_subs;
@@ -74,13 +76,16 @@ function subsTitle(hash: string, native: NativeSpanish[]): string | undefined {
 		: native.length || torboxSpanishSubs.has(hash) ? tr('El torrent trae un archivo de subtítulo en español') : undefined;
 	return head && native.length ? `${head}\n${native.map((x) => `· ${x.place} · ${x.kind}`).join('\n')}` : head;
 }
-/** Idioma ya sabido, como badges junto al peso (regla `langTags` de `$ui/options/row.ts`, igual que la web). */
-function langTags(c: Candidate, best: boolean): Pick<OptionRowView, 'audio' | 'subs'> {
+/** Idioma ya sabido, como badges junto al peso (regla `langTags` de `$ui/options/row.ts`, igual que la web). `active`: reproduciéndose o bajando de
+ *  fondo, no se ofrece leer sus pistas. */
+function langTags(c: Candidate, best: boolean, active: boolean): Pick<OptionRowView, 'audio' | 'subs'> {
 	const hash = c.info_hash;
 	const native = rowsOf(hash).find((e) => e.native_subs)?.native_subs ?? [];
 	return langTagsOf(
 		{
-			hash, lat: latOf(c), want: wantsLatino(), spokenEs: sideOf()?.details?.details?.original_language === 'es', subs: hasSpanishSubs(hash), best,
+			hash, lat: latOf(c), audioRead: audioRead(hash),
+			read: active ? null : { busy: readingAudio(hash), error: readError(hash), how: readFrom(hash), onclick: () => readAudioNow(hash, inTorbox.has(hash), () => audioRead(hash)) },
+			want: wantsLatino(), spokenEs: sideOf()?.details?.details?.original_language === 'es', subs: hasSpanishSubs(hash), best,
 			subsTitle: subsTitle(hash, native),
 			audioId: `cat-audio-${hash}`,
 			onTap: (e) => {
@@ -103,29 +108,27 @@ function sameAsRelease(file: string, release: string): boolean {
 	if (fw.some((w) => /\d/.test(w) && !rel.has(w))) return false;
 	return fw.filter((w) => rel.has(w)).length / fw.length >= 0.7;
 }
-/** Lo que falta saber del idioma, como botones de la cápsula del ▶: "¿Trae subs?" y, pidiendo latino, "¿Audio latino?". Elegir
- *  subs de afuera va en los pasos después del ▶. */
-function langActions(c: Candidate): DockButton[] {
-	const hash = c.info_hash;
-	const subs = hasSpanishSubs(hash);
-	const out: DockButton[] = [];
-	if (subs == null && !wantsLatino()) out.push(checkButton(hash, 'subs'));
-	if (wantsLatino() && latToCheck(c) && !rowsOf(hash).some((e) => e.live?.audio?.length)) out.push(checkButton(hash, 'lat'));
-	return out;
+/** ¿Se están leyendo sus pistas? Las pidió la fila o los pasos (por torrent, la búsqueda de latino las lee en tandas). */
+function readingAudio(hash: string): boolean {
+	const scan = sideOf()?.flow?.scan;
+	return isReading(hash) || (!!scan?.running && !scan.stopped && scan.batch.includes(hash) && !audioRead(hash));
 }
+/** De dónde se leen las pistas de esa opción (para el title). */
+const readFrom = (hash: string): string => (inTorbox.has(hash) ? tr('un pedido a TorBox, unos segundos') : tr('por torrent: necesita seeds'));
+/** Lo que falta saber de los subs, en la cápsula del ▶ (el audio se confirma en su badge, `langTags`). Elegir subs de afuera va en
+ *  los pasos después del ▶. */
+const langActions = (c: Candidate): DockButton[] => (hasSpanishSubs(c.info_hash) == null && !wantsLatino() ? [subsButton(c.info_hash)] : []);
 /** Leer las pistas (TorBox: un pedido, segundos; torrent: la prueba rápida, necesita seeds). Leyendo, el mismo botón queda
  *  cargando y otro clic corta la espera (lo leído hasta ahí no se pierde). */
-function checkButton(hash: string, kind: 'subs' | 'lat'): DockButton {
+function subsButton(hash: string): DockButton {
 	const reading = isReading(hash);
 	const error = readError(hash);
-	const [ic, text0, busy, tip0] = kind === 'subs'
-		? (['subs', tr('¿Trae subs?'), tr('Leyendo subs…'), tr('Mira adentro del video si trae subtítulos en español (no baja nada)')] as const)
-		: (['speaker', tr('¿Audio latino?'), tr('Leyendo audio…'), tr('Lee sus pistas de audio para confirmar si es latino')] as const);
+	const busy = tr('Leyendo subs…');
 	// No se pudo leer: dice por qué (antes volvía al botón de siempre y parecía que no hizo nada).
-	const tip = error ? tr('No se pudo leer: {error}. Tocá para reintentar', { error }) : tip0;
+	const tip = error ? tr('No se pudo leer: {error}. Tocá para reintentar', { error }) : tr('Mira adentro del video si trae subtítulos en español (no baja nada)');
 	return readButton({
-		id: `cat-${kind}check-${hash}`, icon: ic, text: text0, busy: reading ? busy : null, failed: !!error, cancel: tr('Cancelar'),
-		title: reading ? tr('Tocá para cancelar') : `${tip} (${inTorbox.has(hash) ? tr('un pedido a TorBox, unos segundos') : tr('por torrent: necesita seeds')})`,
+		id: `cat-subscheck-${hash}`, icon: 'subs', text: tr('¿Trae subs?'), busy: reading ? busy : null, failed: !!error, cancel: tr('Cancelar'),
+		title: reading ? tr('Tocá para cancelar') : `${tip} (${readFrom(hash)})`,
 		aria: reading ? tr('{busy} Tocá para cancelar', { busy }) : undefined,
 		onclick: (e) => {
 			e.stopPropagation();
@@ -147,6 +150,7 @@ export async function loadStreams(videoId: string): Promise<void> {
 	view.openRes = '';
 	view.shownRows = PAGE_ROWS;
 	view.onlyHdr = false;
+	view.onlyLat = false;
 	view.onlyEs = false;
 	tips.reset();
 	core.downloadsFreeBytes().then((b) => { view.freeBytes = b; renderStreamsOnly(); }).catch(() => {});
@@ -305,8 +309,10 @@ document.addEventListener('contextmenu', (ev) => {
 	openCtxMenu(items, ev.clientX, ev.clientY);
 });
 
-/** Filtros de la lista (lo elegido en los pasos, "Solo HDR" y "Subs ES"): una regla para grupos y filas. */
-const passesFilters = (c: Candidate): boolean => flowFilter(c) && (!view.onlyHdr || c.hdr.length > 0) && (!view.onlyEs || hasSpanishSubs(c.info_hash) === true);
+/** Filtros de la lista (lo elegido en los pasos, "Solo HDR", "Audio latino" y "Subs ES"): una regla para grupos y filas. Buscando
+ *  latino, "Subs ES" no se ve ni filtra. */
+const passesFilters = (c: Candidate): boolean => flowFilter(c) && (!view.onlyHdr || c.hdr.length > 0) 
+	&& (!view.onlyLat || latOf(c) === 'lat') && (!view.onlyEs || wantsLatino() || hasSpanishSubs(c.info_hash) === true);
 export const inScope = (c: Candidate, res: string | null | undefined): boolean => (!res || resKey(c) === res) && passesFilters(c);
 
 /** Cómo terminó "bajar la mejor al terminar": la elegida ya bajando, o que no hubo. */
@@ -340,11 +346,15 @@ function sortRow(subscan: SortView['subscan'] = null): SortView {
 				title: view.onlyHdr ? tr('Mostrando solo HDR / Dolby Vision: tocá para ver todas') : tr('Mostrar solo las opciones con HDR / Dolby Vision (más rango de luz y color)'),
 				onclick: () => { view.onlyHdr = !view.onlyHdr; renderStreamsOnly(); },
 			},
-			// Subs ES (como la web): solo las que se sabe que traen subtítulos en español.
 			{
+				id: 'cat-only-lat', pressed: view.onlyLat, icon: view.onlyLat ? 'check' : 'speaker', text: tr('Audio latino'), title: tr('Solo las que tienen audio latino confirmado'),
+				onclick: () => { view.onlyLat = !view.onlyLat; renderStreamsOnly(); },
+			},
+			// Subs ES (como la web): solo las que se sabe que traen subtítulos en español.
+			...(wantsLatino() ? [] : [{
 				id: 'cat-only-es', pressed: view.onlyEs, icon: view.onlyEs ? 'check' : 'subs', text: tr('Subs ES'), title: tr('Solo las verificadas que traen subtítulos en español'),
 				onclick: () => { view.onlyEs = !view.onlyEs; renderStreamsOnly(); },
-			},
+			} satisfies ToggleView]),
 		],
 	};
 }
@@ -749,7 +759,7 @@ export function rowView(c: Candidate, best = false): OptionRowView {
 	// En TorBox sin reproducirse, el medio queda vacío: peso y badges usan ese ancho (no bajan de renglón).
 	const tbIdle = inTorbox.has(hash) && !pbStatus;
 	const acts = pbStatus || bg ? [] : langActions(c);
-	const { audio, subs } = langTags(c, confirmed);
+	const { audio, subs } = langTags(c, confirmed, !!(pbStatus || bg));
 	return {
 		hash, title: tip, best: confirmed, bestText: bestText(tr), idle: tbIdle, tooBig: big, skipped: skipped.has(hash),
 		size: humanBytes(c.size_bytes), hdr: hdrText(c.hdr, tr),
@@ -1014,17 +1024,16 @@ function streamsView(): StreamsView | null {
 	const probing = cands.filter((c) => quickRunning.has(c.info_hash) && !quick.has(c.info_hash) && !counting.has(c.info_hash));
 	const { list: sortedAll, best } = flat ? (() => { const list = flatSorted(cands); return { list, best: list.find(isMatch) ?? null }; })() : sortOptions(cands);
 	const sorted = probing.length ? sortedAll.filter((c) => !probing.includes(c)) : sortedAll;
-	// "Buscar sub ES" de la barra (por torrent): lee de a una solo hasta encontrar una que sirva (sub ES y, si pidió latino, latino).
-	const wantLat = f.lat && !f.latOff;
-	const byHash = new Map(sorted.map((c) => [c.info_hash, c]));
-	if (!flat) readUntil(sorted.map((c) => c.info_hash), (h) => { const c = byHash.get(h); return hasSpanishSubs(h) === true && (!wantLat || (!!c && latOf(c) === 'lat')); });
+	// "Buscar sub ES" de la barra (por torrent): lee de a una solo hasta encontrar una que traiga. Buscando latino, no corre.
+	const subscan = !flat && !wantsLatino();
+	if (subscan) readUntil(sorted.map((c) => c.info_hash), (h) => hasSpanishSubs(h) === true);
 	const more: MoreRowView | null = moreRow();
 	if (!n) return { ...base, empty: noMatches(u.candidates.some((c) => flat || resKey(c) === r)), more };
 	// Solo las primeras: con 150+ filas redibujar todas trababa la compu; las de abajo casi nunca se eligen.
 	const rest = sorted.length - view.shownRows;
 	return {
 		...base,
-		sort: sortRow(flat ? null : subsScanChip(sorted)),
+		sort: sortRow(subscan ? subsScanChip(sorted) : null),
 		rows: sorted.slice(0, view.shownRows).map((c) => rowView(c, c === best)),
 		moreRows: rest > 0 ? { text: tr('Mostrar {a} más · quedan {rest}', { a: Math.min(PAGE_ROWS, rest), rest }), onclick: () => { view.shownRows += PAGE_ROWS; renderStreamsOnly(); } } : null,
 		probing: probing.length ? tr('Probando {n} más de fondo: aparecen acá cuando terminan', { n: probing.length }) : null,
@@ -1035,11 +1044,12 @@ function streamsView(): StreamsView | null {
 
 /** Lista vacía: si la resolución tiene torrents que los filtros esconden, lo dice y ofrece sacarlos. */
 function noMatches(hasCandidates: boolean): ListView['empty'] {
-	return noMatchesOf(hasCandidates, clearFilters, tr);
+	return noMatchesOf(hasCandidates, clearFilters, tr, view.onlyLat ? () => { view.onlyLat = false; renderStreamsOnly(); } : null);
 }
-/** Quita todos los filtros que limitan la lista: HDR, Subs ES, latino y TorBox (pasa a torrent, sin filtro). */
+/** Quita todos los filtros que limitan la lista: HDR, Audio latino, Subs ES, latino y TorBox (pasa a torrent, sin filtro). */
 function clearFilters(): void {
 	view.onlyHdr = false;
+	view.onlyLat = false;
 	view.onlyEs = false;
 	const f = side().flow;
 	if (f?.lat) f.latOff = true;

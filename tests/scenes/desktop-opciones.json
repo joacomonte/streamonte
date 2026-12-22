@@ -56,6 +56,10 @@
    "sel": "#cat-only-hdr"
   },
   {
+   "sel": "#cat-only-lat",
+   "text": "Audio latino"
+  },
+  {
    "sel": "#cat-only-es"
   },
   {

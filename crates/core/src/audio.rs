@@ -183,9 +183,10 @@ fn make(kind: Kind, other_code: &str, confirmed: bool, detail: String) -> AudioL
 }
 
 fn other_label(code: &str) -> String {
-    match code {
+    // Sin la región (`pt-br`, `zh-cn`): ISO 639-1 y 639-2 (los dos códigos, B y T).
+    match code.split(['-', '_']).next().unwrap_or(code) {
         "fre" | "fra" | "fr" => "Francés",
-        "por" | "pt" | "pt-br" => "Portugués",
+        "por" | "pt" => "Portugués",
         "ita" | "it" => "Italiano",
         "ger" | "deu" | "de" => "Alemán",
         "jpn" | "ja" => "Japonés",
@@ -193,8 +194,46 @@ fn other_label(code: &str) -> String {
         "rus" | "ru" => "Ruso",
         "chi" | "zho" | "zh" => "Chino",
         "hin" | "hi" => "Hindi",
+        "dut" | "nld" | "nl" => "Neerlandés",
+        "pol" | "pl" => "Polaco",
+        "tur" | "tr" => "Turco",
+        "ara" | "ar" => "Árabe",
+        "swe" | "sv" => "Sueco",
+        "nor" | "nob" | "nno" | "no" | "nb" | "nn" => "Noruego",
+        "dan" | "da" => "Danés",
+        "fin" | "fi" => "Finés",
+        "ice" | "isl" | "is" => "Islandés",
+        "cze" | "ces" | "cs" => "Checo",
+        "slo" | "slk" | "sk" => "Eslovaco",
+        "slv" | "sl" => "Esloveno",
+        "hun" | "hu" => "Húngaro",
+        "rum" | "ron" | "ro" => "Rumano",
+        "bul" | "bg" => "Búlgaro",
+        "gre" | "ell" | "el" => "Griego",
+        "ukr" | "uk" => "Ucraniano",
+        "hrv" | "hr" => "Croata",
+        "srp" | "sr" => "Serbio",
+        "heb" | "he" | "iw" => "Hebreo",
+        "per" | "fas" | "fa" => "Persa",
+        "tha" | "th" => "Tailandés",
+        "vie" | "vi" => "Vietnamita",
+        "ind" | "id" => "Indonesio",
+        "may" | "msa" | "ms" => "Malayo",
+        "fil" | "tgl" | "tl" => "Filipino",
+        "tam" | "ta" => "Tamil",
+        "tel" | "te" => "Telugu",
+        "mal" | "ml" => "Malabar",
+        "kan" | "kn" => "Canarés",
+        "ben" | "bn" => "Bengalí",
+        "cat" | "ca" => "Catalán",
+        // "Gallego" solo es como la app llama al español de España.
+        "glg" | "gl" => "Gallego (de Galicia)",
+        "baq" | "eus" | "eu" => "Euskera",
+        "est" | "et" => "Estonio",
+        "lav" | "lv" => "Letón",
+        "lit" | "lt" => "Lituano",
         "?" => "Idioma sin etiqueta",
-        other => return format!("Idioma «{other}»"),
+        _ => return format!("Idioma «{code}»"),
     }
     .to_string()
 }

@@ -41,15 +41,21 @@
 			{#if row.torbox}<span class="cat-tag cat-torbox" title={row.torbox}>TorBox</span>{/if}
 			{#if row.audio}
 				{@const au = row.audio}
-				{#if au.tappable}
-					<button id={au.id} type="button" class="cat-tag cat-lang es-audio" class:likely={au.state === 'likely'} class:check={au.state === 'check'} title={au.title} aria-label={au.title} onclick={au.onclick}>
-						{#if au.state === 'spain'}{@render ic('speaker', 11)}{/if}{au.text}{@render tip(au.tip)}
-					</button>
-				{:else if au.state === 'lat'}
-					<span class="cat-tag cat-lang ok" title={au.title}>{@render ic('check', 10)}LAT{@render tip(au.tip)}</span>
-				{:else}
-					<span class="cat-tag cat-lang no" title={au.title}><s>LAT</s>{@render tip(au.tip)}</span>
-				{/if}
+				<!-- Región viva: el botón se reemplaza acá adentro por el resultado de la lectura. -->
+				<span class="cat-audio" aria-live="polite">
+					{#if au.state === 'ask' || au.state === 'reading' || au.state === 'failed'}
+						<button id={au.id} type="button" class="cat-confirm nu-lift" class:reading={au.state === 'reading'} title={au.title} disabled={au.state === 'reading'} onclick={(e) => { e.stopPropagation(); au.onclick?.(e); }}>{@render ic('speaker', 14)}{au.text}</button>
+					{:else if au.state === 'spain'}
+						<button id={au.id} type="button" class="cat-tag cat-lang es-audio" title={au.title} aria-label={au.title} onclick={au.onclick}>{@render ic('speaker', 11)}{au.text}{@render tip(au.tip)}</button>
+					{:else if au.state === 'lat'}
+						<!-- El destello se recorta en su propia capa: el globito sale del badge. -->
+						<span class="cat-tag cat-lang lat" title={au.title}><span class="cat-sheen" aria-hidden="true"></span>{@render ic('check', 12)}{au.text}{@render tip(au.tip)}</span>
+					{:else if au.state === 'none'}
+						<span class="cat-tag cat-lang no" title={au.title}><s aria-hidden="true">{au.text}</s><span class="sr-only">{au.title}</span>{@render tip(au.tip)}</span>
+					{:else}
+						<span class="cat-tag cat-lang unclear" title={au.title}>{au.text}{@render tip(au.tip)}</span>
+					{/if}
+				</span>
 			{/if}
 			{#if row.subs}
 				<span class="cat-tag cat-lang {row.subs.state}" title={row.subs.title}>{@render ic('subs', 11)}{row.subs.state === 'unk' ? 'ES?' : 'ES'}{@render tip(row.subs.tip)}</span>

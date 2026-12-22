@@ -5,6 +5,7 @@
 // se muestra ese destacado, con "Siguiente mejor opción" y "Ver toda la lista". Por torrent (solo desktop, `torrent`) hay paso de calidad
 // y el latino se confirma de a `parallel` mientras se ve la lista. "Volver a …" vuelve al paso anterior; volver o cambiar de video corta la
 // lectura (la búsqueda en curso mira si su `FlowState` y su `Scan` siguen siendo los actuales).
+import { LAT_BADGE } from '../audio.ts';
 import { humanBytes } from '../format.ts';
 import { t } from '../i18n/runtime.ts';
 import { RES_ORDER, resLabel, type OptionRowView } from '../options/row.ts';
@@ -63,6 +64,11 @@ export type FlowState = {
 export const newFlowState = (step: FlowStep = 'mode', mode: FlowState['mode'] = null): FlowState => ({
 	step, mode, net: null, lat: null, latOff: false, scan: null, scanned: [], found: [], all: false, spain: false, noLat: false, pos: 0,
 });
+
+/** ¿Se busca latino en la lista? Lo eligió en los pasos o puso el filtro "Audio latino" (`onlyLat`), que solo vale en la lista entera.
+ *  Única regla de las dos apps para mostrar lo del audio y esconder lo de subtítulos (badges, filtro y acciones). */
+export const seeksLatino = (f: FlowState | undefined, onlyLat: boolean): boolean =>
+	f?.lat === true || (onlyLat && (f?.mode !== 'torbox' || f.all));
 
 /** Ids de cada app (los usan sus escenas y scripts). `net` y `crumb` son prefijos (+ clave del nivel / del paso al que vuelve). */
 export type FlowIds = {
@@ -449,7 +455,7 @@ export function createFlow<T>(deps: FlowDeps<T>) {
 	function nextButton(c: FlowCand<T> | null): FlowButton {
 		const go = (): void => { now().pos += 1; changed(); };
 		if (!c) return button(ids.next, 'skip-next', t('Siguiente mejor opción'), () => {}, { small: t('No hay más opciones'), disabled: true });
-		const lang = c.facts.latState === 'lat' ? 'LAT' : c.facts.subsEs ? t('subs ES') : null;
+		const lang = c.facts.latState === 'lat' ? t(LAT_BADGE.lat.text) : c.facts.subsEs && !now().lat ? t('subs ES') : null;
 		const small = [c.bytes ? humanBytes(c.bytes) : null, resLabel(c.res, t('Otras')), lang].filter((x): x is string => !!x).join(' · ');
 		return button(ids.next, 'skip-next', t('Siguiente mejor opción'), go, { small });
 	}

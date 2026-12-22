@@ -18,14 +18,14 @@
 	import MoreRow from '$ui/flow/MoreRow.svelte';
 	import { fitsNet } from '$ui/flow/net.ts';
 	import type { MatchFacts } from '$ui/flow/match-rules.ts';
-	import { createFlow, newFlowState, type FlowCand, type FlowIds, type FlowList } from '$ui/flow/flow-model.ts';
+	import { createFlow, newFlowState, seeksLatino, type FlowCand, type FlowIds, type FlowList } from '$ui/flow/flow-model.ts';
 	import type { ChoiceView, FlowButton, FlowStep, MoreRowView } from '$ui/flow/types.ts';
 	import { humanBytes, sxe } from '$ui/format.ts';
 	import { casterFor, castSteps, device } from '$ui/components/tours.ts';
 	import * as saved from './saved.ts';
 	import { t as tr } from './i18n.svelte.ts';
 	import { untrack } from 'svelte';
-	import { audioOf, latStatus, LAT_BADGE, type Tracks } from '$ui/audio.ts';
+	import { audioOf, latStatus, type Tracks } from '$ui/audio.ts';
 	import type { Snippet } from 'svelte';
 	import { track } from './track.ts';
 	import { byQuality as rankQuality, optionMbps } from '$ui/rank.ts';
@@ -73,6 +73,8 @@
 	let load = $state<OptionsLoad>(emptyLoad());
 	let error = $state('');
 	let onlyHdr = $state(false);
+	/** Solo las de audio latino confirmado. */
+	let onlyLat = $state(false);
 	/** Solo las que ya se sabe que traen subs en español (verificadas o con .srt en el torrent). */
 	let onlyEs = $state(false);
 	/** Estado del botón copiar por hash. */
@@ -192,6 +194,8 @@
 	/** ¿Entra en la conexión elegida? Sin peso no se sabe cuánto pide: no entra (no puede ser el buen match). */
 	const fits = (t: Torrent) => fitsNet(t.sizeBytes, mbpsOf(t), flow.net);
 
+	/** Busca latino: se ve lo del audio y nada de subtítulos (el chip Subs ES tampoco filtra). */
+	const latino = $derived(seeksLatino(flow, onlyLat));
 	const all = $derived(load.options ?? []);
 	const known = (t: Torrent) => {
 		const v = info[t.hash];
@@ -248,10 +252,11 @@
 			if (flow === f && f.step === 'net') c.onclick();
 		}, 220);
 	}
-	/** "Ver todas las opciones": todas, sin el filtro de audio, de mejor a peor (solo los chips HDR / Subs ES). */
-	const list = $derived([...all].sort(byQuality).filter((t) => (!onlyHdr || t.hdr.length) && (!onlyEs || hasEs(t))));
+	/** "Ver todas las opciones": todas, sin el filtro de audio, de mejor a peor (solo los chips HDR / Audio latino / Subs ES). */
+	const list = $derived([...all].sort(byQuality).filter((t) => (!onlyHdr || t.hdr.length) && (!onlyLat || status(t) === 'lat') && (!onlyEs || latino || hasEs(t))));
 	function clearFilters() {
 		onlyHdr = false;
+		onlyLat = false;
 		onlyEs = false;
 	}
 	/** Qué pantalla se ve (para la entrada animada): cambia al cambiar de paso, no al redibujar la misma. */
@@ -264,7 +269,7 @@
 	const linkOf = (t: Torrent) => api.options.link(ref, t, { orig });
 	/** Elegir audio: el toque en la opción es el que copia (por http hace falta un toque para copiar). */
 	/** Globitos de los badges (los mismos que el desktop, `TipBook`): el primero de cada tipo explica qué significa; el
-	 * badge tocado (Gallego, LAT?) muestra el suyo al toque. */
+	 * badge tocado (Gallego) muestra el suyo al toque. */
 	const tips = new TipBook();
 	/** Sube con cada toque de un badge: vuelve a armar las filas (los globitos no son estado de Svelte). */
 	let tapped = $state(0);
@@ -312,16 +317,17 @@
 		const n = k?.subs ?? null;
 		const subsTitle = n != null && n > 0 ? tr(n > 1 ? 'El video trae {n} subtítulos en español adentro' : 'El video trae {n} subtítulo en español adentro', { n })
 			: t.subFile ? tr('El torrent trae un archivo de subtítulo en español') : undefined;
-		const { audio, subs } = langTags({ hash: t.hash, lat: status(t), want: !!flow.lat, spokenEs: orig === 'es', subs: hasEs(t) ? true : n === 0 ? false : null, best,
-			fresh: fresh[t.hash], subsTitle, audioId: `audio-info-${t.hash}`, onTap: () => quickTip(t.hash) }, tips, tr);
 		const analyze = () => {
 			track('analizar', t.release);
 			probe(t);
 		};
+		const { audio, subs } = langTags({ hash: t.hash, lat: status(t), audioRead: factsOf(t).audioRead, read: { busy: v === 'busy', error: v === 'err' ? (why[t.hash] ?? '') : null, onclick: analyze }, want: latino, spokenEs: orig === 'es', subs: hasEs(t) ? true : n === 0 ? false : null, best,
+			fresh: fresh[t.hash], subsTitle, audioId: `audio-info-${t.hash}`, onTap: () => quickTip(t.hash) }, tips, tr);
 		const scan = (title: string, busy: string | null, failed: boolean): DockButton =>
 			readButton({ id: `scan-${t.hash}`, icon: 'search', text: tr('Analizar audio y subs'), busy, failed, title, onclick: busy ? () => {} : analyze }, tr);
-		// Sin leer todavía: un botón chico para leerlo (audio latino y subs incluidos).
-		const dock = v === 'busy' ? [scan(tr('Analizando…'), tr('Analizando…'), false)]
+		// Sin leer todavía: un botón chico para leerlo (audio latino y subs incluidos). Buscando latino, lo lee el botón del audio.
+		const dock = latino ? []
+			: v === 'busy' ? [scan(tr('Analizando…'), tr('Analizando…'), false)]
 			: v === 'err' ? [scan(why[t.hash] ?? '', null, true)]
 			: !k ? [scan(tr('Analizar torrent: audio latino y subtítulos incluidos'), null, false)] : [];
 		const c = copy[t.hash];
@@ -523,15 +529,16 @@
 			{:else}
 				<div class="filters-bar">
 					<div class="chips toggles" role="toolbar" aria-label={tr('Filtros de torrents')}>
-						<button id="only-hdr" type="button" class="chip toggle" class:on={onlyHdr} aria-pressed={onlyHdr} onclick={() => (onlyHdr = !onlyHdr)}>HDR</button>
-						<button id="only-es" type="button" class="chip toggle" class:on={onlyEs} aria-pressed={onlyEs} title={tr('Solo las verificadas que traen subtítulos en español')} onclick={() => (onlyEs = !onlyEs)}><Icon name="subs" size={14} />{tr('Subs ES')}</button>
+						<button id="only-hdr" type="button" class="chip nu-toggle" aria-pressed={onlyHdr} onclick={() => (onlyHdr = !onlyHdr)}>HDR</button>
+						<button id="only-lat" type="button" class="chip nu-toggle" aria-pressed={onlyLat} title={tr('Solo las que tienen audio latino confirmado')} onclick={() => (onlyLat = !onlyLat)}><Icon name="speaker" size={14} />{tr('Audio latino')}</button>
+						{#if !latino}<button id="only-es" type="button" class="chip nu-toggle" aria-pressed={onlyEs} title={tr('Solo las verificadas que traen subtítulos en español')} onclick={() => (onlyEs = !onlyEs)}><Icon name="subs" size={14} />{tr('Subs ES')}</button>{/if}
 					</div>
 					<p class="summary" title={tr('TorBox es un servicio pago que baja torrents a sus servidores y te los pasa como video en línea. Estas opciones ya las tiene bajadas: el link se ve al instante en la tele, sin depender de los seeds.')}>{tr('{n} de {f} en TorBox · de mejor a peor calidad', { n: list.length, f: all.length })}</p>
 				</div>
 				{#if error}<p class="status error" role="alert">{error}</p>{/if}
 				{#if !list.length}
 					<!-- Mismo vacío que el desktop: qué pasó y "Quitar filtros". -->
-					{@const empty = noMatches(all.length > 0, clearFilters, tr)}
+					{@const empty = noMatches(all.length > 0, clearFilters, tr, onlyLat ? () => (onlyLat = false) : null)}
 					<p class="status muted" role="status">{empty.text}{#if empty.clear}<button id="filters-off" type="button" class="filters-off" onclick={empty.clear.onclick}>{empty.clear.text}</button>{/if}</p>
 				{/if}
 				<OptionsList rows={list.map((t) => rowOf(t, false))} />
@@ -759,7 +766,7 @@
 
 
 	.filters-bar { position: sticky; top: calc(var(--safe-top) + 64px); z-index: 5; background: var(--bg); padding: 8px 0 6px; }
-	.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 5px 16px; }
+	.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px -12px; padding: 5px 16px 17px; /* aire para la sombra */ }
 	.chips::-webkit-scrollbar { display: none; }
 	.toggles { margin-top: 0; }
 	/* Pasos */
@@ -769,7 +776,6 @@
 	.latsum { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
 	.filters-off { margin-left: 6px; padding: 0; border: 0; background: none; color: var(--accent-fg); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 	.link-btn.inline { flex-basis: auto; min-height: 32px; margin-left: auto; color: var(--accent-fg); }
-	.toggle:not(.on) { border-style: dashed; background: transparent; color: var(--muted); }
 	.summary { margin: 4px 0 0; font-size: 11.5px; color: color-mix(in srgb, var(--muted) 75%, transparent); font-variant-numeric: tabular-nums; }
 	/* Acciones al pie del resultado (2026-11-18): todas del mismo ancho y alto, ícono a la izquierda. */
 	.row-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }

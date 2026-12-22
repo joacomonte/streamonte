@@ -1,7 +1,7 @@
 // Modelo de una fila de la lista de opciones (`OptionRow.svelte`), común a la web y al desktop. Cada app arma la vista con
 // su estado (web: TorBox y pistas leídas; desktop: además pruebas, salud, reproducción y descarga de fondo) y la fila solo
 // dibuja. Lo exclusivo del desktop son variantes de `Mid`/`Action` que la web nunca arma (`capabilities.speedTests`).
-import { LAT_BADGE } from '../audio.ts';
+import { audioState, LAT_BADGE, LIKELY_TITLE, type AudioState } from '../audio.ts';
 import { QUALITY_STARS } from '../rank.ts';
 import type { LatState } from '../types.ts';
 import type { OptionInfo } from './info.ts';
@@ -11,10 +11,10 @@ type Click = (ev: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
 /** Globito de un badge: aparece `delay` ms después de `start` (epoch ms) y dura 3 s. */
 export type Tip = { text: string; start: number; delay: number };
 
+/** Audio de la fila: badge (`lat`, `none`, `unclear`), badge que al tocarlo muestra su globito (`spain`) o botón que lee las pistas
+ * (`ask`, `reading`, `failed`). */
 export type AudioTag = {
-	state: LatState;
-	/** Botón que al tocarlo muestra su globito al toque (Gallego, LAT?, Probar manualmente). */
-	tappable: boolean;
+	state: AudioState;
 	id: string;
 	text: string;
 	title: string;
@@ -38,7 +38,7 @@ export type Mid =
 export type People = { verdict: Verdict | null; seeds: string; text: string; tip: string };
 
 /** Botón de la cápsula junto al ▶ (lo que falta saber del idioma, o analizar en la web). */
-export type DockButton = { id: string; icon: 'subs' | 'speaker' | 'search' | 'volume'; text: string; busy: string | null; cancel: string; title: string; aria: string; onclick: Click };
+export type DockButton = { id: string; icon: 'subs' | 'search' | 'volume'; text: string; busy: string | null; cancel: string; title: string; aria: string; onclick: Click };
 
 export type Action =
 	| { kind: 'cancel'; id: string; text: string; title: string; onclick: Click }
@@ -122,13 +122,15 @@ export const hdrText = (hdr: string[], tr: Tr): string | null =>
 export const bestText = (tr: Tr): string => tr('Mejor opción');
 /** Aviso de la fila que pide más de lo que da la conexión elegida. */
 export const heavyText = (mbps: number, tr: Tr): string => tr('Pide ~{a} Mbps: más de lo que da tu conexión', { a: Math.round(mbps) });
-/** Lista vacía: si hay torrents que los filtros esconden, lo dice y ofrece sacarlos (`clear`). */
+/** Lista vacía: si hay torrents que los filtros esconden, lo dice y ofrece sacarlos (`clear`). `clearLat`: el filtro "Audio latino"
+ * está puesto; se saca ese solo. */
 export type EmptyList = { text: string; clear: { text: string; onclick: () => void } | null };
-export function noMatches(hasCandidates: boolean, clear: () => void, tr: Tr): EmptyList {
+export function noMatches(hasCandidates: boolean, clear: () => void, tr: Tr, clearLat: (() => void) | null = null): EmptyList {
 	if (!hasCandidates) return { text: tr('No se encontraron torrents.'), clear: null };
+	if (clearLat) return { text: tr('Ninguna de estas opciones tiene audio latino confirmado. '), clear: { text: tr('Quitar filtro de audio latino'), onclick: clearLat } };
 	return { text: tr('No hay opciones con estos filtros. '), clear: { text: tr('Quitar filtros'), onclick: clear } };
 }
-/** Botón del dock que lee las pistas de un torrent (web: analizar audio y subs; desktop: ¿trae subs? / ¿audio latino?). Leyendo,
+/** Botón del dock que lee las pistas de un torrent (web: analizar audio y subs; desktop: ¿trae subs?). Leyendo,
  * muestra `busy`; si la última lectura falló, ofrece reintentar. `aria`: por defecto lo que se ve. */
 export function readButton(p: { id: string; icon: DockButton['icon']; text: string; busy: string | null; failed: boolean; title: string; aria?: string; cancel?: string; onclick: Click }, tr: Tr): DockButton {
 	const text = p.failed ? tr('No se pudo · reintentar') : p.text;
@@ -178,7 +180,12 @@ export class TipBook {
 export type LangInput = {
 	hash: string;
 	lat: LatState;
-	/** Pidió audio latino. */
+	/** Ya se leyeron sus pistas de audio. */
+	audioRead: boolean;
+	/** Leer sus pistas ("Confirmar audio latino"): si se están leyendo y por qué falló la última vez. `how`: de dónde se leen, para el
+	 * title. null: ahora no se puede (reproduciéndose o bajando). */
+	read: { busy: boolean; error: string | null; how?: string; onclick: Click } | null;
+	/** Busca audio latino (`seeksLatino`): se muestra todo lo del audio y nada de subtítulos. */
 	want: boolean;
 	/** La película es hablada en español (muestra "Gallego" aunque no pida latino). */
 	spokenEs: boolean;
@@ -192,24 +199,31 @@ export type LangInput = {
 	audioId: string;
 	onTap?: Click;
 };
-/** Idioma ya sabido, como badges junto al peso (única regla web ↔ desktop). Audio, pidiendo latino: LAT dorado (confirmado o
- * dicho en el nombre), LAT tachado (leído, sin latino), LAT? punteado (web latina) o "Probar manualmente". Con audio original,
- * LAT solo si está; y "Gallego" si es español de España en una película hablada en español. Subtítulos (no pidiendo latino):
+/** Idioma ya sabido, como badges junto al peso (única regla web ↔ desktop). Audio, buscando latino: "Audio latino" con
+ * brillo (confirmado o dicho en el nombre), tachado (leído, sin latino), "Español sin aclarar" (leído) o, sin leer, el botón
+ * "Confirmar audio latino". Con audio original, "Audio latino" solo si está; y "Gallego" si es español de España en una película hablada en español. Subtítulos (no pidiendo latino):
  * ES dorado (trae), ES gris (se leyó y no trae: se bajan aparte) o ES? punteado (sin leer). La mejor opción explica los suyos. */
-export function langTags(p: LangInput, tips: TipBook, tr: (s: string) => string): { audio: AudioTag | null; subs: SubsTag | null } {
+export function langTags(p: LangInput, tips: TipBook, tr: Tr): { audio: AudioTag | null; subs: SubsTag | null } {
 	const { hash, lat, want, best } = p;
-	const b = LAT_BADGE[lat];
 	const tapped = tips.tapped === hash;
-	const tappable = (state: LatState): AudioTag => ({
-		state, tappable: true, id: p.audioId, text: tr(b.text), title: tr(b.title), onclick: p.onTap,
-		tip: tapped || (best && state === 'spain') ? tips.tip(`audio|${hash}`, tr(b.tip), tapped ? 0 : 500) : null
+	const tag = (state: AudioState, x: Partial<AudioTag> = {}): AudioTag => ({
+		state, id: p.audioId, text: tr(LAT_BADGE[state].text), title: tr(LAT_BADGE[state].title), tip: null, ...x
 	});
-	const audio: AudioTag | null = lat === 'spain' && (p.spokenEs || want) ? tappable('spain')
-		: lat === 'lat' ? { state: 'lat', tappable: false, id: '', text: 'LAT', title: tr(b.title), tip: best ? tips.tip(`best-lat|${hash}`, tr(b.tip)) : null }
-		: want && lat === 'none' ? { state: 'none', tappable: false, id: '', text: 'LAT', title: tr(b.title), tip: tips.explain('nolat', hash, tr(b.tip), p.fresh) }
-		: want && (lat === 'likely' || lat === 'check') ? tappable(lat)
-		: null;
-	// Pidiendo latino, los subs no importan: no se muestran.
+	const audio = ((): AudioTag | null => {
+		const state = audioState(lat, p.audioRead, !!p.read?.busy, p.read?.error != null);
+		const tip = tr(LAT_BADGE[state].tip);
+		if (state === 'lat') return tag(state, { tip: best ? tips.tip(`best-lat|${hash}`, tip) : null });
+		if (state === 'spain') {
+			if (!p.spokenEs && !want) return null;
+			return tag(state, { onclick: p.onTap, tip: tapped || best ? tips.tip(`audio|${hash}`, tip, tapped ? 0 : 500) : null });
+		}
+		if (!want) return null;
+		if (state === 'none' || state === 'unclear') return tag(state, { tip: tips.explain(state === 'none' ? 'nolat' : 'unclear', hash, tip, p.fresh) });
+		if (!p.read) return null;
+		const title = state === 'failed' ? tr(LAT_BADGE.failed.title, { error: p.read.error ?? '' }) : state === 'ask' && lat === 'likely' ? tr(LIKELY_TITLE) : tr(LAT_BADGE[state].title);
+		return tag(state, { title: p.read.how ? `${title} (${p.read.how})` : title, onclick: p.read.onclick });
+	})();
+	// Buscando latino, los subs no importan: no se muestran.
 	const subs: SubsTag | null = want ? null
 		: p.subs === true ? { state: 'ok', title: p.subsTitle ?? tr('Trae un archivo de subtítulos en español (según la lista de archivos de TorBox)'), tip: best ? tips.tip(`best-subs|${hash}`, tr('Subtítulos en español incluidos'), 3600) : null }
 		: p.subs === false ? { state: 'no', title: tr('No vienen incluidos: se bajan aparte'), tip: tips.explain('esdl', hash, tr('No vienen incluidos: se bajan aparte'), p.fresh) }

@@ -209,7 +209,8 @@ if (torboxMock !== null) setTimeout(async () => {
   }
   setTimeout(() => document.getElementById('cat-flow')?.scrollIntoView({ block: flowMock ? 'end' : 'center' }), 1200);
 }, 1500);
-// `?pk=bluray|one|none` (+ `&what=ep|bad`, `&audio=lat|lat-unk`: un latino leído, solo o con otra pista sin idioma; `&solo`): abre el panel
+// `?pk=bluray|one|none` (+ `&what=ep|bad`, `&audio=lat|lat-unk`: un latino leído, solo o con otra pista sin idioma; `&audio=many`: paso de audio con 6
+// idiomas, `&audio=other` sin inglés ni español; `&solo`; `&at=mid`: anclado a un ▶ a mitad de pantalla): abre el panel
 // de Reproducir (reproductor → subtítulos → sonido) sin catálogo, con un Blu-ray de varias pistas
 // incrustadas (latino completo marcado default, latino para sordos, castellano, latino forzados), una sola o ninguna.
 // El paso 2: `node scripts/shot.mjs '<url>?pk=bluray' --click '#pk-o-player-0'`.
@@ -231,10 +232,18 @@ if (pkMock) setTimeout(async () => {
     origin: { video_id: 'tt11280740:2:2', imdb_id: 'tt11280740', title: 'Severance', year: '2022', season: 2, episode: 2, file_idx: 3, addons: [] },
     play_file: { name: `Severance.S02E${String(fileEp).padStart(2, '0')}.1080p.WEB-DL.mkv`, season: 2, episode: fileEp, episode_token: `S02E${String(fileEp).padStart(2, '0')}`, measured: false } };
   const audioMock = new URLSearchParams(location.search).get('audio');
-  const audio = audioMock ? { audio_options: [{ code: 'lat', label: 'Latino', aid: 1, confirmed: true }], languages: audioMock === 'lat' ? [{ code: 'lat' }] : [{ code: 'lat' }, { code: '?' }] } : {};
+  const opt = (code: string, label: string, aid: number) => ({ code, label, aid, confirmed: true });
+  const many = [opt('lat', 'Latino', 2), opt('en', 'Inglés', 1), opt('cast', 'Castellano', 3), opt('fre', 'Francés', 4), opt('dut', 'Neerlandés', 5), opt('ger', 'Alemán', 6)];
+  const audio = audioMock === 'many' || audioMock === 'other' ? { audio_options: audioMock === 'many' ? many : many.slice(3), languages: [] } : audioMock ? { audio_options: [{ code: 'lat', label: 'Latino', aid: 1, confirmed: true }], languages: audioMock === 'lat' ? [{ code: 'lat' }] : [{ code: 'lat' }, { code: '?' }] } : {};
   const entry = { ...(what ? series : film), ...audio };
   let host: HTMLElement | null = null;
-  void play('mock:0', null, entry as never, null, (next) => {
+  let anchor: HTMLElement | null = null;
+  if (new URLSearchParams(location.search).get('at') === 'mid') {
+    anchor = Object.assign(document.createElement('button'), { id: 'pk-mock-play', type: 'button', textContent: '▶' });
+    anchor.style.cssText = 'position:fixed;top:50vh;right:60px;width:46px;height:46px';
+    document.body.append(anchor);
+  }
+  void play('mock:0', anchor, entry as never, audioMock === 'many' ? 'en' : null, (next) => {
     if (host) return host;
     host = document.createElement('div');
     mountSubsStep(host, { hash: '40712b59caaee09d17a4337c7f357bb2a57a48d6', ref: { kind: 'movie', videoId: 'tt0137523' }, playing: true, read: () => ({ reading: 'done', torbox: false, natives }),

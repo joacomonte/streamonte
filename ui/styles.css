@@ -83,44 +83,40 @@ button.danger { color: var(--red); }
 
 @keyframes scan { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 
-/* Selector de audio anclado al botón Ver. Reproducir en pasos (2026-11-18), neumórfico desde 2026-11-27; carbón variante B
-   (docs/mockups/carbon-neu/index.html?v=b): panel que flota (--nu-float); elevado = recomendado (tarjeta neu con el primario
-   sólido ámbar `.nu-solid`), hundido o gris = lo demás. Sin azul de fondo. */
+/* Panel de Reproducir anclado al ▶, en pasos (`audio-picker.ts`): carbón neumórfico que flota (--nu-float); las opciones son
+   botones iguales (`.nu-opt` de components.css). */
 .pk {
-  position: fixed; z-index: 20; width: 260px; padding: 10px; background: var(--nu-tile), var(--nu-bg); border: 0; border-radius: 22px;
+  position: fixed; z-index: 20; width: min(460px, calc(100vw - 16px)); padding: 22px 24px 12px; background: var(--nu-tile), var(--nu-bg); border: 0; border-radius: 28px;
   box-shadow: var(--nu-float);
-  opacity: 0; transform: scale(.94); clip-path: inset(0 0 100% 0 round 22px);
+  opacity: 0; transform: scale(.94); clip-path: inset(0 0 100% 0 round 28px);
   transition: opacity .12s ease, transform .14s ease, clip-path .14s ease;
 }
 .pk:not([hidden]) { display: flex; flex-direction: column; }
-.pk.up { clip-path: inset(100% 0 0 0 round 22px); }
-.pk.on { opacity: 1; transform: none; clip-path: inset(-70px -110px -120px -70px round 22px); transition: opacity .18s ease, transform .5s var(--out), clip-path .5s var(--out); }
+.pk.up { clip-path: inset(100% 0 0 0 round 28px); }
+.pk.on { opacity: 1; transform: none; clip-path: inset(-70px -110px -120px -70px round 28px); transition: opacity .18s ease, transform .5s var(--out), clip-path .5s var(--out); }
 /* Arriba (variante A, 2026-12-01, design/abrir-con-variantes.html): un solo margen izquierdo para todo; "Paso 1 de 2" chico
-   y gris (con ‹ desde el paso 2, así no corre el título), la pregunta, el bloque hundido de qué se va a abrir y la barra
+   y gris (con ‹ desde el paso 2, así no corre el título), la pregunta, qué se va a abrir en texto apagado y la barra
    de pasos ámbar fina. */
 .pk-top { flex: none; display: grid; gap: 6px; padding: 2px 2px 0; }
 .pk-kick { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 12px; font-weight: 700; color: var(--dim); letter-spacing: .02em; }
-.pk-kick[hidden], .pk-back[hidden], .pk-what[hidden], .pk-steps[hidden], .pk-other[hidden] { display: none; }
-.pk-h { margin: 0; min-width: 0; font-size: 13px; font-weight: 700; color: var(--text); padding: 4px 0; }
+.pk-kick[hidden], .pk-back[hidden], .pk-what[hidden], .pk-steps[hidden], .pk-other[hidden], .pk-hint[hidden] { display: none; }
+.pk-h { margin: 0; min-width: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
 .pk-back { width: 28px; height: 28px; margin-left: -4px; cursor: pointer; }
 .pk-back .ico { display: grid; transform: rotate(180deg); }
-/* Qué se va a abrir: serie · año, T·E en ámbar (texto, como los votos) + episodio, archivo con su calidad. */
-.pk-what { display: grid; gap: 6px; margin-top: 12px; padding: 14px 16px; border-radius: calc(var(--nu-radius) + 4px); background: var(--nu-well); box-shadow: var(--nu-press-sm); min-width: 0; }
-.pk-w0 { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-w1 { font-size: 15px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-se { margin-right: 6px; color: var(--amber); font-variant-numeric: tabular-nums; }
-.pk-file { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--dim); }
-.pk-file .ico { display: grid; flex: none; }
-.pk-fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; letter-spacing: -0.01em; }
+/* Qué se va a abrir: título · año (o T·E) y el archivo con su calidad, más apagado que la pregunta y las opciones. */
+.pk-what { display: grid; gap: 2px; min-width: 0; }
+.pk-w { font-size: 13px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-file { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 11.5px; color: var(--dim); }
+.pk-fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-hit { padding: 0 2px; border-radius: 3px; background: rgb(248 113 113 / 0.14); color: var(--red); font-weight: 700; }
-.pk-src { flex: none; font-size: 11px; color: var(--dim); font-style: italic; }
-.pk-q { flex: none; margin-left: auto; padding: 1px 7px; border-radius: var(--r-xs); background: rgb(0 0 0 / .3); box-shadow: var(--nu-press-sm); font-size: 11px; font-weight: 700; color: rgb(255 255 255 / .7); }
-/* El archivo es otro episodio: borde rojo y el motivo dentro del bloque; abrir sigue posible. */
-.pk-what.bad { box-shadow: var(--nu-press-sm), inset 0 0 0 1.5px rgb(248 113 113 / 0.45); }
+.pk-src { flex: none; font-style: italic; }
+.pk-q { flex: none; }
+/* El archivo es otro episodio: caja hundida con filo rojo y el aviso. */
+.pk-what.bad { gap: 6px; margin-top: 8px; padding: 14px 16px; border-radius: calc(var(--nu-radius) + 4px); background: var(--nu-well); box-shadow: var(--nu-press-sm), inset 0 0 0 1.5px rgb(248 113 113 / 0.45); }
 .pk-warn { display: grid; grid-template-columns: 18px 1fr; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / .05); color: var(--red); font-size: 13px; font-weight: 650; }
 .pk-warn .ico { display: grid; padding-top: 1px; }
 .pk-warn small { display: block; font-weight: 500; color: var(--muted); }
-.pk-other { flex: none; align-self: flex-start; display: block; height: 36px; margin: 6px 0 0 -12px; padding: 0 12px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font-weight: 650; cursor: pointer; }
+.pk-other { flex: none; align-self: flex-start; display: block; height: 36px; margin: 0 0 4px -12px; padding: 0 12px; border: 0; border-radius: var(--nu-radius); background: none; color: var(--muted); font-weight: 650; cursor: pointer; }
 @media (hover: hover) { .pk-other:hover { color: var(--text); background: rgb(255 255 255 / 0.05); } }
 .pk-steps { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 10px; margin-top: 16px; }
 .pk-steps span { display: grid; gap: 7px; font-size: 11.5px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -129,53 +125,19 @@ button.danger { color: var(--red); }
 .pk-steps .done::before { background: color-mix(in srgb, var(--nu-solid) 40%, transparent); box-shadow: none; }
 .pk-steps .on { color: var(--text); }
 .pk-steps .on::before { background: var(--nu-solid); box-shadow: 0 0 8px rgb(242 169 59 / .35); }
-.pk-l { min-height: 0; max-height: min(600px, 64vh); overflow: hidden auto; margin: 12px -6px 0; padding: 4px 6px 6px; }
+.pk-l { min-height: 0; max-height: min(600px, 64vh); overflow: hidden auto; margin: 12px -24px 0; padding: 4px 24px 14px; /* aire para las sombras de las opciones */ }
 .pk-l.step-next { animation: pk-step-next .28s var(--out) both; }
 .pk-l.step-prev { animation: pk-step-prev .28s var(--out) both; }
 @keyframes pk-step-next { from { opacity: 0; transform: translateX(18px); } }
 @keyframes pk-step-prev { from { opacity: 0; transform: translateX(-18px); } }
-/* Opciones: el resto, filas grises sin caja ("Usar" aparece al pasar el mouse). */
-.pk-o { width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; padding: 9px 10px; border: 0; border-radius: 12px; background: none; color: var(--muted); opacity: 0; transform: translateY(-6px); transition: background .15s, color .15s, opacity .2s ease, transform .5s var(--out); }
+.pk-l.opts { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
+.pk-o { display: flex; align-items: center; gap: 14px; opacity: 0; transform: translateY(-6px); transition: box-shadow .25s var(--out), color .2s, opacity .2s ease, transform .5s var(--out); }
 .pk.on .pk-o { opacity: 1; transform: none; }
-.pk.on .pk-o:nth-child(2) { transition-delay: 0s, 0s, .06s, .06s; }
-.pk-o + .pk-o { margin-top: 10px; }
-.pk-o b { display: block; font-weight: 600; font-size: 14px; }
-.pk-o small { display: block; font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-o em { display: block; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-/* El paso de subtítulos (NativeSubs, compartido) dentro del panel: "Recomendado" también en gris (variante A). */
-.pk .pk-l .eyebrow { color: var(--muted); }
-.pk-o:hover, .pk-o:focus-visible { background: rgb(255 255 255 / 0.04); color: var(--text); }
-.pk-end { font-size: 12px; color: var(--dim); white-space: nowrap; opacity: 0; transition: opacity .15s; }
-.pk-o:hover .pk-end, .pk-o:focus-visible .pk-end { opacity: 1; }
-/* El recomendado (o preseleccionado): tarjeta neu elevada con el primario sólido ámbar a la derecha (`.pk-go.nu-solid`,
-   reacciona al hover/active de la tarjeta, que es el botón); al apretar, hundida. */
-.pk-o.pri { border-radius: var(--r-lg); background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); color: var(--text); transition: box-shadow .25s var(--out), transform .25s var(--out), opacity .2s ease; }
-.pk-o.pri small { color: var(--muted); }
-.pk-o.pri:hover, .pk-o.pri:focus-visible { background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-hover); }
-.pk-o.pri:active { box-shadow: var(--nu-press-sm); }
-.pk-go { width: 40px; height: 40px; padding: 0; }
-.pk.big .pk-go { width: 52px; height: 52px; }
-.pk-go .ico { display: grid; }
-.pk-o:focus-visible { outline-offset: 1px; outline-color: rgb(255 255 255 / 0.4); }
-/* Elegir reproductor (2026-11-17) y pasos con tarjeta: más grande y con un dibujito de cada uno. */
-.pk.big { width: min(460px, calc(100vw - 16px)); padding: 22px 24px 24px; border-radius: 28px; }
-.pk.big .pk-h { padding: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.pk.big .pk-o { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; padding: 9px 14px; border-radius: 16px; }
-.pk.big .pk-o:not(.pri) { background: var(--nu-well); box-shadow: var(--nu-press-sm); }
-.pk.big .pk-o:not(.pri):hover, .pk.big .pk-o:not(.pri):focus-visible { background: rgb(0 0 0 / 0.14); }
-.pk.big .pk-o.pri { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; padding: 14px 14px 14px 16px; }
-.pk.big .pk-o b { font-size: 14px; display: inline; margin-right: 8px; }
-.pk.big .pk-o small { display: inline; white-space: normal; line-height: 1.35; }
-.pk.big .pk-o.pri b { display: block; font-size: 16px; font-weight: 750; margin: 0; }
-.pk.big .pk-o.pri small { display: block; font-size: 13px; }
-.pk-art { width: 48px; height: 48px; display: grid; place-items: center; transition: transform .3s var(--out); }
+.pk-hint { flex: none; margin: 0 0 8px; font-size: 12px; color: var(--dim); text-align: center; }
+.pk-art { flex: none; width: 34px; height: 34px; display: grid; place-items: center; }
 .pk-art svg { width: 100%; height: 100%; }
-.pk.big .pk-o:not(.pri) .pk-art { width: 26px; height: 26px; opacity: .75; }
-.pk.big .pk-o.pri .pk-art { filter: drop-shadow(3px 4px 6px rgb(0 0 0 / 0.5)); }
 .pk-art.sound rect { fill: rgb(255 255 255 / .28); }
 .pk-art.sound .hot { fill: var(--nu-solid); }
-.pk-o:hover .pk-art, .pk-o:focus-visible .pk-art { transform: rotate(-8deg) scale(1.08); }
-@media (prefers-reduced-motion: reduce) { .pk-o:hover .pk-art, .pk-o:focus-visible .pk-art { transform: none; } }
 
 /* Tooltip propio (hover y foco de teclado) */
 /* Tooltip propio: burbuja con flecha, título en negrita, párrafos y teclas; crece desde el

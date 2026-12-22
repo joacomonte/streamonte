@@ -73,10 +73,10 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 
 /** Lee las pistas (audio y subtítulos) de la opción de donde se va a ver, si todavía no se leyeron: `torbox` = su
  *  link de TorBox (el video ya está en sus servidores); si no, la lectura corta del enjambre. Termina siempre: leídas,
- *  falló o se cortó ("No esperar"). Lo usan el paso de audio (TorBox) y el de subtítulos. */
-export async function readTracks(hash: string, torbox: boolean): Promise<void> {
+ *  falló o se cortó ("No esperar"). Lo usan el paso de audio (TorBox) y el de subtítulos. `known`: ya está lo que se busca. */
+export async function readTracks(hash: string, torbox: boolean, known = (): boolean => natives(hash) != null): Promise<void> {
   const s = subsOf(hash);
-  if (natives(hash) != null || s.read) return;
+  if (known() || s.read) return;
   s.read = 'reading';
   s.torbox = torbox;
   changed();
@@ -85,10 +85,10 @@ export async function readTracks(hash: string, torbox: boolean): Promise<void> {
   if (torbox) {
     try { await core.catalogTorboxTracks(side().kind, side().videoId as string, hash); wait = ROW_WAIT_MS; } catch (e) { s.error = (e as Partial<UiError> | null)?.message ?? String(e); wait = 0; }
   } else quickAnalyze([hash]);
-  for (const end = Date.now() + wait; natives(hash) == null && Date.now() < end && s.read === 'reading';) await sleep(250);
+  for (const end = Date.now() + wait; !known() && Date.now() < end && s.read === 'reading';) await sleep(250);
   // Sin leer (falló, se pasó el tiempo o "No esperar"): no se reintenta solo; el botón de la fila dice por qué.
   const skipped = (s.read as HashSubs['read']) === 'skipped';
-  s.read = natives(hash) != null ? 'done' : skipped ? null : 'failed';
+  s.read = known() ? 'done' : skipped ? null : 'failed';
   if (s.read === 'failed' && !s.error) s.error = torbox ? tr('TorBox no devolvió sus pistas a tiempo') : tr('Nadie compartió el comienzo del video a tiempo (pocos seeds)');
   changed();
 }
@@ -127,6 +127,12 @@ export function readSubsNow(hash: string, torbox = true): void {
   const s = subsOf(hash);
   if (s.read === 'failed') s.read = null;
   readTracks(hash, torbox);
+}
+/** "Confirmar audio latino": como `readSubsNow`, pero hasta tener las pistas de audio (`known`), aunque las de subs ya estén. */
+export function readAudioNow(hash: string, torbox: boolean, known: () => boolean): void {
+  const s = subsOf(hash);
+  if (s.read === 'failed' || s.read === 'done') s.read = null;
+  void readTracks(hash, torbox, known);
 }
 /** Corta la espera de una lectura (el botón de la fila, otro clic): queda como no leída y se puede volver a pedir. */
 export function stopReading(hash: string): void {

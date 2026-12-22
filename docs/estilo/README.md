@@ -33,6 +33,7 @@ Convención obligatoria para toda UI nueva, en desktop y web. Tokens en `/Users/
 | `--nu-press-sm` | Hundido chico | Etiquetas, contadores, canal del segmentado, `:active` de controles |
 | `--nu-well-focus` | Filo de luz interior | `:focus-within` de un input hundido |
 | `--nu-on-edge` | Filo de luz 1,5 px | Tile/fila elegida o aplicada (va antes de `--nu-raise`) |
+| `--nu-pre-edge` | Filo ámbar 1 px | Opción preseleccionada (`.nu-opt.pre`), antes de `--nu-raise-sm` |
 | `--nu-ring` | Pozo redondo hundido | Indicador redondo que no se toca (flecha de las tarjetas de géneros) |
 | `--nu-disc` / `-hover` / `-press` | Sombra del disco (solo difusa, sin filo) | `.nu-round`: reposo / hover / `:active` |
 | `--nu-disc-face` / `--nu-disc-fg` | Cara apenas convexa / ícono gris claro | `.nu-round` |
@@ -43,7 +44,7 @@ Convención obligatoria para toda UI nueva, en desktop y web. Tokens en `/Users/
 | `--nu-solid-shadow` / `-hover` / `-press` | Relieve del primario (caída + halo ámbar) | Reposo / hover / `:active` |
 | `--fade-dark` | Fade a oscuro vertical | Texto sobre imagen |
 
-Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`): `.nu-solid` (primario), `.nu-lift` (elevado neutro), `.nu-round` (botón ícono redondo), `.nu-grain` (grano) y `.ac-face` (acrílico). Si toda la tarjeta es el botón, el primario va como `<span class="nu-solid">` adentro: reacciona al hover/active de la tarjeta.
+Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`): `.nu-solid` (primario), `.nu-lift` (elevado neutro), `.nu-round` (botón ícono redondo), `.nu-opt` (opción de un paso: todas iguales, `.pre` preseleccionada, `.quiet` apagada), `.nu-toggle` (filtro que se prende), `.nu-grain` (grano) y `.ac-face` (acrílico). Si toda la tarjeta es el botón, el primario va como `<span class="nu-solid">` adentro: reacciona al hover/active de la tarjeta.
 
 ## Recetas (copiar y renombrar la clase)
 ```css
@@ -118,11 +119,11 @@ Clases compartidas (`/Users/monti/Documents/Dev/streamonte/packages/ui/css/compo
 
 ## Ejemplos reales
 - Primario sólido cuadrado (▶) en la barra de opciones, controles redondos en aro, Deshacer sólido: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/RecentRow.svelte`.
-- Tarjeta recomendada elevada con el primario sólido adentro (`.go.nu-solid`), resto en pozo: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/NativeSubs.svelte` (`.best`, `.rest`, `.tag`); "Buscar más" = secundario neu: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/SubsPicker.svelte`.
+- Opciones iguales (`.nu-opt`), la recomendada con filo ámbar: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/NativeSubs.svelte`; "Buscar más" = secundario neu: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/subs/SubsPicker.svelte`.
 - Input hundido con cruz redonda, segmentado de chips, filas tile con póster y chevron gris, desplegable que flota: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Search.svelte`.
 - Diálogo que flota, tiles con imagen + fade, fade lateral que tapa los pósters bajo el texto, ícono en pozo, "Todos" neu elevado (`.nu-lift`), volver y cerrar redondos (`.nu-round`): `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/GenrePicker.svelte`.
 - Panel de filtros que flota con pastillas `.nu-lift`: `/Users/monti/Documents/Dev/streamonte/packages/ui/src/catalog/Catalog.svelte` (`.filters-panel`) + `/Users/monti/Documents/Dev/streamonte/packages/ui/css/components.css`.
-- Selector del desktop (`.pk*`: panel que flota, ‹ redondo, tarjeta recomendada con primario sólido ▶/›, pasos hundidos con barra ámbar fina, bloque hundido de qué se va a abrir): `/Users/monti/Documents/Dev/streamonte/ui/styles.css` + `/Users/monti/Documents/Dev/streamonte/ui/src/audio-picker.ts`.
+- Selector del desktop (`.pk*`: panel que flota, ‹ redondo, opciones iguales `.nu-opt` con la preseleccionada en filo ámbar, pasos hundidos con barra ámbar fina, qué se va a abrir en texto apagado): `/Users/monti/Documents/Dev/streamonte/ui/styles.css` + `/Users/monti/Documents/Dev/streamonte/ui/src/audio-picker.ts`.
 
 ## Do / Don't
 - Do: usar los tokens `--nu-*` y las clases `.nu-solid`, `.nu-lift`, `.nu-round`; si falta una sombra, agregarla a `tokens.css` con un comentario de cuándo usarla.

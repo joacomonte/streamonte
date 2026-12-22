@@ -38,6 +38,10 @@
    "sel": "#only-hdr"
   },
   {
+   "sel": "#only-lat",
+   "text": "Audio latino"
+  },
+  {
    "sel": "#only-es"
   }
  ]

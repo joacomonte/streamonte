@@ -193,6 +193,46 @@
 }
 button.nu-lift:active { transform: translateY(0) scale(0.98); box-shadow: var(--nu-press-sm); }
 
+/* Botón de opción (pasos de Reproducir, subtítulos del video): elegir y seguir. Todas iguales y elevadas; `.pre` = la preseleccionada
+   (filo ámbar); `.quiet` = las que importan menos (hundidas, texto apagado). Nombre en <b>, nota en <small>. En una grilla,
+   `grid-auto-rows: 1fr` las empareja. */
+.nu-opt {
+	width: 100%;
+	min-height: 64px;
+	padding: 10px 14px;
+	border: 0;
+	border-radius: var(--nu-radius);
+	background: var(--nu-tile), var(--nu-bg);
+	box-shadow: var(--nu-raise-sm);
+	color: var(--text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition: box-shadow 0.25s var(--out), color 0.2s;
+}
+.nu-opt b { display: block; font-size: 14.5px; font-weight: 700; }
+.nu-opt small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.nu-opt.pre { box-shadow: var(--nu-pre-edge), var(--nu-raise-sm); }
+.nu-opt.quiet { background: var(--nu-well); box-shadow: var(--nu-press-sm); color: var(--muted); }
+.nu-opt.quiet b { font-weight: 600; }
+@media (hover: hover) {
+	.nu-opt:hover { box-shadow: var(--nu-raise-hover); }
+	.nu-opt.pre:hover { box-shadow: var(--nu-pre-edge), var(--nu-raise-hover); }
+	.nu-opt.quiet:hover { box-shadow: var(--nu-press-sm); color: var(--text); }
+}
+.nu-opt:active, .nu-opt.pre:active { box-shadow: var(--nu-press-sm); }
+.nu-opt:focus-visible { outline: 2px solid rgb(255 255 255 / 0.4); outline-offset: 2px; }
+
+/* Interruptor de filtro de la lista de opciones: neu elevado; prendido, filo de luz e ícono ámbar. */
+.nu-toggle { border: 0; border-radius: var(--nu-radius); background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-raise-sm); color: var(--muted); transition: box-shadow 0.25s var(--out), color 0.2s; }
+.nu-toggle[aria-pressed='true'] { background: var(--nu-tile), var(--nu-bg); box-shadow: var(--nu-on-edge), var(--nu-raise-sm); color: #fff; }
+.nu-toggle[aria-pressed='true'] svg { color: var(--nu-solid); }
+@media (hover: hover) { .nu-toggle:hover { color: #fff; } }
+.nu-toggle:active { box-shadow: var(--nu-press-sm); }
+
+/* Texto solo para lectores de pantalla. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Primario sólido de acento (variante B carbón): ámbar lleno + texto oscuro, radio de card, relieve solo por sombras.
    Uno por pantalla/tarjeta, para la acción principal. Si la tarjeta entera es el botón, va como <span class="nu-solid"> adentro (reacciona al hover/active del botón). El tamaño lo pone cada pantalla (alto/ancho); cuadrado = solo ícono. */
 .nu-solid {

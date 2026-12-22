@@ -55,8 +55,9 @@ export const view = {
   renderCal: null as ReturnType<typeof healthCalibration> | null,
   /** Orden elegido arriba de la lista: 'quality' = Mejor imagen, 'fast' = Arranca más rápido. */
   optSort: (safeGet('streamonte.catalog.sort') === 'fast' ? 'fast' : 'quality') as 'quality' | 'fast',
-  /** Filtros de la lista (HDR y Subs ES): apagados al abrir cada video (`loadStreams`). */
+  /** Filtros de la lista (HDR, Audio latino y Subs ES): apagados al abrir cada video (`loadStreams`). */
   onlyHdr: false,
+  onlyLat: false,
   onlyEs: false,
   /** Espacio libre del disco de descargas (bytes); null = no se sabe (todo entra). */
   freeBytes: null as number | null,

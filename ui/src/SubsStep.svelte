@@ -74,20 +74,21 @@
 		<SubsPicker {ref} {option} autoSearch={!st.natives?.length} lead={nativeRows} actions={foundActions} {onSettings} onUse={onUse} />
 	{/if}
 	{#if playing}
-		<div class="foot"><button id="cat-subs-skip" type="button" class="ghost" onclick={onSkip}>{t('Seguir sin elegir')}</button></div>
+		<div class="foot"><button id="cat-subs-skip" type="button" class="skip nu-lift" onclick={onSkip}>{t('Seguir sin elegir')}</button></div>
 	{/if}
 </div>
 
 <style>
-	.step { display: grid; grid-template-columns: minmax(0, 1fr); padding: 6px 8px 4px; }
-	.msg { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--nu-well); box-shadow: var(--nu-press); font-size: 13px; color: var(--muted); }
+	.step { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 0 4px; }
+	.msg { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press); font-size: 13px; color: var(--muted); }
 	.msg .ghost { margin-left: auto; }
 	.lead { list-style: none; }
-	.none { display: grid; gap: 4px; padding: 14px 16px; border-radius: 18px; background: var(--nu-well); box-shadow: var(--nu-press); }
+	.none { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--nu-radius); background: var(--nu-well); box-shadow: var(--nu-press); }
 	.none b { font-size: 14px; color: var(--text); }
 	.none span { font-size: 13px; color: var(--muted); }
 	.save { width: 32px; height: 32px; }
 	.foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+	.skip { height: 40px; padding: 0 16px; font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
 	/* Secundario: ghost gris tenue. */
 	.ghost { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: color 0.15s, background 0.15s; }
 	@media (hover: hover) { .ghost:hover { color: var(--text); background: rgb(255 255 255 / 0.05); } }

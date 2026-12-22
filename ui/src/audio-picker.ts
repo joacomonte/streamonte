@@ -10,20 +10,20 @@ import { blockTips, wantTip } from './tooltip.ts';
 import { dismiss } from '$ui/components/dismiss.ts';
 import { t } from './i18n.ts';
 
-/** Una opción de un paso con botones. */
-type WizardOpt = { label: string; sub?: string | null; art?: HTMLElement; tip?: string | null; value?: string; eyebrow?: string };
+/** Una opción de un paso con botones. `quiet`: importa menos (mismo tamaño, apagada). */
+type WizardOpt = { label: string; sub?: string | null; art?: HTMLElement; tip?: string | null; value?: string; quiet?: boolean };
 /** Resultados por `id` de paso: índice elegido (paso con `opts`) o lo que pase `next(valor)` un paso propio.
  *  Borde: cada paso propio devuelve lo suyo. */
 export type WizardResults = Record<string, any>;
-/** Un paso: con `opts` (botones; valor = índice) o `render(next)` (dibuja lo suyo y llama `next(valor)`). */
-export type WizardStep = { id: string; title: string; name?: string; opts?: WizardOpt[]; big?: boolean; render?: (next: (value?: unknown) => void) => ElChild; skip?: (r: WizardResults) => boolean };
-type Wizard = { steps: WizardStep[]; i: number; results: WizardResults; resolve: (r: WizardResults | undefined) => void; ctx: WizardCtx | null };
-/** Qué se va a abrir (bloque hundido debajo del título, 2026-12-01, design/abrir-con-variantes.html variante A). `head`:
- *  serie/película y año; `se`: el episodio pedido; `title`: el del episodio o la película; `file`: el archivo que se va a
+/** Un paso: con `opts` (botones; valor = índice; `pre`: la preseleccionada, por defecto la primera; `cols`: columnas) o `render(next)` (dibuja lo suyo y llama `next(valor)`). */
+export type WizardStep = { id: string; title: string; name?: string; opts?: WizardOpt[]; pre?: number; cols?: number; render?: (next: (value?: unknown) => void) => ElChild; skip?: (r: WizardResults) => boolean };
+type Wizard = { steps: WizardStep[]; i: number; results: WizardResults; resolve: (r: WizardResults | undefined) => void; ctx: WizardCtx | null; startHint: string | null };
+/** Qué se va a abrir (dos renglones apagados debajo de la pregunta). `title`: la serie o la película; `year`: solo de película;
+ *  `se`: el episodio pedido y `episode` su título; `file`: el archivo que se va a
  *  abrir (`measured` false = según la fuente; `token`: su SxxExx, se resalta si no es el pedido); `wrong`: el SxxExx del
  *  archivo si no es el pedido (avisa, no bloquea) y `wrongTitle` su título, si el catálogo lo tiene. */
 export type WizardCtx = {
-  head: string | null; se: [number, number] | null; title: string | null; quality: string | null;
+  title: string | null; year: string | null; se: [number, number] | null; episode: string | null; quality: string | null;
   file: { name: string; measured: boolean; token: string | null } | null; wrong: [number, number] | null; wrongTitle: string | null;
 };
 /** Título de un episodio de la serie abierta en el catálogo (`episodeTitle` de `catalog-options.ts`). */
@@ -33,21 +33,19 @@ export type PlayStart = (player: PlayerKind | null, audio: { code: string; aid: 
 // ---------- Reproducir: un solo panel con pasos, anclado al ▶ (2026-11-18) ----------
 // Reproductor → audio → subtítulos → sonido (los que no aplican se saltean). Cada paso entra deslizándose; "‹" vuelve al
 // anterior. Elegir en el último cierra el panel y resuelve con lo elegido; cerrar (Esc, clic afuera) cancela.
-// Diseño (2026-11-27, docs/mockups/subs-step/index.html?v=A&ui=neu): neumórfico; arriba ‹, título, qué se va a ver y la
-// barra de pasos con su nombre; el recomendado es una tarjeta elevada con el primario sólido ámbar (carbón, variante B
-// 2026-11-27, docs/mockups/carbon-neu/index.html?v=b) y el resto una lista gris. ‹ = botón redondo neu en su aro hundido.
-// Variante A (2026-12-01, design/abrir-con-variantes.html): todo al mismo margen; arriba "Paso 1 de 2" (con ‹ desde el 2),
-// la pregunta, el bloque hundido de qué se va a abrir (T·E, episodio, archivo; aviso si el archivo es otro episodio), la
-// barra de pasos ámbar fina y las opciones.
+// Diseño: carbón neumórfico, todo al mismo margen; arriba "Paso 1 de 2" (con ‹ desde el 2), la pregunta, qué se va a abrir en
+// texto apagado (en caja roja solo si el archivo es otro episodio), la barra de pasos ámbar fina y las opciones: botones iguales
+// (`.nu-opt`, 2026-12-22), sin ▶; la preseleccionada solo lleva un filo ámbar y tiene el foco.
 const pkBack = el('button', { id: 'pk-back', type: 'button', class: 'pk-back nu-round', 'aria-label': t('Paso anterior') }, icon('arrow', 12));
 const pkKickT = el('span', {});
 const pkKick = el('div', { class: 'pk-kick' }, pkBack, pkKickT);
 const pkCtx = el('div', { class: 'pk-what' });
 const pkSteps = el('div', { class: 'pk-steps' });
 const pkBody = el('div', { class: 'pk-l' });
+const pkHint = el('p', { class: 'pk-hint' });
 const pkOther = el('button', { id: 'pk-other', type: 'button', class: 'pk-other', onclick: otherOption }, t('‹ Elegir otra opción'));
 const pk = el('div', { id: 'pk', class: 'pk', role: 'dialog', 'aria-labelledby': 'pkh' },
-  el('div', { class: 'pk-top' }, pkKick, el('h2', { class: 'pk-h', id: 'pkh' }), pkCtx, pkSteps), pkBody, pkOther);
+  el('div', { class: 'pk-top' }, pkKick, el('h2', { class: 'pk-h', id: 'pkh' }), pkCtx, pkSteps), pkBody, pkHint, pkOther);
 pk.hidden = true;
 document.body.append(pk);
 let pkBtn: HTMLElement | null = null;
@@ -86,8 +84,14 @@ function liveBtn(btn: HTMLElement): HTMLElement {
     || (btn.dataset?.anchor && document.querySelector<HTMLElement>(`[data-anchor="${btn.dataset.anchor}"]`)) || btn;
 }
 
-/** Ubica el panel junto a su botón: abajo, o arriba si no entra; si no entra de ningún lado, donde haya más lugar y con el
- *  alto recortado a ese lugar (`.pk-l` scrollea). Conserva el lado mientras entre, para que no salte al cambiar el contenido. */
+/** Lugar que se reserva al elegir el lado si hay más de un paso: los siguientes pueden ser más altos que el primero. */
+const STEPS_ROOM = 560;
+/** Con menos lugar que esto (se scrolleó la página o se achicó la ventana) se vuelve a elegir el lado. */
+const MIN_ROOM = 280;
+/** De qué lado quedó el panel abierto (true = arriba); null = todavía no se eligió. */
+let pkUp: boolean | null = null;
+/** Ubica el panel junto a su botón: abajo si entra; si no, del lado con más lugar. El lado se elige al abrir y vale para todos
+ *  los pasos (que no salte de abajo a arriba); el paso que no entra se recorta a ese lugar (`.pk-l` scrollea). */
 function place(): void {
   if (!pkBtn) return;
   pkBtn = liveBtn(pkBtn);
@@ -99,8 +103,8 @@ function place(): void {
   const left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w));
   const above = Math.min(r.top, innerHeight) - 16;
   const below = innerHeight - Math.max(r.bottom, 0) - 16;
-  let up = pk.classList.contains('up');
-  if (full > (up ? above : below)) up = full <= (up ? below : above) ? !up : above > below;
+  if (pkUp == null || (pkUp ? above : below) < MIN_ROOM) pkUp = Math.max(full, (wiz?.steps.length ?? 0) > 1 ? STEPS_ROOM : 0) > below && above > below;
+  const up = pkUp;
   const room = up ? above : below;
   const hgt = Math.min(full, room);
   pk.style.maxHeight = `${room}px`; // el lugar, no el alto actual: si crece, `pkBody` cambia de alto y se reubica
@@ -124,7 +128,6 @@ function renderStep(dir: number): void {
   const at = steps.indexOf(step);
   const count = t('Paso {a} de {b}', { a: at + 1, b: steps.length });
   pk.querySelector('.pk-h')!.textContent = step.title;
-  pk.classList.toggle('big', !!step.big || !!step.render || steps.length > 1);
   pkBack.disabled = at === 0;
   pkBack.hidden = at === 0;
   pkKick.hidden = steps.length < 2;
@@ -138,19 +141,27 @@ function renderStep(dir: number): void {
   // Un paso ya hecho con botones muestra lo elegido ("1 · mpv") en vez de su nombre.
   const label = (s: WizardStep, i: number): string => (i < at && s.opts?.[w.results[s.id]]?.label) || s.name || s.title;
   pkSteps.replaceChildren(...(steps.length > 1 ? steps.map((s, i) => el('span', { class: i === at ? 'on' : i < at ? 'done' : '' }, `${i + 1} · ${label(s, i)}`)) : []));
-  // El primero (recomendado o preseleccionado) es la tarjeta con el primario sólido (▶ en el último paso, › antes); el resto,
-  // filas grises con "Usar" al pasar el mouse. "Último" = eligiendo el primero no queda ningún paso.
-  const last = stepFrom(w.i, 1, { ...w.results, [step.id]: 0 }) < 0;
+  // "Al elegir, empieza": elija lo que elija, no queda ningún paso (los que siguen se saltean).
+  const last = (step.opts ?? [null]).every((_, i) => stepFrom(w.i, 1, { ...w.results, [step.id]: i }) < 0);
+  pkHint.textContent = last ? w.startHint : '';
+  pkHint.hidden = !pkHint.textContent;
+  const pre = step.pre ?? 0;
   const content = step.render ? step.render(next) : (step.opts ?? []).map((o, i) => el('button', {
-    id: `pk-o-${step.id}-${i}`, class: `pk-o${i ? '' : ' pri'}`, type: 'button', 'data-i': String(i), ...(o.tip ? { 'data-tip': o.tip } : {}),
+    id: `pk-o-${step.id}-${i}`, class: `pk-o nu-opt${i === pre ? ' pre' : ''}${o.quiet ? ' quiet' : ''}`, type: 'button', 'data-i': String(i), ...(o.tip ? { 'data-tip': o.tip } : {}),
     onclick: () => next(i),
-  }, o.art ?? icon('speaker', 18), el('span', {}, o.eyebrow && !i ? el('em', {}, o.eyebrow) : null, el('b', {}, o.label), o.sub ? el('small', {}, o.sub) : null),
-  i ? el('span', { class: 'pk-end', 'aria-hidden': 'true' }, t('Usar')) : el('span', { class: 'pk-go nu-solid' }, icon(last ? 'play' : 'next', 18))));
+  }, o.art ?? null, el('span', {}, el('b', {}, o.label, i === pre ? el('span', { class: 'sr-only' }, ` · ${t('Preseleccionada')}`) : null), o.sub ? el('small', {}, o.sub) : null)));
+  pkBody.style.setProperty('--cols', String(step.cols ?? 1));
+  pkBody.classList.toggle('opts', !step.render);
   pkBody.replaceChildren(...([content].flat(2).filter(Boolean) as (string | Node)[]));
   pkBody.classList.remove('step-next', 'step-prev');
-  if (dir) { void pkBody.offsetWidth; pkBody.classList.add(dir > 0 ? 'step-next' : 'step-prev'); }
+  if (dir) { pkBody.scrollTop = 0; void pkBody.offsetWidth; pkBody.classList.add(dir > 0 ? 'step-next' : 'step-prev'); }
   place();
-  if (dir || !pk.contains(document.activeElement)) (pkBody.querySelector<HTMLElement>('button:not([disabled])') ?? pk).focus({ preventScroll: true });
+  if (dir || !pk.contains(document.activeElement)) {
+    const first = pkBody.querySelector<HTMLElement>('.pre') ?? pkBody.querySelector<HTMLElement>('button:not([disabled])') ?? pk;
+    first.focus({ preventScroll: true });
+    // Sin lugar para todas, que la preseleccionada quede a la vista.
+    first.scrollIntoView({ block: 'nearest' });
+  }
 }
 /** El paso siguiente (o anterior, `dir` -1) que aplica con lo elegido hasta ahora (`skip`), o -1. */
 function stepFrom(i: number, dir: number, results = wiz?.results ?? {}): number {
@@ -180,12 +191,12 @@ pkBack.addEventListener('click', () => {
 document.addEventListener('subs-changed', () => { if (wiz?.steps[wiz.i].render) renderStep(0); });
 
 const te = ([s, e]: [number, number]): string => t('T{s} · E{e}', { s, e });
-/** Las líneas del bloque "qué se ve": serie/año, T·E + título, archivo (+ calidad) y, si el archivo es otro episodio, el aviso. */
+/** Qué se ve: título · año (o serie · T·E · episodio), archivo + calidad y, si el archivo es otro episodio, el aviso. */
 function whatRows(c: WizardCtx): HTMLDivElement[] {
+  const what = [c.title, c.year, c.se && te(c.se), c.episode].filter(Boolean).join(' · ');
   return [
-    c.head ? el('div', { class: 'pk-w0' }, c.head) : null,
-    c.se || c.title ? el('div', { class: 'pk-w1' }, c.se ? el('span', { class: 'pk-se' }, te(c.se)) : null, c.title ?? '') : null,
-    c.file ? el('div', { class: 'pk-file', title: c.file.name }, icon('video', 14), el('span', { class: 'pk-fn' }, ...fileName(c.file.name, c.wrong ? c.file.token : null)),
+    what ? el('div', { class: 'pk-w', title: what }, what) : null,
+    c.file ? el('div', { class: 'pk-file', title: c.file.name }, el('span', { class: 'pk-fn' }, ...fileName(c.file.name, c.wrong ? c.file.token : null)),
       c.file.measured ? null : el('span', { class: 'pk-src' }, t('según la fuente')), c.quality ? el('span', { class: 'pk-q' }, c.quality) : null) : null,
     c.wrong && c.se ? el('div', { class: 'pk-warn', role: 'alert' }, icon('info', 16),
       el('span', {}, t('Pediste {a}, el archivo es {b}', { a: te(c.se), b: te(c.wrong) }), el('small', {}, c.wrongTitle ? `${t('Es "{a}".', { a: c.wrongTitle })} ` : '', t('Elegí otra opción de la lista o abrilo igual.')))) : null,
@@ -199,20 +210,21 @@ function fileName(name: string, token: string | null): ElChild[] {
 }
 
 /** Abre el panel junto a `btn` con sus pasos y resuelve con `{[id]: valor}` o `undefined` (se cerró). Cada paso:
- *  `{id, title, name?, opts: [{label, sub?, art?, tip?, eyebrow?}], big?}` (valor = índice elegido) o `{id, title, name?, render(next)}`
+ *  `{id, title, name?, opts: [{label, sub?, art?, tip?, quiet?}], pre?, cols?}` (valor = índice elegido) o `{id, title, name?, render(next)}`
  *  (dibuja lo suyo y llama `next(valor)` para seguir); `skip(resultados)`: no aplica con lo elegido antes. `name`: en la
- *  barra de pasos. `ctx`: qué se va a abrir (`wizardCtx`), debajo del título. */
-export function openWizard(btn: HTMLElement, steps: WizardStep[], ctx: WizardCtx | null = null): Promise<WizardResults | undefined> {
+ *  barra de pasos. `ctx`: qué se va a abrir (`wizardCtx`), debajo del título. `startHint`: qué pasa al elegir en el último paso. */
+export function openWizard(btn: HTMLElement, steps: WizardStep[], ctx: WizardCtx | null = null, startHint: string | null = null): Promise<WizardResults | undefined> {
   const anchor = liveBtn(btn);
   if (pkBtn) closePk(false, true);
   wantTip(null);
   clearTimeout(pkT);
   pk.hidden = false;
   pk.classList.remove('on', 'up');
+  pkUp = null;
   pkBtn = anchor;
   blockTips(true);
   anchor.setAttribute('aria-expanded', 'true');
-  const done = new Promise<WizardResults | undefined>((resolve) => { wiz = { steps, i: 0, results: {}, resolve, ctx }; });
+  const done = new Promise<WizardResults | undefined>((resolve) => { wiz = { steps, i: 0, results: {}, resolve, ctx, startHint }; });
   wiz!.i = Math.max(0, stepFrom(-1, 1));
   renderStep(0);
   void pk.offsetWidth; // arranca la transición desde el estado cerrado
@@ -223,9 +235,10 @@ export function openWizard(btn: HTMLElement, steps: WizardStep[], ctx: WizardCtx
 pk.addEventListener('keydown', (ev) => {
   const os = [...pk.querySelectorAll<HTMLElement>('.pk-o')];
   const i = os.indexOf(document.activeElement as HTMLElement);
-  if (os.length && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
+  const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+  if (os.length && dir) {
     ev.preventDefault();
-    os[(i + (ev.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length].focus();
+    os[(i + dir + os.length) % os.length].focus();
   }
 });
 dismiss(pk, {
@@ -237,7 +250,7 @@ dismiss(pk, {
 // la lista del catálogo se redibuja mientras se prepara y al restaurar su scroll dispara este evento (2026-11-18).
 document.addEventListener('scroll', (ev) => { if (pkBtn && !pk.contains(ev.target as Node)) place(); }, { capture: true, passive: true });
 
-// Idioma original (2026-11-16): va primero en el selector. Manda el de TMDB (con key); sin él, se
+// Idioma original (2026-11-16): es el preseleccionado del selector. Manda el de TMDB (con key); sin él, se
 // adivina por el país de Cinemeta. Solo los casos que el selector ofrece (Latino / Inglés /
 // Español); el resto no cambia el orden.
 const EN = ['United States', 'USA', 'United Kingdom', 'UK', 'Canada', 'Australia', 'Ireland', 'New Zealand'];
@@ -251,11 +264,19 @@ export function originalAudio(country: string | null | undefined, lang: string |
   return EN.includes(first) ? 'en' : LAT.includes(first) ? 'lat' : first === 'Spain' ? 'es' : null;
 }
 
-/** Audios que ofrece el video: ordenados y con etiquetas cortas por el núcleo
- *  (`audio::play_options`); `original`, el código del idioma original, va primero (el preseleccionado). */
-function audioOptions(e: LibraryRow | undefined | null, original: string | null): AudioOption[] {
-  const base = e?.audio_options ?? [];
-  return original ? [...base].sort((a, b) => Number(b.code === original) - Number(a.code === original)) : base;
+/** Orden en que se ofrecen: inglés, español (latino, sin aclarar, castellano) y el resto como viene del núcleo. */
+const AUDIO_ORDER = ['en', 'lat', 'es', 'cast'];
+const audioRank = (o: AudioOption): number => (AUDIO_ORDER.includes(o.code) ? AUDIO_ORDER.indexOf(o.code) : AUDIO_ORDER.length);
+/** Audios que ofrece el video (`audio::play_options`), en el orden del panel: el índice de un botón es el de esta lista. */
+const audioOptions = (e: LibraryRow | undefined | null): AudioOption[] => [...(e?.audio_options ?? [])].sort((a, b) => audioRank(a) - audioRank(b));
+/** Los botones del paso de audio. Preseleccionado: el idioma original o, sin saberlo, el primero que da el núcleo. Inglés, español y
+ *  el preseleccionado van iguales; los demás, apagados. "Latino" solo si lo confirman las pistas: por el nombre del torrent dice
+ *  "Español" (o que falta confirmarlo, si ya hay otro "Español"). */
+function audioStep(audios: AudioOption[], e: LibraryRow | undefined | null, original: string | null): { opts: WizardOpt[]; pre: number } {
+  const known = original ? audios.findIndex((o) => o.code === original) : -1;
+  const pre = known >= 0 ? known : Math.max(0, audios.findIndex((o) => o.code === e?.audio_options[0]?.code));
+  const label = (o: AudioOption): string => (o.code !== 'lat' || o.confirmed ? o.label : audios.some((x) => x.code === 'es') ? t('Latino sin confirmar') : 'Español');
+  return { pre, opts: audios.map((o, i) => ({ label: label(o), quiet: i !== pre && !AUDIO_ORDER.includes(o.code), tip: SPANISH.has(o.code) ? t('En español: va sin subtítulos (S los muestra).') : null })) };
 }
 
 /** Qué se va a abrir (`WizardCtx`). Del catálogo (`origin`): serie/película y año, el episodio pedido y, por `titles` (si el
@@ -270,11 +291,10 @@ export function wizardCtx(entry: LibraryRow, titles: EpisodeTitles | null = null
   const wrong = se && fileSe && (se[0] !== fileSe[0] || se[1] !== fileSe[1]) ? fileSe : null;
   const quality = entry.release?.quality?.[0] ?? null;
   const file = f ? { name: f.name, measured: f.measured, token: f.episode_token ?? null } : null;
-  if (!o) return { head: null, se: null, title: f ? null : entry.release?.title || entry.name, quality, file, wrong: null, wrongTitle: null };
-  const year = o.year ? ` · ${o.year}` : '';
+  if (!o) return { title: f ? null : entry.release?.title || entry.name, year: null, se: null, episode: null, quality, file, wrong: null, wrongTitle: null };
   return se
-    ? { head: `${o.title}${year}`, se, title: titles?.(...se) ?? null, quality, file, wrong, wrongTitle: wrong ? titles?.(...wrong) ?? null : null }
-    : { head: `${t('Película')}${year}`, se: null, title: o.title, quality, file, wrong: null, wrongTitle: null };
+    ? { title: o.title, year: null, se, episode: titles?.(...se) ?? null, quality, file, wrong, wrongTitle: wrong ? titles?.(...wrong) ?? null : null }
+    : { title: o.title, year: o.year || null, se: null, episode: null, quality, file, wrong: null, wrongTitle: null };
 }
 
 /** Con VLC instalado y un mpv que anda (2026-11-17), con cuál: se pregunta en CADA ▶, también al retomar
@@ -282,7 +302,7 @@ export function wizardCtx(entry: LibraryRow, titles: EpisodeTitles | null = null
 function playerOptions(p: PlayersStatus | null): (WizardOpt & { value: PlayerKind })[] | null {
   if (!p?.vlc || !p.mpv) return null;
   return [
-    { value: 'mpv', label: 'mpv', eyebrow: t('Recomendado'), sub: t('Más liviano · combina subtítulos · modos de sonido'), art: playerArt('mpv') },
+    { value: 'mpv', label: 'mpv', sub: t('Más liviano · combina subtítulos · modos de sonido'), art: playerArt('mpv') },
     { value: 'vlc', label: 'VLC', sub: t('El clásico'), art: playerArt('vlc') },
   ];
 }
@@ -295,11 +315,9 @@ function playerArt(kind: PlayerKind): HTMLSpanElement {
   return span;
 }
 
-/** Los modos de sonido, el último usado primero (la tarjeta destacada). */
-function soundOptions(): (WizardOpt & { value: SoundMode })[] {
-  return [...SOUND_MODES].sort((a, b) => Number(b.id === sound.mode) - Number(a.id === sound.mode))
-    .map((m) => ({ value: m.id, label: t(m.label), sub: t(m.note), art: soundArt(m.id) }));
-}
+/** Los modos de sonido, siempre en el mismo orden (el último usado va preseleccionado). */
+const soundOptions = (): (WizardOpt & { value: SoundMode })[] =>
+  SOUND_MODES.map((m) => ({ value: m.id, label: t(m.label), sub: t(m.note), art: soundArt(m.id) }));
 function soundArt(mode: SoundMode): HTMLSpanElement {
   const span = el('span', { class: 'pk-art sound', 'aria-hidden': 'true' });
   span.innerHTML = `<svg viewBox="0 0 30 16">${SOUND_BARS[mode].map((b) => `<rect class="${b.hot ? 'hot' : ''}" x="${b.x}" y="${8 - b.h / 2}" width="4.5" height="${b.h}" rx="1.5"/>`).join('')}</svg>`;
@@ -330,7 +348,7 @@ function soleSpanish(only: AudioOption, entry: LibraryRow | null | undefined, pr
 
 /** Preparar la reproducción en un solo panel con pasos: reproductor → audio → subtítulos → sonido → abrirlo. Es el único
  *  camino al reproductor. `entry`: la fila, si el que llama la tiene antes de que llegue su evento (catálogo).
- *  `original`: código de audio del idioma original (`originalAudio`), primero. `subsStep(next)`: el paso de
+ *  `original`: código de audio del idioma original (`originalAudio`), preseleccionado. `subsStep(next)`: el paso de
  *  subtítulos (catálogo, 2026-11-18). `start(player, audio)`: cómo se abre (catálogo: motor o TorBox); sin él, por
  *  el motor. `prefer` ('original' | 'lat' | null): el audio ya elegido en el catálogo (`preferredAudio`); con audio
  *  en español no hay paso de subtítulos (el núcleo los deja ocultos). `titles`: títulos de los episodios (catálogo). Devuelve `true` si el núcleo aceptó el pedido
@@ -346,21 +364,19 @@ export async function play(key: string, anchor: HTMLElement | null | undefined, 
     const players = playerOptions(status);
     // Los modos de sonido son de mpv. Sin elegir todavía cuenta como mpv (va primero); sin saber cuáles hay, también.
     const withMpv = (r: WizardResults): boolean => (players ? players[r.player ?? 0].value === 'mpv' : !status || !!status.mpv);
-    const audios = resuming ? [] : audioOptions(entry, original);
+    const audios = resuming ? [] : audioOptions(entry);
     const decided = audios.length > 1 ? preferredAudio(audios, prefer, original) : audios.length && soleSpanish(audios[0], entry, prefer) ? 0 : -1;
     const audioOf = (r: WizardResults): AudioOption | null => audios[r.audio ?? decided] ?? null;
     const sounds = soundOptions();
     const stepsRaw: (WizardStep | null | false)[] = [
-      players && { id: 'player', title: t('¿Con qué lo abrimos?'), name: t('Reproductor'), big: true, opts: players },
-      // Solo se aclara lo confirmado por el análisis (2026-11-17: "adivinado por el nombre" era ruido).
-      audios.length > 1 && decided < 0 && { id: 'audio', title: t('Elegí el audio'), name: t('Audio'), opts: audios.map((o) => ({ label: o.label, sub: o.confirmed ? t('Pista confirmada') : null,
-        tip: SPANISH.has(o.code) ? t('En español: va sin subtítulos (S los muestra).') : null })) },
+      players && { id: 'player', title: t('¿Con qué lo abrimos?'), name: t('Reproductor'), opts: players },
+      audios.length > 1 && decided < 0 && { id: 'audio', title: t('Elegí el audio'), name: t('Audio'), cols: 2, ...audioStep(audios, entry, original) },
       !resuming && subsStep && { id: 'subs', title: t('Subtítulos'), name: t('Subtítulos'), render: subsStep, skip: (r) => SPANISH.has(audioOf(r)?.code ?? '') },
       // Al retomar no se pregunta: va con el último.
-      !resuming && { id: 'sound', title: t('¿Cómo vas a escuchar?'), name: t('Sonido'), opts: sounds, skip: (r) => !withMpv(r) },
+      !resuming && { id: 'sound', title: t('¿Cómo vas a escuchar?'), name: t('Sonido'), opts: sounds, pre: SOUND_MODES.findIndex((m) => m.id === sound.mode), skip: (r) => !withMpv(r) },
     ];
     const steps = stepsRaw.filter(Boolean) as WizardStep[];
-    const got = steps.some((s) => !s.skip?.({})) ? await openWizard(anchor ?? $('.topbar'), steps, entry ? wizardCtx(entry, titles) : null) : {};
+    const got = steps.some((s) => !s.skip?.({})) ? await openWizard(anchor ?? $('.topbar'), steps, entry ? wizardCtx(entry, titles) : null, t('Al elegir, empieza')) : {};
     if (!got) return;
     const player = got.player != null && players ? players[got.player].value : null;
     if (got.sound != null) await saveSound(sounds[got.sound].value);

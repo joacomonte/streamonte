@@ -52,18 +52,18 @@ test('applyUpdate: el progreso no vacía la lista; la web (fuente por fuente →
 	assert.deepEqual(web.progress, { done: 1, total: 4 });
 });
 
-const base: LangInput = { hash: 'h', lat: 'check', want: false, spokenEs: false, subs: null, best: false, audioId: 'audio-h' };
+const base: LangInput = { hash: 'h', lat: 'check', audioRead: false, read: { busy: false, error: null, onclick: () => {} }, want: false, spokenEs: false, subs: null, best: false, audioId: 'audio-h' };
 
 test('langTags: audio según lo pedido (latino u original) y subs solo con audio original', () => {
 	const tips = new TipBook(() => 0);
 	assert.equal(langTags(base, tips, tr).audio, null); // sin pedir latino y sin saber: nada
 	assert.equal(langTags(base, tips, tr).subs?.state, 'unk');
-	assert.equal(langTags({ ...base, lat: 'lat' }, tips, tr).audio?.text, 'LAT');
+	assert.equal(langTags({ ...base, lat: 'lat' }, tips, tr).audio?.text, 'Audio latino');
 	assert.equal(langTags({ ...base, lat: 'spain' }, tips, tr).audio, null); // Gallego solo hablada en español o pidiendo latino
 	assert.equal(langTags({ ...base, lat: 'spain', spokenEs: true }, tips, tr).audio?.text, 'Gallego');
 	const want = langTags({ ...base, want: true, lat: 'likely' }, tips, tr);
-	assert.equal(want.audio?.tappable, true);
-	assert.equal(want.audio?.text, 'LAT?');
+	assert.equal(want.audio?.state, 'ask');
+	assert.equal(want.audio?.text, 'Confirmar audio latino');
 	assert.equal(want.subs, null); // pidiendo latino los subs no se muestran
 	assert.equal(langTags({ ...base, want: true, lat: 'none' }, tips, tr).audio?.state, 'none');
 	assert.equal(langTags({ ...base, subs: true }, tips, tr).subs?.state, 'ok');
@@ -79,7 +79,7 @@ test('TipBook: el primero de cada tipo explica, de a uno; un globito que termin�
 	assert.equal(tips.explain('nolat', 'c', 'y', true)?.delay, 0); // recién leído: ya
 	now = 10_000;
 	assert.equal(tips.explain('esdl', 'a', 'x'), null); // ya terminó
-	const lat = { ...base, want: true, lat: 'likely' as const };
+	const lat = { ...base, want: true, lat: 'spain' as const };
 	assert.equal(langTags(lat, tips, tr).audio?.tip, null);
 	tips.tap('h');
 	assert.equal(langTags(lat, tips, tr).audio?.tip?.delay, 0);

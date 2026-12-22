@@ -152,8 +152,24 @@
 /* TorBox (2026-11-18): opción que pide más Mbps que la conexión elegida. */
 .cat-tag.cat-heavy { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
 /* ---------- Opciones: badges de idioma con todos sus estados y globitos (2026-11-20) ---------- */
-.cat-tag.cat-lang.es-audio.likely { border-style: dashed; color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, transparent); }
-.cat-tag.cat-lang.es-audio.check { border-style: dashed; color: var(--amber, #f5b041); border-color: color-mix(in srgb, var(--amber, #f5b041) 55%, transparent); }
+/* Audio (2026-12-22): en minúsculas y un poco más grande que los demás badges. "Audio latino" confirmado brilla, con un destello
+   que cruza cada 3,5 s; "Confirmar audio latino" es un botón neu (`.nu-lift`) con el parlante ámbar. */
+.cat-audio { display: inline-flex; min-width: 0; }
+.cat-audio .cat-tag { height: 21px; padding: 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.cat-tag.cat-lang.lat { gap: 4px; color: color-mix(in srgb, var(--nu-solid-hover) 88%, white); border-color: var(--nu-solid); background: color-mix(in srgb, var(--nu-solid) 14%, var(--nu-solid-fg)); box-shadow: 0 0 14px color-mix(in srgb, var(--nu-solid) 50%, transparent); }
+.cat-sheen { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.cat-sheen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--nu-solid) 35%, rgb(255 255 255 / 0.6)) 50%, transparent 60%); transform: translateX(-100%); animation: cat-sheen 3.5s var(--ease) infinite; }
+@keyframes cat-sheen { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.cat-tag.cat-lang.unclear { color: var(--muted); }
+.cat-confirm { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; font: inherit; font-size: 12px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.cat-confirm::after { content: ''; position: absolute; inset: -6px 0; }
+.cat-confirm .ico { color: var(--nu-solid); }
+.cat-confirm:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
+button.cat-confirm:disabled { color: var(--muted); box-shadow: var(--nu-press-sm); transform: none; cursor: default; }
+/* Leyendo: laten las ondas del parlante (el último trazo del ícono `speaker`). */
+.cat-confirm.reading svg path:last-child { animation: cat-waves 1.1s var(--ease) infinite alternate; }
+@keyframes cat-waves { from { opacity: 1; } to { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .cat-sheen { display: none; } .cat-confirm.reading svg path:last-child { animation: none; } }
 .cat-tag.cat-lang.no s { text-decoration-thickness: 1.5px; }
 .cat-tag.cat-lang.unk { border-style: dotted; color: color-mix(in srgb, var(--muted) 70%, transparent); border-color: var(--border-strong); }
 .cat-tag.cat-lang.es-audio { position: relative; color: var(--text); border-color: color-mix(in srgb, var(--text) 45%, transparent); background: none; font-family: inherit; cursor: pointer; }
