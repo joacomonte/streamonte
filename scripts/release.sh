@@ -77,5 +77,16 @@ else
     sleep 5
   done
   [ -n "$id" ] || { echo "no encontré el run del release; mirarlo con: gh run list --workflow release" >&2; exit 1; }
-  gh run watch "$id" --exit-status
+  # Si GitHub no consiguió máquina para un build (falló sin correr ni un paso), relanza solo lo que faltó, hasta 2 veces.
+  # Si algún job falló corriendo es un error real: no se reintenta.
+  tries=0
+  until gh run watch "$id" --exit-status; do
+    never_ran=$(gh run view "$id" --json jobs --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] | length > 0 and all(.steps | length == 0)')
+    [ "$never_ran" = true ] && [ "$tries" -lt 2 ] || { echo "el release de v$new falló: gh run view $id --log-failed" >&2; exit 1; }
+    tries=$((tries + 1))
+    echo "GitHub no consiguió máquina para un build: reintento $tries de 2"
+    # Relanzar exige permiso de escritura: con la cuenta dueña del repo, sin cambiar la activa.
+    GH_TOKEN=$(gh auth token -u joacomonte) gh run rerun "$id" --failed
+    sleep 15 # que el run deje de figurar como terminado
+  done
 fi

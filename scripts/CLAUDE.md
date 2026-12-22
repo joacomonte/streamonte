@@ -10,7 +10,7 @@ Todo se corre desde la raíz del repo.
 - Benchmark de la lista de opciones: `node scripts/bench-options.mjs` (base: `bench/options-baseline.json`).
 - Probar la app instalada sin release: `sh scripts/dogfood.sh`.
 - Worktree (solo si el usuario lo pide) listo en ~10 s: `sh scripts/wt-setup.sh`. Mpv empaquetado: `fetch-mpv.sh`. Podar `target/`: `trim-target.sh`.
-- Release: `sh scripts/release.sh [patch|minor|major] [--dry-run]`, solo desde `main` y con orden del usuario. `--revert` deshace el último y publica el patch siguiente.
+- Release: `sh scripts/release.sh [patch|minor|major] [--dry-run]`, solo desde `main` y con orden del usuario. `--revert` deshace el último y publica el patch siguiente. Si GitHub no consigue máquina para un build, lo relanza solo (hasta 2 veces); un error real no se reintenta. No pasarlo por un pipe (`| tail`): tapa el exit code.
 - Tests de lo tocado en node (~1,4 s): `sh scripts/test-touched.sh`.
 
 ## Deploy web
