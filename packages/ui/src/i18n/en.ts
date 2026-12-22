@@ -702,6 +702,8 @@ const EN: Record<string, string> = {
 	"Lo descargado, lo que se reproduce o baja de fondo, y limpieza": "What's downloaded, what plays or downloads in the background, and cleanup",
 	"Descargando": "Downloading",
 	"Buscar": "Search",
+	"Búsquedas recientes": "Recent searches",
+	"Quitar «{q}» de las búsquedas recientes": "Remove “{q}” from recent searches",
 	"Cerrar ajustes": "Close settings",
 	"Gratis. Filtrá por fecha, votos, idioma y géneros, con pósters que faltan, idioma original, cadena y similares. Sin key, solo lo que está en tendencia.": "Free. Filter by date, votes, language and genres, with missing posters, original language, network and similar titles. Without a key, only what's trending.",
 	"Guardar": "Save",

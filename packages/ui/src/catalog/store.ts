@@ -4,6 +4,7 @@ import type { Api } from '../api.ts';
 import { t } from '../i18n/runtime.ts';
 import type { CatalogItem, CatalogPage, InterestExample, Kind, PersonHit, PersonRole, Unsubscribe } from '../types.ts';
 import { DEFAULTS, parseSaved, toBrowse, type Filters } from './filters.ts';
+import { parseHistory, withQuery, without } from './search-history.ts';
 import { categoryOf } from './subgenres.ts';
 
 export type PickedPerson = { id: number; name: string; photo: string | null; role: PersonRole };
@@ -23,6 +24,8 @@ export type CatalogState = {
 	error: string | null;
 	/** Ejemplos de cada interest de IMDb para las tarjetas de géneros, por `tipo:id` (se piden al abrir un género). */
 	examples: Record<string, InterestExample[]>;
+	/** Búsquedas recientes, la más nueva primero (`search-history.ts`). */
+	history: string[];
 	people: PersonHit[];
 	peopleLoading: boolean;
 	/** false: la lista ignoró los filtros (desktop sin key de TMDB: solo tendencias). */
@@ -36,6 +39,8 @@ export type CatalogState = {
 export type CatalogOptions = {
 	/** Dónde se guardan los filtros (localStorage). */
 	storageKey: string;
+	/** Dónde se guardan las búsquedas recientes (`HISTORY_KEY` en las apps). Sin clave viven solo en memoria. */
+	historyKey?: string;
 	/** Pausa después de la última tecla antes de buscar. */
 	searchWait?: number;
 	/** Letras mínimas para buscar por texto. */
@@ -50,15 +55,18 @@ export type CatalogOptions = {
 const PEOPLE_MIN = 3;
 const PEOPLE_WAIT = 500;
 
-export function initialState(storage: CatalogOptions['storage'], key: string): CatalogState {
-	let raw: string | null = null;
+/** Lo guardado en `key`, o null (sin clave, sin almacenamiento o vacío). */
+function read(storage: CatalogOptions['storage'], key: string | undefined): string | null {
 	try {
-		raw = storage?.getItem(key) ?? null;
+		return (key && storage?.getItem(key)) || null;
 	} catch {
-		/* sin almacenamiento */
+		return null;
 	}
+}
+
+export function initialState(storage: CatalogOptions['storage'], key: string, historyKey?: string): CatalogState {
 	return {
-		f: parseSaved(raw), q: '', person: null, items: [], page: 0, done: false, loading: false, pending: false, error: null,
+		f: parseSaved(read(storage, key)), history: parseHistory(read(storage, historyKey)), q: '', person: null, items: [], page: 0, done: false, loading: false, pending: false, error: null,
 		examples: {}, people: [], peopleLoading: false, filtered: true, activeId: null, covered: false
 	};
 }
@@ -67,7 +75,7 @@ const keyOf = (i: CatalogItem) => `${i.kind}${i.id}`;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function createCatalog(api: Api, st: CatalogState, opts: CatalogOptions) {
-	const { searchWait = 600, minQuery = 2, filterWait = 0, onstatus, storage = null, storageKey } = opts;
+	const { searchWait = 600, minQuery = 2, filterWait = 0, onstatus, storage = null, storageKey, historyKey } = opts;
 	/** Cada lista nueva sube `gen`: lo que venga de una lista anterior se descarta. */
 	let gen = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -138,17 +146,20 @@ export function createCatalog(api: Api, st: CatalogState, opts: CatalogOptions) 
 		}));
 	}
 
+	function save(key: string, value: unknown): void {
+		try {
+			storage?.setItem(key, JSON.stringify(value));
+		} catch {
+			/* sin almacenamiento */
+		}
+	}
 	function setFilters(changes: Partial<Filters>): void {
 		const kindChanged = changes.kind !== undefined && changes.kind !== st.f.kind;
 		Object.assign(st.f, changes);
 		// Un género que no existe en el otro tipo (reality en películas) se saca.
 		const cat = categoryOf(st.f.genre);
 		if (kindChanged && cat?.only && cat.only !== st.f.kind) Object.assign(st.f, { genre: null, subs: [] });
-		try {
-			storage?.setItem(storageKey, JSON.stringify(st.f));
-		} catch {
-			/* sin almacenamiento */
-		}
+		save(storageKey, st.f);
 		restart(filterWait);
 	}
 	const resetFilters = (): void => setFilters({ votes: DEFAULTS.votes, genre: null, subs: [] });
@@ -190,6 +201,18 @@ export function createCatalog(api: Api, st: CatalogState, opts: CatalogOptions) 
 		}
 		restart(searchWait);
 	}
+	/** Cambia las búsquedas recientes partiendo de lo guardado: otra pestaña pudo sumar las suyas. */
+	function editHistory(edit: (list: string[]) => string[]): void {
+		const raw = read(storage, historyKey);
+		st.history = edit(raw === null ? st.history : parseHistory(raw));
+		if (historyKey) save(historyKey, st.history);
+	}
+	/** Lo escrito se usó de verdad (abrió un título, eligió una persona o apretó Enter): queda en las búsquedas recientes. */
+	function rememberQuery(): void {
+		if (st.q.trim().length >= minQuery) editHistory((list) => withQuery(list, st.q));
+	}
+	const forgetQuery = (q: string): void => editHistory((list) => without(list, q));
+	const forgetAllQueries = (): void => editHistory(() => []);
 	/** Vuelve al catálogo con los filtros. */
 	function clearSearch(): void {
 		const was = mode();
@@ -218,7 +241,7 @@ export function createCatalog(api: Api, st: CatalogState, opts: CatalogOptions) 
 		});
 	}
 
-	return { st, mode, visible, loadMore, restart, loadExamples, setFilters, resetFilters, setGenre, setQuery, clearSearch, pickPerson, closePeople, relang, start, connect };
+	return { st, mode, visible, loadMore, restart, loadExamples, setFilters, resetFilters, setGenre, setQuery, rememberQuery, forgetQuery, forgetAllQueries, clearSearch, pickPerson, closePeople, relang, start, connect };
 }
 
 export type CatalogStore = ReturnType<typeof createCatalog>;

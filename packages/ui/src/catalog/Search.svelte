@@ -2,11 +2,13 @@
 	// Buscador (2026-11-24): al escribir, el fondo se desenfoca y cae un desplegable con todo lo que coincide —películas,
 	// series, actores y directores— cada uno con su etiqueta; ya no hay grilla de pósters abajo. Tocar un título lo abre;
 	// tocar una persona trae lo que actuó o dirigió (la píldora de la persona sigue igual).
+	// Vacío, en su lugar cae un desplegable chico con las búsquedas recientes (`SearchHistory.svelte`).
 	import { flushSync } from 'svelte';
 	import Icon from '../components/Icon.svelte';
 	import { t } from '../i18n/runtime.ts';
 	import type { IconName } from '../components/icons.ts';
 	import type { CatalogItem, PersonHit } from '../types.ts';
+	import SearchHistory from './SearchHistory.svelte';
 	import type { CatalogStore } from './store.ts';
 
 	interface Props {
@@ -66,17 +68,27 @@
 	);
 	const busy = $derived(typed && (st.pending || st.loading || st.peopleLoading));
 	const empty = $derived(typed && !busy && !titles.length && !people.length);
+	/** Un solo desplegable a la vez: con texto, los resultados; vacío, las búsquedas recientes. */
 	const show = $derived(open && typed);
+	const showHistory = $derived(open && !typed && st.history.length > 0);
 
 	function oninput(e: Event & { currentTarget: HTMLInputElement }) {
-		open = true;
-		onquery(e.currentTarget.value);
+		const raw = e.currentTarget.value;
+		onquery(raw);
+		// Un magnet pegado va a su pantalla y no queda como texto: no se abre nada.
+		if (raw && !st.q) open = false;
+		else reveal();
+	}
+	/** El usuario tocó el buscador: abre lo que haya para mostrar. El foco solo no alcanza (la app puede enfocarlo). */
+	function reveal() {
+		open = typed || st.history.length > 0;
 	}
 	function close() {
 		open = false;
 		input?.blur();
 	}
 	function key(e: KeyboardEvent) {
+		if (e.key === 'Enter' && !e.isComposing) store.rememberQuery();
 		if (e.key !== 'Escape') return;
 		// Sin esto, el input type=search se vacía solo con Esc y queda distinto de `st.q`.
 		e.preventDefault();
@@ -85,14 +97,40 @@
 		else if (st.q || st.person) onclear();
 	}
 	function openItem(e: MouseEvent, it: CatalogItem) {
+		store.rememberQuery();
 		if (href && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
 		e.preventDefault();
 		close();
 		onopen(it);
 	}
 	function pickPerson(p: PersonHit) {
+		store.rememberQuery();
 		close();
 		onpick(p);
+	}
+	/** Tocar una búsqueda reciente = escribirla. */
+	function recall(q: string) {
+		keepFocus();
+		onquery(q);
+		reveal();
+	}
+	function forget(q: string) {
+		keepFocus();
+		store.forgetQuery(q);
+		reveal();
+	}
+	function forgetAll() {
+		keepFocus();
+		store.forgetAllQueries();
+		reveal();
+	}
+	/** Con teclado el foco está en un botón que va a desaparecer: vuelve al input. */
+	function keepFocus() {
+		if (finder?.contains(document.activeElement)) input?.focus();
+	}
+	/** Tab fuera del buscador cierra las búsquedas recientes. */
+	function leave(e: FocusEvent) {
+		if (showHistory && e.relatedTarget instanceof Node && !finder?.contains(e.relatedTarget)) open = false;
 	}
 	function clear() {
 		open = false;
@@ -109,11 +147,13 @@
 		grow = true;
 		flushSync();
 		input?.focus();
+		reveal();
 	}
 	/** Tocar afuera con el desplegable abierto = limpiar (como la X, sin devolver el foco). Afuera = fuera de
 	 *  `.finder` (input, X y desplegable quedan adentro; el fondo desenfocado queda afuera). Por pointerdown y no por blur:
 	 *  los resultados frenan el blur (`preventDefault`) y su click tiene que llegar. Con el desplegable cerrado (Esc, o
-	 *  después de abrir un título) no hace nada: lo que se toque en la ficha o la grilla no borra la búsqueda. */
+	 *  después de abrir un título) no hace nada: lo que se toque en la ficha o la grilla no borra la búsqueda.
+	 *  Las búsquedas recientes no pasan por acá: su fondo (`#cat-q-history-backdrop`) solo cierra. */
 	function outside(e: PointerEvent) {
 		if (!show || finder?.contains(e.target as Node)) return;
 		open = false;
@@ -128,13 +168,17 @@
 {#if show}
 	<!-- Fondo desenfocado: tocarlo es tocar afuera (limpia la búsqueda, `outside`). -->
 	<button id="cat-q-backdrop" type="button" class="blur" aria-label={t('Cerrar')} onclick={close}></button>
+{:else if showHistory}
+	<!-- Fondo transparente: se come el toque de afuera, que solo cierra. Se va recién en el click (no en el pointerdown): el
+	     buscador se pliega al cerrar y el toque caería en otra cosa. La rueda también cierra, así se puede seguir bajando. -->
+	<button id="cat-q-history-backdrop" type="button" class="catch" tabindex="-1" aria-label={t('Cerrar')} onpointerdown={(e) => e.preventDefault()} onclick={close} onwheel={close}></button>
 {/if}
 
-<div bind:this={finder} class="finder" class:open={show} class:folded>
+<div bind:this={finder} class="finder" class:folded onfocusout={leave}>
 	<button id="cat-search-open" type="button" class="lupa" aria-label={t('Buscar')} onclick={unfold}><Icon name="search" size={18} /></button>
 	<label class="search" class:grow onanimationend={() => (grow = false)}>
 		<span class="lead" aria-hidden="true">{#if busy}<span class="spin"></span>{:else}<Icon name="search" size={18} />{/if}</span>
-		<input bind:this={input} id="cat-q" tabindex={folded ? -1 : 0} type="search" placeholder={t('Título, actor/actriz o director')} autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded={show} aria-controls="cat-q-results" aria-autocomplete="list" value={st.q} {oninput} onfocus={() => ((focused = true), typed && (open = true))} onblur={() => (focused = false)} onkeydown={key} />
+		<input bind:this={input} id="cat-q" tabindex={folded ? -1 : 0} type="search" placeholder={t('Título, actor/actriz o director')} autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded={show || showHistory} aria-haspopup={typed ? 'listbox' : 'dialog'} aria-controls={typed ? 'cat-q-results' : 'cat-q-history'} aria-autocomplete="list" value={st.q} {oninput} onfocus={() => ((focused = true), typed && (open = true))} onblur={() => (focused = false)} onclick={reveal} onkeyup={(e) => e.key === 'Tab' && reveal()} onkeydown={key} />
 		{#if st.q || st.person}
 			<button id="cat-q-clear" type="button" class="clear-q nu-round" aria-label={t('Limpiar búsqueda')} onpointerdown={(e) => e.preventDefault()} onclick={clear}><Icon name="close" size={13} /></button>
 		{/if}
@@ -159,7 +203,7 @@
 					{#each titles as it, i (it.id)}
 						<li style:--i={i}>
 							{#if href}
-								<a id="q-title-{it.id}" class="row" href={href(it)} data-sveltekit-preload-data="tap" role="option" aria-selected="false" onpointerdown={(e) => e.preventDefault()} onclick={(e) => openItem(e, it)}>{@render titleRow(it)}</a>
+								<a id="q-title-{it.id}" class="row" href={href(it)} data-sveltekit-preload-data="tap" role="option" aria-selected="false" onpointerdown={(e) => e.preventDefault()} onclick={(e) => openItem(e, it)} onauxclick={(e) => e.button === 1 && store.rememberQuery()}>{@render titleRow(it)}</a>
 							{:else}
 								<button id="q-title-{it.id}" type="button" class="row" role="option" aria-selected="false" onpointerdown={(e) => e.preventDefault()} onclick={(e) => openItem(e, it)}>{@render titleRow(it)}</button>
 							{/if}
@@ -188,6 +232,8 @@
 				<p id="cat-q-empty" class="none" aria-live="polite"><Icon name="search" size={20} />{only === 'all' ? t('Nada para «{q}». Probá con el título en inglés.', { q: st.q.trim() }) : t('Nada de este tipo. Probá con «Todo».')}</p>
 			{/if}
 		</div>
+	{:else if showHistory}
+		<SearchHistory items={st.history} onpick={recall} onforget={forget} onclear={forgetAll} />
 	{/if}
 </div>
 
@@ -209,6 +255,8 @@
 <style>
 	/* ── Fondo desenfocado (debajo del buscador, encima de todo lo demás) ── */
 	.blur { position: fixed; inset: 0; z-index: 30; border: 0; padding: 0; background: rgb(5 7 10 / 0.22); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); cursor: default; animation: fade 0.3s var(--out); }
+
+	.catch { position: fixed; inset: 0; z-index: 30; border: 0; padding: 0; background: none; cursor: default; }
 
 	.finder { position: relative; z-index: 31; }
 	.search {

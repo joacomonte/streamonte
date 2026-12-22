@@ -132,7 +132,7 @@ export async function initCatalog(): Promise<void> {
   // En Ajustes › Conexión (2026-11-15); el botón existe solo con ese panel abierto: delegado.
   document.addEventListener('click', (ev) => { if ((ev.target as Element | null)?.closest('#btn-sources')) openSources(); });
   document.addEventListener('keydown', (ev) => {
-    if (ev.ctrlKey && ev.key.toLowerCase() === 'f') { ev.preventDefault(); $('#cat-q').focus(); }
+    if (ev.ctrlKey && ev.key.toLowerCase() === 'f') { ev.preventDefault(); const q = $('#cat-q'); q.focus(); q.click(); }
     // Esc cierra el panel, salvo que esté abierto un diálogo o el selector de audio (cierran ellos).
     if (ev.key === 'Escape' && state.side
       && !document.querySelector('dialog[open]') && !document.querySelector('#pk.on')) closeSide();

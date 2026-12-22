@@ -4,6 +4,7 @@ import { createRawSnippet, mount } from 'svelte';
 import type { Api } from '../../packages/ui/src/api.ts';
 import Catalog from '../../packages/ui/src/catalog/Catalog.svelte';
 import { createCatalogStore } from '../../packages/ui/src/catalog/catalog.svelte.ts';
+import { HISTORY_KEY } from '../../packages/ui/src/catalog/search-history.ts';
 import { apiContext } from '../../packages/ui/src/context.ts';
 import { askTmdbKey, attachStore, pasteMagnet, setPastedHost } from './catalog.ts';
 import { hooks } from './catalog-state.ts';
@@ -14,7 +15,7 @@ import { rawKind } from './tauri-adapt.ts';
 import { isTouring } from './welcome-state.ts';
 
 export function mountCatalog(api: Api): void {
-	const store = createCatalogStore(api, { storageKey: 'streamonte.catalog.filters.v3', searchWait: 900, minQuery: 2, filterWait: 400, onstatus: setStatus });
+	const store = createCatalogStore(api, { storageKey: 'streamonte.catalog.filters.v3', historyKey: HISTORY_KEY, searchWait: 900, minQuery: 2, filterWait: 400, onstatus: setStatus });
 	attachStore(store);
 	store.st.covered = isTouring();
 	window.addEventListener('welcome-done', () => (store.st.covered = false));

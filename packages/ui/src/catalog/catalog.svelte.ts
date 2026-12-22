@@ -7,6 +7,6 @@ export type { CatalogOptions, CatalogStore, PickedPerson } from './store.ts';
 
 export function createCatalogStore(api: Api, opts: CatalogOptions): CatalogStore {
 	const storage = opts.storage ?? (typeof localStorage === 'undefined' ? null : localStorage);
-	const st = $state(initialState(storage, opts.storageKey));
+	const st = $state(initialState(storage, opts.storageKey, opts.historyKey));
 	return createCatalog(api, st, { ...opts, storage });
 }
