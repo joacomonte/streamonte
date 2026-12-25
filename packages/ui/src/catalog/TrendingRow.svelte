@@ -40,8 +40,7 @@
 </div>
 
 <style>
-	/* El encabezado a la altura de los de Películas y Series: `--row-head` es lo que ocupa el título de "Vistos" arriba. */
-	.trend { flex: none; display: flex; flex-direction: column; padding-top: var(--row-head, 0px); }
+	.trend { flex: none; display: flex; flex-direction: column; }
 	.sec-h { margin: 0 0 8px 2px; font-size: 13px; font-weight: 700; }
 	.grp-items { display: flex; align-items: flex-start; gap: 12px; }
 	.rk { flex: none; display: flex; align-items: flex-start; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; animation: rise 0.45s var(--out) both; animation-delay: calc(min(var(--i), 8) * 40ms); }

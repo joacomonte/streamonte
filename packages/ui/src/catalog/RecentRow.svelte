@@ -1,7 +1,7 @@
 <script lang="ts">
 	// "Vistos recientemente" (2026-11-29, docs/mockups/vistos-recientes/pilas.html): fila de la home con lo último que el
-	// apodo copió (web) o reprodujo (desktop), en dos secciones, primero las series ("Continuar viendo") y después las
-	// películas, de lo más nuevo a lo más viejo, y a
+	// apodo copió (web) o reprodujo (desktop), en dos secciones, primero las series y después las
+	// películas (la primera lleva de encabezado "Vistos recientemente"), de lo más nuevo a lo más viejo, y a
 	// continuación, en la misma fila, Tendencias (`TrendingRow.svelte`); el rail con scroll y las flechas son de acá.
 	// Cada sección con más de 1 título es una pila de pósters en abanico; con 1, la carta va suelta. Tocar la pila desapila
 	// las cartas en la misma fila (vuelan con FLIP, de a una) y cierra la otra sección. Se vuelve a apilar sola con un toque
@@ -473,115 +473,112 @@
 <svelte:window onkeydown={dismiss} onpointerdown={dismiss} />
 <svelte:document onscrollcapture={scrolled} />
 {#if groups.length || trending.length}
-	<section id="recent-row" class="recent" class:has-recent={groups.length > 0} aria-labelledby={groups.length ? 'recent-h' : 'trending-h'}>
+	<section id="recent-row" class="recent" aria-labelledby={groups.length ? 'recent-h' : 'trending-h'}>
 		<div class="railwrap" class:more-l={more.left} class:more-r={more.right}>
 			<div id="recent-rail" class="rail" bind:this={rail} onscroll={measure}>
 				{#if groups.length}
-					<div class="grp">
-						<h2 id="recent-h">{t('Vistos recientemente')}</h2>
-						<div class="secs">
-							{#each groups as g (g.kind)}
-								{@const s = stacks[g.kind]}
-								{@const fixed = g.list.length === 1}
-								{@const shown = fixed || s.expanded}
-								<div id="recent-{g.kind}" class="sec" class:fixed>
-									<div class="sec-h">{sectionName(g.kind)}<small>{countText(g.kind, g.list.length)}</small></div>
-									<div class="sec-row">
-										<button
-											id="recent-{g.kind}-stack"
-											type="button"
-											class="nc"
-											class:open={s.hollow}
-											class:slim={s.slim}
-											inert={fixed}
-											aria-expanded={s.expanded}
-											aria-controls="recent-{g.kind}-strip"
-											aria-label={s.expanded ? t('Apilar') : `${sectionName(g.kind)}: ${countText(g.kind, g.list.length)}. ${t('Desapilar')}`}
-											title={s.expanded ? t('Apilar') : undefined}
-											bind:this={refs[g.kind].nc}
-											onclick={() => toggleStack(g.kind)}
-										>
-											<span class="box">
-												<span class="stack">
-													{#each fan(g.list) as f (keyOf(f.it))}
-														<span class="card-p" data-i={f.i} style:--h={hue(f.it.title)}>{@render art(f.it)}</span>
-													{/each}
-												</span>
-												<span class="well"><span class="knob nu-round"><Icon name="back" size={20} /></span></span>
+					<div class="secs">
+						{#each groups as g, gi (g.kind)}
+							{@const s = stacks[g.kind]}
+							{@const fixed = g.list.length === 1}
+							{@const shown = fixed || s.expanded}
+							<div id="recent-{g.kind}" class="sec" class:fixed>
+								{#if gi === 0}<h2 id="recent-h" class="sec-h">{t('Vistos recientemente')}</h2>{:else}<div class="sec-h">{sectionName(g.kind)}</div>{/if}
+								<div class="sec-row">
+									<button
+										id="recent-{g.kind}-stack"
+										type="button"
+										class="nc"
+										class:open={s.hollow}
+										class:slim={s.slim}
+										inert={fixed}
+										aria-expanded={s.expanded}
+										aria-controls="recent-{g.kind}-strip"
+										aria-label={s.expanded ? t('Apilar') : `${sectionName(g.kind)}: ${countText(g.kind, g.list.length)}. ${t('Desapilar')}`}
+										title={s.expanded ? t('Apilar') : undefined}
+										bind:this={refs[g.kind].nc}
+										onclick={() => toggleStack(g.kind)}
+									>
+										<span class="box">
+											<span class="stack">
+												{#each fan(g.list) as f (keyOf(f.it))}
+													<span class="card-p" data-i={f.i} style:--h={hue(f.it.title)}>{@render art(f.it)}</span>
+												{/each}
 											</span>
-										</button>
-										<div
-											id="recent-{g.kind}-strip"
-											class="strip"
-											class:on={shown}
-											class:settled={fixed || s.settled}
-											class:flying={s.flying}
-											class:leaving={s.leaving}
-											role="group"
-											aria-label={sectionName(g.kind)}
-											inert={!shown}
-											bind:this={refs[g.kind].strip}
-										>
-											{#each g.list as i, n (keyOf(i))}
-												{@const k = keyOf(i)}
-												{@const tilt = TILT[n % TILT.length]}
-												<div class="rk" class:open={asking === k} animate:slide out:leave>
-													<button id="recent-{k}" type="button" class="hit" aria-label={isEpisode(i) ? `${i.title} · ${epText(i)}` : i.title} aria-expanded={asking === k} onclick={() => toggle(i)}>
-														<span class="in">
-															<span class="pst" style:--h={hue(i.title)} style:--tilt="{tilt[0]}deg" style:--dy="{tilt[1]}px" data-tilt={tilt[0]} data-dy={tilt[1]}>{@render art(i)}</span>
-															<span class="m">
-																<span class="mt">{i.title}</span>
-																{#if isEpisode(i) || busy === k}
-																	<span class="ms">{#if isEpisode(i)}<span class="ep">{epText(i)}</span>{/if}{#if busy === k}<span class="dots" aria-hidden="true">···</span>{/if}</span>
-													{/if}
-															</span>
+											<span class="well"><span class="knob nu-round"><Icon name="back" size={20} /></span></span>
+										</span>
+									</button>
+									<div
+										id="recent-{g.kind}-strip"
+										class="strip"
+										class:on={shown}
+										class:settled={fixed || s.settled}
+										class:flying={s.flying}
+										class:leaving={s.leaving}
+										role="group"
+										aria-label={sectionName(g.kind)}
+										inert={!shown}
+										bind:this={refs[g.kind].strip}
+									>
+										{#each g.list as i, n (keyOf(i))}
+											{@const k = keyOf(i)}
+											{@const tilt = TILT[n % TILT.length]}
+											<div class="rk" class:open={asking === k} animate:slide out:leave>
+												<button id="recent-{k}" type="button" class="hit" aria-label={isEpisode(i) ? `${i.title} · ${epText(i)}` : i.title} aria-expanded={asking === k} onclick={() => toggle(i)}>
+													<span class="in">
+														<span class="pst" style:--h={hue(i.title)} style:--tilt="{tilt[0]}deg" style:--dy="{tilt[1]}px" data-tilt={tilt[0]} data-dy={tilt[1]}>{@render art(i)}</span>
+														<span class="m">
+															<span class="mt">{i.title}</span>
+															{#if isEpisode(i) || busy === k}
+																<span class="ms">{#if isEpisode(i)}<span class="ep">{epText(i)}</span>{/if}{#if busy === k}<span class="dots" aria-hidden="true">···</span>{/if}</span>
+												{/if}
 														</span>
-													</button>
-													{#if asking === k && rating === k}
-														<div class="ask rate" role="group" aria-label={i.title}>
-															<span class="ask-t">{t('¿Qué tal estuvo?')}</span>
-															<Stars id="recent-stars-{k}" value={null} size="md" onrate={(v) => rateSeen(i, v)} />
-															<button id="recent-skip-{k}" type="button" class="skip" onclick={() => rateSeen(i, null)}>{t('Saltar')}</button>
-														</div>
-													{:else if asking === k}
-														{@const a = armed?.k === k ? armed.what : null}
-														<div class="ask" role="group" aria-label={i.title}>
-															<button id="recent-play-{k}" type="button" class="play nu-solid" class:armed={a === 'play'} class:dim={a && a !== 'play'} aria-label={a === 'play' ? playAsk(i) : playLabel(i)} onclick={() => play(i)}>
-																<Icon name="play" size={a === 'play' ? 16 : 22} />{#if a === 'play'}<span class="ql" aria-hidden="true">{playAsk(i)}</span>{/if}
-															</button>
-															<span class="acts">
-																{#if hasNext(i)}
-																	<span class="ring" class:gone={a === 'drop'} class:armed={a === 'next'} class:dim={a === 'play'}>
-																		<button id="recent-next-{k}" type="button" class="x nx nu-round" aria-label={a === 'next' ? nextAsk(i) : nextLabel(i)} onclick={() => playNext(i)}>
-																			<Icon name="skip-next" size={15} />{#if a === 'next'}<span class="ql" aria-hidden="true">{nextAsk(i)}</span>{/if}
-																		</button>
-																	</span>
-													{/if}
-																{#if i.kind === 'movie'}
-																	<span class="ring" class:gone={a === 'drop'} class:dim={a === 'play'}>
-																		<button id="recent-seen-{k}" type="button" class="x seen nu-round" aria-label={t('La vi')} title={t('La vi')} onclick={() => seen(i)}>
-																			<Icon name="check" size={15} />
-																		</button>
-																	</span>
-																{/if}
-																<span class="ring" class:gone={a === 'next'} class:armed={a === 'drop'} class:dim={a === 'play'}>
-																	<button id="recent-drop-{k}" type="button" class="x drop nu-round" aria-label={a === 'drop' ? dropAsk(i) : dropLabel(i)} title={a === 'drop' ? undefined : dropLabel(i)} onclick={() => drop(i)}>
-																		{#if a === 'drop'}<span class="ql" aria-hidden="true">{dropAsk(i)}</span>{/if}
-																		<span class="can"><Icon name="close" size={a === 'drop' ? 13 : 15} /></span>
+													</span>
+												</button>
+												{#if asking === k && rating === k}
+													<div class="ask rate" role="group" aria-label={i.title}>
+														<span class="ask-t">{t('¿Qué tal estuvo?')}</span>
+														<Stars id="recent-stars-{k}" value={null} size="md" onrate={(v) => rateSeen(i, v)} />
+														<button id="recent-skip-{k}" type="button" class="skip" onclick={() => rateSeen(i, null)}>{t('Saltar')}</button>
+													</div>
+												{:else if asking === k}
+													{@const a = armed?.k === k ? armed.what : null}
+													<div class="ask" role="group" aria-label={i.title}>
+														<button id="recent-play-{k}" type="button" class="play nu-solid" class:armed={a === 'play'} class:dim={a && a !== 'play'} aria-label={a === 'play' ? playAsk(i) : playLabel(i)} onclick={() => play(i)}>
+															<Icon name="play" size={a === 'play' ? 16 : 22} />{#if a === 'play'}<span class="ql" aria-hidden="true">{playAsk(i)}</span>{/if}
+														</button>
+														<span class="acts">
+															{#if hasNext(i)}
+																<span class="ring" class:gone={a === 'drop'} class:armed={a === 'next'} class:dim={a === 'play'}>
+																	<button id="recent-next-{k}" type="button" class="x nx nu-round" aria-label={a === 'next' ? nextAsk(i) : nextLabel(i)} onclick={() => playNext(i)}>
+																		<Icon name="skip-next" size={15} />{#if a === 'next'}<span class="ql" aria-hidden="true">{nextAsk(i)}</span>{/if}
 																	</button>
 																</span>
+												{/if}
+															{#if i.kind === 'movie'}
+																<span class="ring" class:gone={a === 'drop'} class:dim={a === 'play'}>
+																	<button id="recent-seen-{k}" type="button" class="x seen nu-round" aria-label={t('La vi')} title={t('La vi')} onclick={() => seen(i)}>
+																		<Icon name="check" size={15} />
+																	</button>
+																</span>
+															{/if}
+															<span class="ring" class:gone={a === 'next'} class:armed={a === 'drop'} class:dim={a === 'play'}>
+																<button id="recent-drop-{k}" type="button" class="x drop nu-round" aria-label={a === 'drop' ? dropAsk(i) : dropLabel(i)} title={a === 'drop' ? undefined : dropLabel(i)} onclick={() => drop(i)}>
+																	{#if a === 'drop'}<span class="ql" aria-hidden="true">{dropAsk(i)}</span>{/if}
+																	<span class="can"><Icon name="close" size={a === 'drop' ? 13 : 15} /></span>
+																</button>
 															</span>
-															{#if i.kind === 'movie' && !a}<span class="cap" aria-hidden="true">{t('La vi')} · {t('No la vi')}</span>{/if}
-															<span class="sr" aria-live="polite">{armedText(i)}</span>
-														</div>
-										{/if}
-												</div>
-											{/each}
-										</div>
+														</span>
+														{#if i.kind === 'movie' && !a}<span class="cap" aria-hidden="true">{t('La vi')} · {t('No la vi')}</span>{/if}
+														<span class="sr" aria-live="polite">{armedText(i)}</span>
+													</div>
+									{/if}
+											</div>
+										{/each}
 									</div>
 								</div>
-							{/each}
-						</div>
+							</div>
+						{/each}
 					</div>
 				{/if}
 				{#if trending.length}<TrendingRow items={trending} onopen={ontrending} />{/if}
@@ -612,11 +609,6 @@
 	   (celu) / 156×234 (escritorio); la pila, 156 / 198 de ancho (las dos pilas cerradas entran en 375 px). */
 	.recent { --pw: 122px; --ph: 183px; --cw: 156px; --slot: 56px; --gap: 12px; margin: 2px 0 18px; }
 	@media (min-width: 760px) { .recent { --pw: 156px; --ph: 234px; --cw: 198px; --slot: 64px; } }
-	/* "Vistos recientemente" va dentro del rail, arriba de Películas y Series; Tendencias baja su encabezado lo mismo
-	   (`--row-head`) para quedar a la altura de los de las secciones. */
-	.recent.has-recent { --row-head: 28px; }
-	.recent h2 { height: 20px; margin: 0 0 8px; font-size: 15px; font-weight: 700; line-height: 20px; white-space: nowrap; }
-	.grp { flex: none; display: flex; flex-direction: column; }
 	.secs { display: flex; align-items: flex-start; gap: 28px; }
 	/* Padding generoso: las sombras de las cartas no se cortan con el scroll; el margen negativo lo compensa. */
 	.railwrap { position: relative; margin: -16px -16px -36px; }
@@ -630,8 +622,7 @@
 
 	/* Sección (Películas / Series): encabezado arriba; pila + cartas desplegadas en la misma fila. */
 	.sec { flex: none; display: flex; flex-direction: column; animation: rise 0.45s var(--out) both; }
-	.sec-h { display: flex; align-items: baseline; gap: 6px; margin: 0 0 8px 2px; font-size: 13px; font-weight: 700; }
-	.sec-h small { color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+	.sec-h { margin: 0 0 8px 2px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 	.sec-row { display: flex; align-items: flex-start; }
 
 	/* Pila: abanico de hasta 4 pósters; en hover se abre un poco más. */
