@@ -1389,6 +1389,7 @@ const EN: Record<string, string> = {
 	"Las reviso de a una hasta encontrar latino": "I check them one at a time until I find Latin American audio",
 	"El idioma en que se filmó": "The language it was filmed in",
 	"Vistos recientemente": "Recently watched",
+	"Vistas": "Watched",
 	"Película": "Movie",
 	"{n} en curso": "{n} in progress",
 	"1 vista": "1 watched",
@@ -1648,7 +1649,7 @@ const EN: Record<string, string> = {
 	"{n} canales": "{n} channels",
 	"por defecto": "default",
 	// La vi / No la vi + Historial (2026-12-09).
-	"Continuar viendo": "Continue watching",
+	"Continuar": "Continue",
 	"No la vi": "Didn't watch it",
 	"¿La quito?": "Remove it?",
 	"La vi": "Watched it",

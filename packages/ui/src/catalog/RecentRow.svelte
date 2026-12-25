@@ -1,7 +1,7 @@
 <script lang="ts">
 	// "Vistos recientemente" (2026-11-29, docs/mockups/vistos-recientes/pilas.html): fila de la home con lo último que el
-	// apodo copió (web) o reprodujo (desktop), en dos secciones, primero las series y después las
-	// películas (la primera lleva de encabezado "Vistos recientemente"), de lo más nuevo a lo más viejo, y a
+	// apodo copió (web) o reprodujo (desktop), en dos secciones, primero las series ("Continuar") y después las
+	// películas ("Vistas"), de lo más nuevo a lo más viejo, y a
 	// continuación, en la misma fila, Tendencias (`TrendingRow.svelte`); el rail con scroll y las flechas son de acá.
 	// Cada sección con más de 1 título es una pila de pósters en abanico; con 1, la carta va suelta. Tocar la pila desapila
 	// las cartas en la misma fila (vuelan con FLIP, de a una) y cierra la otra sección. Se vuelve a apilar sola con un toque
@@ -35,7 +35,7 @@
 
 	/** Cuánto espera un control armado ("¿Ver T2·E3?", "¿Quitar?") antes de volver a su estado normal. */
 	const CONFIRM_MS = 3000;
-	/** Series primero ("Continuar viendo"), después películas. */
+	/** Series primero ("Continuar"), después películas. */
 	const KINDS: Kind[] = ['tv', 'movie'];
 	/** Inclinación de cada carta desplegada: fija por posición (no random), alterna el signo; [grados, px hacia abajo]. */
 	const TILT: [number, number][] = [[-2.2, 1], [1.6, -2], [-2.8, 2], [1.9, 0], [-1.5, -1], [2.6, 1], [-1.8, -2], [2.3, 2]];
@@ -80,7 +80,7 @@
 	const groups = $derived(KINDS.map((kind) => ({ kind, list: items.filter((i) => i.kind === kind) })).filter((g) => g.list.length));
 	const isEpisode = (i: RecentItem) => i.kind === 'tv' && !!i.season && !!i.episode;
 	const epText = (i: RecentItem) => t('T{s} · E{e}', { s: i.season ?? 0, e: i.episode ?? 0 });
-	const sectionName = (kind: Kind) => (kind === 'movie' ? t('Películas') : t('Continuar viendo'));
+	const sectionName = (kind: Kind) => (kind === 'movie' ? t('Vistas') : t('Continuar'));
 	const countText = (kind: Kind, n: number) => (kind === 'tv' ? t('{n} en curso', { n }) : n === 1 ? t('1 vista') : t('{n} vistas', { n }));
 	/** Tono del gradiente de respaldo (sin póster), estable por título. */
 	const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -473,17 +473,17 @@
 <svelte:window onkeydown={dismiss} onpointerdown={dismiss} />
 <svelte:document onscrollcapture={scrolled} />
 {#if groups.length || trending.length}
-	<section id="recent-row" class="recent" aria-labelledby={groups.length ? 'recent-h' : 'trending-h'}>
+	<section id="recent-row" class="recent" aria-label={groups.length ? t('Vistos recientemente') : t('Tendencias')}>
 		<div class="railwrap" class:more-l={more.left} class:more-r={more.right}>
 			<div id="recent-rail" class="rail" bind:this={rail} onscroll={measure}>
 				{#if groups.length}
 					<div class="secs">
-						{#each groups as g, gi (g.kind)}
+						{#each groups as g (g.kind)}
 							{@const s = stacks[g.kind]}
 							{@const fixed = g.list.length === 1}
 							{@const shown = fixed || s.expanded}
 							<div id="recent-{g.kind}" class="sec" class:fixed>
-								{#if gi === 0}<h2 id="recent-h" class="sec-h">{t('Vistos recientemente')}</h2>{:else}<div class="sec-h">{sectionName(g.kind)}</div>{/if}
+								<h2 id="recent-h-{g.kind}" class="sec-h">{sectionName(g.kind)}</h2>
 								<div class="sec-row">
 									<button
 										id="recent-{g.kind}-stack"
